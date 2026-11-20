@@ -12,6 +12,7 @@ import { submissionErrors } from "@/lib/cms/cms-validation";
 import { submitCmsForm } from "@/lib/cms/cms-public.functions";
 import { FieldError } from "@/components/baruna/forms/FieldError";
 import { fieldErrorCls, focusField } from "@/components/baruna/forms/field-errors";
+import { CmsFileInput } from "./CmsFileInput";
 
 const INPUT = "mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm";
 
@@ -69,6 +70,17 @@ export function CmsFormView({ form, preview = false }: { form: CmsPublicForm; pr
               <input type="checkbox" checked={v === true} onChange={(e) => set(f.key, e.target.checked)} className="mt-1" />
               <span>{label} {f.required ? <span className="text-red-600">*</span> : null}{help ? <span className="block text-xs text-muted-foreground">{help}</span> : null}<FieldError msg={err} /></span>
             </label>
+          );
+        }
+        if (f.type === "file") {
+          // A div, not a label: the picker inside is its own label.
+          return (
+            <div key={f.key} {...common} className="block text-sm font-semibold text-navy">
+              {label} {f.required ? <span className="text-red-600">*</span> : null}
+              <CmsFileInput slug={form.slug} fieldKey={f.key} value={v} onChange={(x) => set(f.key, x)} disabled={preview || signedIn !== true} error={err} />
+              {help ? <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{help}</span> : null}
+              <FieldError msg={err} />
+            </div>
           );
         }
         return (

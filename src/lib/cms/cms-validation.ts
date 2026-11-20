@@ -4,7 +4,16 @@
 // database stays the authority. Keys point to fields: "title_id", "block.2.url",
 // "block.2.items.0.title_id", "field.1.key", "menu.0.children.1.href".
 import type { CmsBlock, CmsField, CmsFormPayload, CmsMenuItem, CmsMenuPayload, CmsPagePayload } from "./cms-types";
-import { CMS_DOMAINS, CMS_FIELD_TYPES, CMS_MENU_ICONS } from "./cms-types";
+import { CMS_DOMAINS, CMS_FIELD_TYPES, CMS_FORM_FILE_MAX_BYTES, CMS_FORM_FILE_PATH_RE, CMS_MENU_ICONS, isCmsFile } from "./cms-types";
+
+/** Why a chosen file cannot be sent through a CMS form (same rules as the bucket and
+ *  cms_form_submit: PDF, 1 byte to 10 MB), or null when it is fine. */
+export function cmsFileProblem(file: { name: string; type: string; size: number }): string | null {
+  if (!/\.pdf$/i.test(file.name) || (file.type !== "" && file.type !== "application/pdf")) return "Berkas harus berformat PDF.";
+  if (file.size < 1) return "Berkas kosong.";
+  if (file.size > CMS_FORM_FILE_MAX_BYTES) return "Ukuran PDF maksimal 10 MB.";
+  return null;
+}
 
 export type CmsFieldErrors = Record<string, string>;
 
@@ -210,7 +219,12 @@ export function submissionErrors(fields: CmsField[], data: Record<string, unknow
     }
     const empty = v === undefined || v === null || (typeof v === "string" && v.trim() === "");
     if (empty) {
-      if (f.required) e[f.key] = "Wajib diisi.";
+      if (f.required) e[f.key] = f.type === "file" ? "Unggah berkas PDF." : "Wajib diisi.";
+      continue;
+    }
+    if (f.type === "file") {
+      const name = isCmsFile(v) ? v.name.trim() : "";
+      if (!isCmsFile(v) || !CMS_FORM_FILE_PATH_RE.test(v.path) || name.length < 1 || name.length > 200) e[f.key] = "Unggah ulang berkas PDF.";
       continue;
     }
     if (f.type === "number") {

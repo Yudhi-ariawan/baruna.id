@@ -2,8 +2,9 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Download } from "lucide-react";
-import { exportCmsSubmissionsCsv, listCmsSubmissions, markCmsSubmission } from "@/lib/cms/cms.functions";
+import { ArrowLeft, Download, FileText } from "lucide-react";
+import { exportCmsSubmissionsCsv, getCmsSubmissionFileUrl, listCmsSubmissions, markCmsSubmission } from "@/lib/cms/cms.functions";
+import { isCmsFile } from "@/lib/cms/cms-types";
 import { CMS_QUERY_KEY, fmtDate } from "@/components/governance/cms/cmsLabels";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 
@@ -40,8 +41,30 @@ function SubmissionsPage() {
       URL.revokeObjectURL(url);
     },
   });
+  // A submitted PDF opens in a new tab through a 10-minute link; the tab is opened first
+  // (inside the click) so pop-up blockers allow it.
+  const fileUrl = useServerFn(getCmsSubmissionFileUrl);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const openFile = async (submissionId: string, key: string) => {
+    setFileError(null);
+    const tab = window.open("", "_blank");
+    try {
+      const { url } = await fileUrl({ data: { submissionId, key } });
+      if (tab) tab.location.href = url; else window.location.assign(url);
+    } catch (e) {
+      tab?.close();
+      setFileError((e as Error).message);
+    }
+  };
   const fields = q.data?.form.fields ?? [];
   const show = (v: unknown) => (v === true ? "Ya" : v === false ? "Tidak" : v === null || v === undefined ? "" : String(v));
+  const cell = (rowId: string, key: string, v: unknown) =>
+    isCmsFile(v) ? (
+      <button type="button" onClick={() => void openFile(rowId, key)} title={v.name}
+        className="inline-flex max-w-full items-center gap-1 rounded border border-border px-1.5 py-0.5 font-semibold text-marine hover:bg-marine/5">
+        <FileText className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{v.name}</span>
+      </button>
+    ) : show(v);
 
   return (
     <div className="space-y-5">
@@ -67,6 +90,7 @@ function SubmissionsPage() {
       {q.isLoading ? <LoadingSkeleton /> : null}
       {q.isError ? <p className="text-sm text-destructive">{(q.error as Error).message}</p> : null}
       {csvM.isError || markM.isError ? <p className="text-xs text-destructive">{((csvM.error ?? markM.error) as Error).message}</p> : null}
+      {fileError ? <p className="text-xs text-destructive">{fileError}</p> : null}
       {q.data && !q.data.rows.length ? <p className="text-sm text-muted-foreground">Belum ada kiriman{filter ? " dengan status ini" : ""}.</p> : null}
       {q.data?.rows.length ? (
         <div className="overflow-x-auto rounded-2xl border border-border bg-white">
@@ -83,7 +107,7 @@ function SubmissionsPage() {
                 <tr key={r.id} className="align-top">
                   <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.createdAt)}</td>
                   <td className="px-3 py-2"><p className="font-semibold text-navy">{r.submitter ?? "–"}</p><p className="text-muted-foreground">{r.submitterEmail}</p></td>
-                  {fields.map((f) => <td key={f.key} className="max-w-xs whitespace-pre-wrap break-words px-3 py-2">{show(r.data[f.key])}</td>)}
+                  {fields.map((f) => <td key={f.key} className="max-w-xs whitespace-pre-wrap break-words px-3 py-2">{cell(r.id, f.key, r.data[f.key])}</td>)}
                   <td className="px-3 py-2">
                     <select value={r.status} disabled={markM.isPending} onChange={(e) => markM.mutate({ id: r.id, status: e.target.value as "new" | "reviewed" | "archived" })}
                       className="rounded border border-border px-1 py-0.5 text-xs">

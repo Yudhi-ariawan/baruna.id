@@ -6,8 +6,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cmsErrorText } from "./cms-errors";
-import { CMS_DOMAINS, type CmsBlock, type CmsPageListItem, type CmsPublicForm, type CmsPublicMenuItem, type CmsPublicPage } from "./cms-types";
+import {
+  CMS_DOMAINS, CMS_FORM_FILE_BUCKET, CMS_FORM_FILE_MAX_BYTES,
+  type CmsBlock, type CmsPageListItem, type CmsPublicForm, type CmsPublicMenuItem, type CmsPublicPage,
+} from "./cms-types";
 import { cmsBlocksText } from "./cms-search";
+import { cmsFileProblem } from "./cms-validation";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
@@ -80,6 +84,41 @@ export const submitCmsForm = createServerFn({ method: "POST" })
     const { data: idRow, error } = await (context.supabase as Db).rpc("cms_form_submit", { _slug: data.slug, _data: data.data });
     if (error) throw new Error(cmsErrorText(error.message));
     return { id: idRow as string };
+  });
+
+/** Signed upload URL for one PDF of an open form's "file" field (migration
+ *  20261120020000). The file lands in the signed-in visitor's own folder of the private
+ *  bucket; cms_form_submit checks owner, type, size and storage again when it is sent. */
+export const createCmsFormUpload = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) =>
+    z.object({
+      slug,
+      fieldKey: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+      fileName: z.string().trim().min(1).max(200),
+      size: z.number().int().min(1).max(CMS_FORM_FILE_MAX_BYTES),
+      contentType: z.string().max(100),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const problem = cmsFileProblem({ name: data.fileName, type: data.contentType, size: data.size });
+    if (problem) throw new Error(problem);
+    const { data: form } = await (await publicDb()).from("cms_forms_public_v").select("fields").eq("slug", data.slug).maybeSingle();
+    const field = ((form?.fields ?? []) as CmsPublicForm["fields"]).find((f) => f.key === data.fieldKey);
+    if (!form) throw new Error(cmsErrorText("cms_form_not_open"));
+    if (!field || field.type !== "file") throw new Error(cmsErrorText("cms_submission_unknown_field"));
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { randomUUID } = await import("node:crypto");
+    const path = `cms-forms/${context.userId}/${randomUUID().replace(/-/g, "")}.pdf`;
+    const { data: signed, error } = await (supabaseAdmin as Db).storage.from(CMS_FORM_FILE_BUCKET).createSignedUploadUrl(path);
+    if (error || !signed?.token) {
+      throw new Error(
+        /not.?found|does not exist/i.test(error?.message ?? "")
+          ? "Penyimpanan berkas formulir belum aktif (migrasi 20261120020000 belum dijalankan)."
+          : `Gagal menyiapkan unggahan: ${error?.message ?? "tidak diketahui"}`,
+      );
+    }
+    return { path, token: signed.token as string };
   });
 
 export const getMyCmsFormStatus = createServerFn({ method: "GET" })

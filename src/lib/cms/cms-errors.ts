@@ -74,6 +74,8 @@ const ERRORS: Record<string, string> = {
   cms_submission_required: "Isian wajib belum diisi.",
   cms_submission_too_long: "Isian terlalu panjang.",
   cms_submission_unknown_field: "Formulir berubah sejak halaman dibuka. Muat ulang halaman.",
+  cms_submission_file_invalid: "Berkas tidak ditemukan atau sudah pernah dikirim. Unggah ulang berkas PDF (maksimal 10 MB).",
+  cms_file_not_found: "Berkas tidak ditemukan di kiriman ini.",
 };
 
 /** Friendly message plus where (block/field number or field key), from a raw error. */

@@ -52,8 +52,10 @@ async function updatedAt(id) {
 const save = async (p, id, payload) => p.c.rpc("cms_draft_save", { _draft_id: id, _payload: payload, _expected_updated_at: await updatedAt(id) });
 const decide = async (p, id, decision, note = null) => p.c.rpc("cms_draft_decide", { _draft_id: id, _decision: decision, _note: note, _expected_updated_at: await updatedAt(id) });
 
+const filePaths = [];
 async function cleanup() {
   await svc.storage.from("knowledge-module-covers").remove([TEST_IMAGE]);
+  if (filePaths.length) await svc.storage.from("cms-form-files").remove(filePaths);
   const { data: forms } = await svc.from("cms_forms").select("id").like("slug", `tdd-form-${stamp}%`);
   for (const f of forms ?? []) await svc.from("cms_form_submissions").delete().eq("form_id", f.id);
   await svc.from("cms_forms").delete().like("slug", `tdd-form-${stamp}%`);
@@ -193,6 +195,64 @@ try {
     check(!r.error, "Approver menyetujui halaman bergambar");
     r = await anon.from("cms_pages_public_v").select("blocks").eq("slug", `${PAGE_SLUG}-media`);
     check(r.data?.[0]?.blocks?.map((b) => b.type).join(",") === "media,gallery", "pengunjung melihat blok teks+gambar dan galeri");
+  }
+
+  console.log("\n[8] Kolom Unggah PDF (migrasi 20261120020000)");
+  r = await op.c.rpc("cms_draft_open", { _kind: "form", _target_id: null, _domain: "fellowship" });
+  const f8 = r.data;
+  await save(op, f8, { domain: "fellowship", slug: `${FORM_SLUG}-cv`, title_id: "Kirim CV Uji", title_en: "", description_id: "", description_en: "",
+    notify_on_submit: false, max_per_user_per_day: 5,
+    fields: [{ key: "nama", label_id: "Nama", type: "text", required: true }, { key: "cv", label_id: "CV", type: "file", required: true }] });
+  r = await op.c.rpc("cms_draft_submit", { _draft_id: f8 });
+  if (/cms_field_type_invalid/.test(errOf(r))) {
+    check(false, "kolom Unggah PDF dikenali database — jalankan migrasi 20261120020000_cms_form_file_field.sql");
+  } else {
+    check(!r.error, `formulir dengan kolom PDF terkirim${r.error ? " — " + r.error.message : ""}`);
+    r = await decide(appr, f8, "approve");
+    check(!r.error, "formulir dengan kolom PDF disetujui");
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    const hex = (n) => String(stamp).padStart(13, "0") + String(n).padStart(19, "0");
+    const mine = `cms-forms/${reg.id}/${hex(1)}.pdf`, mine2 = `cms-forms/${reg.id}/${hex(2)}.pdf`, theirs = `cms-forms/${op.id}/${hex(3)}.pdf`;
+    filePaths.push(mine, mine2, theirs);
+    for (const p of [mine, mine2, theirs]) {
+      const u = await svc.storage.from("cms-form-files").upload(p, pdf, { contentType: "application/pdf", upsert: true });
+      if (u.error) check(false, `PDF uji terunggah ke bucket cms-form-files — ${u.error.message}`);
+    }
+    const bad = await svc.storage.from("cms-form-files").upload(`cms-forms/${reg.id}/${hex(4)}.pdf`, Buffer.from("bukan pdf"), { contentType: "text/plain" });
+    check(!!bad.error, "bucket menolak berkas selain PDF");
+    if (!bad.error) filePaths.push(`cms-forms/${reg.id}/${hex(4)}.pdf`);
+    const send = (cv) => reg.c.rpc("cms_form_submit", { _slug: `${FORM_SLUG}-cv`, _data: { nama: "Budi", cv } });
+    r = await send(null);
+    check(/cms_submission_required:cv/.test(errOf(r)), "PDF wajib kosong ditolak");
+    r = await send("cv.pdf");
+    check(/cms_submission_file_invalid:cv/.test(errOf(r)), "teks biasa di kolom PDF ditolak");
+    r = await send({ path: theirs, name: "cv.pdf" });
+    check(/cms_submission_file_invalid:cv/.test(errOf(r)), "berkas milik akun lain ditolak");
+    r = await send({ path: `cms-forms/${reg.id}/${hex(9)}.pdf`, name: "cv.pdf" });
+    check(/cms_submission_file_invalid:cv/.test(errOf(r)), "berkas yang tidak pernah diunggah ditolak");
+    r = await send({ path: mine, name: "  cv-budi.pdf " });
+    check(!r.error, `kiriman dengan PDF sendiri diterima${r.error ? " — " + r.error.message : ""}`);
+    const subId = r.data;
+    r = await send({ path: mine, name: "cv-budi.pdf" });
+    check(/cms_submission_file_invalid:cv/.test(errOf(r)), "berkas yang sama tidak bisa dikirim dua kali");
+    r = await send({ path: mine2, name: "cv-2.pdf" });
+    check(!r.error, "kiriman kedua dengan berkas baru diterima");
+    const stored = (await svc.from("cms_form_submissions").select("data").eq("id", subId).single()).data?.data?.cv;
+    check(stored?.path === mine && stored?.name === "cv-budi.pdf", "yang tersimpan hanya alamat dan nama berkas (nama dirapikan)");
+    r = await reg.c.rpc("cms_form_submission_file", { _submission_id: subId, _key: "cv" });
+    check(r.data === mine, "pengirim bisa membuka berkasnya sendiri");
+    r = await rev.c.rpc("cms_form_submission_file", { _submission_id: subId, _key: "cv" });
+    check(r.data === mine, "Reviewer (punya fellowship.review) bisa membuka berkas");
+    r = await pub.c.rpc("cms_form_submission_file", { _submission_id: subId, _key: "cv" });
+    check(/forbidden/.test(errOf(r)), "Publisher (bukan pengirim, bukan peninjau) tidak bisa membuka berkas");
+    r = await appr.c.rpc("cms_form_submission_file", { _submission_id: subId, _key: "cv" });
+    check(r.data === mine, "Approver (peninjau semua menu) bisa membuka berkas");
+    r = await op.c.rpc("cms_form_submission_file", { _submission_id: subId, _key: "cv" });
+    check(/forbidden/.test(errOf(r)), "Operator tidak bisa membuka berkas kiriman");
+    r = await appr.c.rpc("cms_form_submission_file", { _submission_id: subId, _key: "nama" });
+    check(/cms_file_not_found/.test(errOf(r)), "kolom bukan berkas tidak mengembalikan alamat");
+    r = await anon.storage.from("cms-form-files").download(mine);
+    check(!!r.error, "pengunjung tidak bisa mengunduh berkas langsung dari bucket");
   }
 } catch (e) {
   if (e.message !== "migration_missing") { failures.push(`exception: ${e.message}`); console.log("  FAIL exception:", e.message); }

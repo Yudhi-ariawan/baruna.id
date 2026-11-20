@@ -326,7 +326,11 @@ WITH checks(no, migration, ok) AS (
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_cms_block_problem' AND prosrc LIKE '%cms_block_image_required%')),
   (82, '20261120010000_expert_assignment_review_gate',
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'trainer_service_request_respond' AND prosrc LIKE '%decline_reason_required%')
-      AND EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'expert_service_requests_target_read' AND qual LIKE '%assigned_at%'))
+      AND EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'expert_service_requests_target_read' AND qual LIKE '%assigned_at%')),
+  (83, '20261120020000_cms_form_file_field',
+      EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'cms-form-files' AND public = false)
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cms_form_submit' AND prosrc LIKE '%cms_submission_file_invalid%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cms_form_submission_file'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

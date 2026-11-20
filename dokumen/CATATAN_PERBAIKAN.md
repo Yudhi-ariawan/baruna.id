@@ -1616,6 +1616,44 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2ca. Form Builder CMS: kolom "Unggah PDF" (20 Nov, kurikulum 3.1, sisa sprint S3.1)
+
+**Latar:** rancangan Dynamic CMS (`output/bulan-3/RANCANGAN_DYNAMIC_CMS.md` bagian 7) meminta kolom *unggah PDF ≤10 MB* di Form Builder. Saat CMS dibangun 18 Nov, kolom ini ditunda karena butuh bucket privat dan tautan sementara. Akibatnya formulir Fellowship atau Partnership belum bisa menerima CV, proposal, atau surat.
+
+**Perubahan:**
+- **Migrasi `20261120020000_cms_form_file_field.sql`** (pengecek baris 83; tanpa perubahan tabel):
+  - **Bucket privat `cms-form-files`**: hanya PDF, maksimal 10 MB (AGENTS.md aturan 6).
+  - **Jenis kolom baru `file`** di `_cms_form_problem`. Tujuh jenis kolom lain tidak berubah aturannya.
+  - **Bentuk nilai:** `_cms_submission_problem` menerima nilai kolom berkas hanya berbentuk `{path, name}`, dengan alamat `cms-forms/<id pengguna>/<acak>.pdf`.
+  - **Pemeriksaan ulang saat kirim** (`cms_form_submit`). Berkas harus:
+    - ada di folder akun pengirim sendiri;
+    - benar-benar ada di bucket;
+    - berformat PDF dengan ukuran 1 byte–10 MB;
+    - **belum pernah dikirim** di kiriman lain (satu unggahan untuk satu kiriman).
+  - Yang disimpan hanya alamat dan nama berkas (spasi di awal dan akhir nama dirapikan).
+  - **RPC baru `cms_form_submission_file`**: memberikan alamat berkas hanya kepada pengirimnya atau peninjau kiriman menu itu (aturan sama dengan daftar kiriman). Server lalu membuat tautan 10 menit.
+- **Aplikasi:**
+  - **Form Builder:** jenis kolom **Unggah PDF (maks. 10 MB)**, dengan keterangan bahwa berkas disimpan privat.
+  - **Formulir publik (`/f/<alamat>` dan blok Formulir):**
+    - tombol *Pilih berkas PDF* yang mengunggah langsung lewat tautan unggah bertanda tangan (`createCmsFormUpload`);
+    - nama berkas tampil, dengan tombol *Ganti berkas*;
+    - berkas selain PDF, berkas kosong, atau lebih dari 10 MB ditolak di layar sebelum diunggah;
+    - di pratinjau editor dan sebelum login, tombolnya mati.
+  - **Daftar kiriman (Konsol Kurasi):** sel berkas menjadi tombol nama berkas yang membuka PDF di tab baru (`getCmsSubmissionFileUrl`, tautan 10 menit).
+  - **Ekspor CSV:** sel berkas berisi `[PDF] nama-berkas`, karena berkasnya sendiri dibuka dari konsol.
+- **Belum:** berkas yang diunggah tetapi formulirnya tidak jadi dikirim tetap tersimpan di bucket. Pembersihnya menyusul, mengikuti pola `cleanup:enrollment-documents`.
+
+**Uji:**
+- `test:form-validation` **154/154**: 8 cek baru untuk kolom PDF (aturan layar = aturan database).
+- `test:cms` sebelum migrasi **36/37**: satu-satunya yang gagal adalah cek bagian [8], yang meminta migrasi dijalankan. Sesudah migrasi, bagian [8] berisi 18 cek:
+  - bucket menolak berkas selain PDF;
+  - PDF wajib yang kosong, teks biasa, berkas akun lain, berkas yang tidak pernah diunggah, dan berkas yang sama dua kali ditolak;
+  - pengirim, Reviewer, dan Approver bisa membuka berkas, sedangkan Publisher dan Operator tidak;
+  - pengunjung tidak bisa mengunduh langsung dari bucket.
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2bz. Penugasan Expert: notifikasi untuk admin dan pesan "apa selanjutnya" setelah setiap tindakan (20 Nov, uji manual pemilik proyek)
 
 **Masalah (uji manual, 20 Nov):** pengguna bingung setiap kali ada tindakan.
@@ -2120,6 +2158,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261118010000_dynamic_cms.sql` (Dynamic CMS: menu navigasi, halaman dari blok, formulir, draf yang disetujui orang lain, kiriman formulir). Lihat bagian 2br. Jalankan setelah `20261116020000` (memakai `_can_publish`) dan `20261104020000` (bucket sampul). Halaman dan Navbar tetap memakai tampilan lama selama migrasi belum dijalankan atau belum ada isi CMS yang tayang. Pengecek: baris 80.
 - `20261119010000_cms_media_gallery_blocks.sql` (blok halaman **Teks + gambar** dan **Galeri**; hanya mengganti fungsi pemeriksa blok `_cms_block_problem`, tanpa perubahan tabel). Lihat bagian 2bs. Jalankan setelah `20261118010000`. Sebelum dijalankan, kedua blok baru ditolak saat draf dikirim; blok lama tidak terpengaruh. Pengecek: baris 81.
 - `20261120010000_expert_assignment_review_gate.sql` (Penugasan Expert: expert baru melihat dan menjawab permintaan setelah **ditugaskan admin**; penolakan expert wajib beralasan dan mengembalikan permintaan ke Pencocokan; daftar membedakan expert pilihan pemohon dan expert yang ditugaskan). Mengganti 4 fungsi dan 2 policy, tanpa perubahan tabel. Lihat bagian 2bx. Jalankan setelah `20261014040000` dan `20261014060000`. **Wajib sebelum fitur dipakai:** tanpa migrasi ini, expert pilihan pemohon bisa langsung menerima permintaan tanpa ditinjau. Pengecek: baris 82. **Sudah dijalankan di intern-update (20 Nov).**
+- `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
@@ -2158,11 +2197,11 @@ Setelah merge: jalankan `npm run build`, lalu uji dengan **dua akun berbeda** (a
   | `master-data-requests`* | 21 (setelah migrasi `20261116010000`) | 2az | `publication-hold`* | 16 (setelah migrasi `20261116020000`) | 2ba |
   | `offering-attendance`* | 14 (setelah migrasi `20261116030000`, `040000`) | 2bb | `cms` | 34 (setelah migrasi `20261118010000`, `20261119010000`) | 2br, 2bs |
   | `service-requests` | 45 (setelah migrasi `20261120010000`; 19/45 sebelum) | 2bx | `console-badges`* | 8 | 2bf, 2bx |
-  | `service-request-notifications`* | 10 | 2bz | | | |
+  | `service-request-notifications`* | 10 | 2bz | `form-validation` | 154 (tanpa database) | 2bc–2bl, 2ca |
 
   \* memanggil aplikasi yang berjalan (`APP_BASE_URL` di `.env`, atau `npm run dev` untuk fitur yang belum di-deploy).
 - Setiap perbaikan database juga diuji dulu di Postgres lokal (PGlite) dengan migrasi asli; jumlah ceknya ada di bagian masing-masing.
-- Belum diuji manual di browser dengan akun nyata: alur penugasan Expert (dibuka lagi 20 Nov, bagian 2bx; uji manual menyusul), pendaftaran Peserta, pipeline modul Trainer, dan fitur 22–23 Okt (pembaruan profil expert, pembaruan Knowledge Hub, riwayat versi, Tambah User, Data Master).
+- Belum diuji manual di browser dengan akun nyata: kolom Unggah PDF di formulir CMS (2ca), pendaftaran Peserta, pipeline modul Trainer, dan fitur 22–23 Okt (pembaruan profil expert, pembaruan Knowledge Hub, riwayat versi, Tambah User, Data Master).
 
 ---
 

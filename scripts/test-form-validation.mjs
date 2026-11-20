@@ -242,5 +242,19 @@ ok("CMS formulir: baris kosong di awal/akhir daftar pilihan tidak membuat error"
 ok("CMS formulir: pilihan disimpan tanpa baris kosong dan spasi", JSON.stringify(cleanFormPayload(cmsForm(["", " KKP ", "Lainnya", ""])).fields[0].options) === JSON.stringify(["KKP", "Lainnya"]));
 ok("CMS formulir: kurang dari 2 pilihan ditandai", "field.0.options" in fe(["KKP", ""]));
 ok("CMS formulir: pilihan kembar ditandai dengan pesan yang tepat", /sama/.test(fe(["KKP", "KKP"])["field.0.options"] ?? ""));
+// ---- CMS kolom unggah PDF (CATATAN_PERBAIKAN 2ca; migrasi 20261120020000)
+const { submissionErrors, cmsFileProblem } = await jiti.import("@/lib/cms/cms-validation");
+const fileForm = { domain: "fellowship", slug: "uji-cv", title_id: "Kirim CV", title_en: "", description_id: "", description_en: "", notify_on_submit: true, max_per_user_per_day: 3,
+  fields: [{ key: "cv", label_id: "CV", type: "file", required: true }] };
+ok("CMS formulir: kolom jenis Unggah PDF diterima di Form Builder", Object.keys(formErrors(fileForm, { isNew: true, usedSlugs: [] })).length === 0);
+const PDF_PATH = "cms-forms/0b6c2f1e-1d2a-4c3b-9e8f-123456789abc/" + "c".repeat(32) + ".pdf";
+ok("CMS kiriman: PDF wajib belum diunggah ditandai", /PDF/.test(submissionErrors(fileForm.fields, {}).cv ?? ""));
+ok("CMS kiriman: PDF terunggah diterima", !("cv" in submissionErrors(fileForm.fields, { cv: { path: PDF_PATH, name: "cv.pdf" } })));
+ok("CMS kiriman: alamat berkas di luar folder formulir ditandai", "cv" in submissionErrors(fileForm.fields, { cv: { path: "enrollment/x/y.pdf", name: "cv.pdf" } }));
+ok("CMS kiriman: teks biasa di kolom PDF ditandai", "cv" in submissionErrors(fileForm.fields, { cv: "cv.pdf" }));
+ok("CMS unggah: berkas .docx ditolak", /PDF/.test(cmsFileProblem({ name: "cv.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1000 }) ?? ""));
+ok("CMS unggah: PDF 10 MB lebih 1 byte ditolak, tepat 10 MB diterima",
+  /10 MB/.test(cmsFileProblem({ name: "cv.pdf", type: "application/pdf", size: 10 * 1024 * 1024 + 1 }) ?? "") && cmsFileProblem({ name: "cv.pdf", type: "application/pdf", size: 10 * 1024 * 1024 }) === null);
+ok("CMS unggah: PDF kosong ditolak", cmsFileProblem({ name: "cv.pdf", type: "application/pdf", size: 0 }) !== null);
 console.log(`\n${pass}/${pass + fail} lulus`);
 process.exit(fail ? 1 : 0);

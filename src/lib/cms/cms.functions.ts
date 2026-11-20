@@ -9,7 +9,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cmsErrorText } from "./cms-errors";
 import type { CmsDraft, CmsOverview, CmsSubmissionList } from "./cms-types";
-import { CMS_DOMAINS } from "./cms-types";
+import { CMS_DOMAINS, CMS_FORM_FILE_BUCKET, isCmsFile } from "./cms-types";
 
 // The CMS RPCs are newer than the generated types.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -132,9 +132,23 @@ export const markCmsSubmission = createServerFn({ method: "POST" })
   .validator((d) => z.object({ id, status: z.enum(["new", "reviewed", "archived"]) }).parse(d))
   .handler(async ({ data, context }) => rpc<null>(context, "cms_form_mark", { _submission_id: data.id, _status: data.status }));
 
-/** A cell that spreadsheet apps would run as a formula is prefixed with an apostrophe. */
+/** 10-minute link to one submitted PDF, for its sender or a reviewer of that menu
+ *  (the database decides; migration 20261120020000). Opened in a new tab. */
+export const getCmsSubmissionFileUrl = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) => z.object({ submissionId: id, key: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const path = await rpc<string>(context, "cms_form_submission_file", { _submission_id: data.submissionId, _key: data.key });
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: signed, error } = await (supabaseAdmin as Db).storage.from(CMS_FORM_FILE_BUCKET).createSignedUrl(path, 600);
+    if (error || !signed?.signedUrl) throw new Error(`Berkas tidak bisa dibuka: ${error?.message ?? "tidak diketahui"}`);
+    return { url: signed.signedUrl as string };
+  });
+
+/** A cell that spreadsheet apps would run as a formula is prefixed with an apostrophe.
+ *  A submitted PDF shows its file name (the file itself opens from the console). */
 function csvCell(v: unknown): string {
-  let s = v === null || v === undefined ? "" : typeof v === "boolean" ? (v ? "Ya" : "Tidak") : String(v);
+  let s = v === null || v === undefined ? "" : typeof v === "boolean" ? (v ? "Ya" : "Tidak") : isCmsFile(v) ? `[PDF] ${v.name}` : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

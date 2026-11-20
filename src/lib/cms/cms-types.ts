@@ -74,11 +74,16 @@ export type CmsPagePayload = {
   domain: CmsDomain; slug: string; title_id: string; title_en: string; summary_id: string; summary_en: string; blocks: CmsBlock[];
 };
 
-export const CMS_FIELD_TYPES = ["text", "textarea", "email", "number", "date", "select", "checkbox"] as const;
+export const CMS_FIELD_TYPES = ["text", "textarea", "email", "number", "date", "select", "checkbox", "file"] as const;
 export type CmsFieldType = (typeof CMS_FIELD_TYPES)[number];
 export const CMS_FIELD_TYPE_LABEL: Record<CmsFieldType, string> = {
   text: "Teks pendek", textarea: "Teks panjang", email: "Email", number: "Angka", date: "Tanggal", select: "Pilihan", checkbox: "Centang",
+  file: "Unggah PDF (maks. 10 MB)",
 };
+/** Private bucket of files sent through CMS forms (migration 20261120020000). */
+export const CMS_FORM_FILE_BUCKET = "cms-form-files";
+export const CMS_FORM_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const CMS_FORM_FILE_PATH_RE = /^cms-forms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{32}\.pdf$/;
 export type CmsField = {
   key: string; label_id: string; label_en?: string; help_id?: string; help_en?: string;
   type: CmsFieldType; required: boolean; options?: string[]; max_length?: number | null;
@@ -113,8 +118,13 @@ export type CmsDraft = {
   versions: Array<{ version: number; approvedAt: string; approvedBy: string | null }>;
 };
 
+/** An uploaded PDF in a CMS form submission (field type "file"). */
+export type CmsFileValue = { path: string; name: string };
 /** A value a visitor typed into a CMS form field. */
-export type CmsValue = string | number | boolean | null;
+export type CmsValue = string | number | boolean | CmsFileValue | null;
+export function isCmsFile(v: unknown): v is CmsFileValue {
+  return typeof v === "object" && v !== null && typeof (v as CmsFileValue).path === "string" && typeof (v as CmsFileValue).name === "string";
+}
 
 export type CmsSubmissionList = {
   form: { id: string; slug: string; title: string; domain: CmsDomain; fields: CmsField[] };

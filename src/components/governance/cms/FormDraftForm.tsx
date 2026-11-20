@@ -95,6 +95,11 @@ export function FormDraftForm({ value: f, onChange, errors, disabled, isNew }: P
                 <CmsText label="Pilihan (satu per baris, 2–30)" multiline rows={3} value={(fd.options ?? []).join("\n")} field={k("options")}
                   error={errors[k("options")]} disabled={disabled} onChange={(v) => set({ options: v.split("\n") })} />
               ) : null}
+              {fd.type === "file" ? (
+                <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
+                  Pengirim mengunggah satu berkas PDF (maksimal 10 MB). Berkas disimpan privat; hanya pengirim dan peninjau menu ini yang bisa membukanya dari daftar kiriman.
+                </p>
+              ) : null}
               <CmsBilingual label="Petunjuk (opsional)" field={k("help")} errors={errors} idValue={fd.help_id} enValue={fd.help_en} maxLength={300}
                 onId={(v) => set({ help_id: v })} onEn={(v) => set({ help_en: v })} disabled={disabled} />
             </section>
