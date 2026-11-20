@@ -26,6 +26,7 @@ import { FieldError, FieldErrorSummary } from "@/components/baruna/forms/FieldEr
 import { fieldErrorCls, focusField } from "@/components/baruna/forms/field-errors";
 import { KH_SUBMIT_LABELS, firstKhStepWithErrors, khSubmitStepErrors, type KhFieldErrors } from "@/components/baruna/knowledge/submit-validation";
 import { useHomeExperience } from "@/components/baruna/home-experience";
+import { SimilarKnowledgeWarning } from "@/components/baruna/duplicates/SimilarKnowledgeWarning";
 import { supabase } from "@/integrations/supabase/client";
 import { createKnowledgeResourceUpload, getKnowledgeContributorBootstrap, getKnowledgeResourceDraft, saveKnowledgeResourceDraft } from "@/lib/knowledge-hub/contribution.functions";
 import {
@@ -468,8 +469,8 @@ function SubmitResourcePage() {
 
         <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-soft">
           {step === 1 && <StepType form={form} set={set} isTrainer={bootstrap.data?.isTrainer} errors={errors} />}
-          {step === 2 && <StepInfo form={form} set={set} errors={errors} />}
-          {step === 3 && <StepFile form={form} set={set} errors={errors} />}
+          {step === 2 && <StepInfo form={form} set={set} errors={errors} subjectId={dbDraftQuery.data?.subjectId ?? null} />}
+          {step === 3 && <StepFile form={form} set={set} errors={errors} subjectId={dbDraftQuery.data?.subjectId ?? null} />}
           {step === 4 && <StepAccess form={form} set={set} errors={errors} />}
           {step === 5 && <StepReview form={form} />}
 
@@ -686,7 +687,8 @@ function StepType({ form, set, isTrainer, errors }: { form: ResourceDraft; set: 
   );
 }
 
-function StepInfo({ form, set, errors }: { form: ResourceDraft; set: SetFn; errors: KhFieldErrors }) {
+function StepInfo({ form, set, errors, subjectId: excludeSubjectId }: { form: ResourceDraft; set: SetFn; errors: KhFieldErrors; subjectId: string | null }) {
+  const signedIn = useHomeExperience().authState === "authenticated";
   const ec = (k: string) => inputClass + fieldErrorCls(errors[k]);
   return (
     <div>
@@ -697,6 +699,8 @@ function StepInfo({ form, set, errors }: { form: ResourceDraft; set: SetFn; erro
           <FieldLabel required>Title</FieldLabel>
           <input className={ec("title")} value={form.title} maxLength={160} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Tilapia Farming Manual" />
           <FieldError msg={errors.title} />
+          {/* Duplicate Check (Slide 31): similar published titles, before sending. */}
+          <div className="mt-2"><SimilarKnowledgeWarning title={form.title} excludeSubjectId={excludeSubjectId} enabled={signedIn} /></div>
         </div>
         <div data-field="description" className="sm:col-span-2">
           <FieldLabel required>Description</FieldLabel>
@@ -803,7 +807,8 @@ function StepInfo({ form, set, errors }: { form: ResourceDraft; set: SetFn; erro
   );
 }
 
-function StepFile({ form, set, errors }: { form: ResourceDraft; set: SetFn; errors: KhFieldErrors }) {
+function StepFile({ form, set, errors, subjectId: excludeSubjectId }: { form: ResourceDraft; set: SetFn; errors: KhFieldErrors; subjectId: string | null }) {
+  const signedIn = useHomeExperience().authState === "authenticated";
   const createUpload = useServerFn(createKnowledgeResourceUpload);
   const inputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -1179,6 +1184,8 @@ function StepFile({ form, set, errors }: { form: ResourceDraft; set: SetFn; erro
             />
           </div>
           <FieldError msg={errors.externalUrl} />
+          {/* Duplicate Check (Slide 31): the same link on a published resource. */}
+          <div className="mt-2"><SimilarKnowledgeWarning title="" externalUrl={form.externalUrl} excludeSubjectId={excludeSubjectId} enabled={signedIn} /></div>
         </div>
 
         {videoEmbedPreviewUrl && (

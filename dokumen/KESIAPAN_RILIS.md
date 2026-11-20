@@ -76,13 +76,26 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - **Formulir:** sudah diuji manual oleh pemilik proyek (19 Nov) dan lulus setelah perbaikan 2bu. `uji-form` dibuat, disetujui, dan diisi, lalu kirimannya masuk dan dihitung lencana CMS.
     - **Menu navigasi:** menu "Tentang BARUNA" sempat hilang. Di v2 label dan alamat Menu 9 diganti, padahal seharusnya ditambah Submenu, lalu di v3 Menu 9 dihapus. Menu dipulihkan sebagai v4 (sama dengan v1) lewat alur draf dan persetujuan. Isi `/about` tidak berubah.
     - **Masih perlu:** uji ulang dropdown submenu, dan peringatan di editor bila tautan halaman utama terhapus (usulan).
+- **Cek duplikat Request a Training dan Knowledge Hub (20 Nov, FB-05, Slide 25 dan 31, CATATAN_PERBAIKAN 2cb):**
+  - **Pemohon pelatihan** diperingatkan saat mengetik topik: program BARUNA yang mirip dan permintaannya sendiri yang masih diproses. Permintaan **kembar** dengan permintaan sendiri yang masih diproses ditolak database, termasuk klik ganda.
+  - **Peninjau dan Approver** melihat bagian *Cek duplikat* di halaman permintaan pelatihan, termasuk permintaan serupa dari orang lain untuk dikelompokkan.
+  - **Kontributor Knowledge Hub** diperingatkan bila judulnya mirip atau tautannya sama dengan publikasi yang tayang. **Kurator** juga melihat pengajuan serupa di antrean.
+  - Hasil cek tersimpan di pengajuan sebagai jejak audit.
+  - **Perlu migrasi `20261120030000`** (pengecek baris 84). Sebelum migrasi, formulir tetap jalan tanpa peringatan.
+  - Bukti: PGlite 29/29; `test:duplicate-check` 0/1 sebelum migrasi (yang gagal hanya cek migrasi).
+  - Belum diuji manual.
 - **Formulir CMS bisa menerima berkas PDF (20 Nov, CATATAN_PERBAIKAN 2ca):**
   - Form Builder punya jenis kolom **Unggah PDF (maks. 10 MB)**, misalnya untuk CV atau proposal di formulir Fellowship.
   - Berkas disimpan di bucket privat. Hanya pengirim dan peninjau menu itu yang bisa membukanya, lewat tombol nama berkas di daftar kiriman (tautan 10 menit). Di CSV, sel berkas berisi nama berkasnya.
   - Database memeriksa ulang setiap berkas saat formulir dikirim: milik pengirim sendiri, PDF, maksimal 10 MB, dan belum pernah dikirim.
   - Migrasi `20261120020000` (pengecek baris 83) sudah dijalankan pemilik proyek (20 Nov).
   - Bukti: `test:form-validation` 154/154; `test:cms` **54/54** sesudah migrasi (36/37 sebelum); uji lewat aplikasi 11/11 (unggah, kirim, buka PDF, Publisher ditolak, CSV).
-  - Belum diuji manual.
+  - Sudah diuji manual oleh pemilik proyek (20 Nov):
+    - Operator membuat formulir `uji-cv` dengan kolom PDF, dan Approver menyetujuinya.
+    - Pengguna biasa mengirim PDF.
+    - Approver membuka PDF di tab baru dan mengekspor CSV.
+    - Formulir `uji-cv` dan kirimannya disimpan sebagai bukti uji.
+    - Dari uji ini, tabel Formulir kini menjelaskan kepada Operator mengapa tombol Kiriman tidak muncul (kiriman hanya untuk peninjau).
 - **Penugasan Expert: notifikasi di setiap langkah (20 Nov, CATATAN_PERBAIKAN 2bz):**
   - **Admin** kini mendapat notifikasi lonceng saat permintaan baru masuk, pemohon menjawab, expert menerima atau menolak, dan pemohon membatalkan.
   - **Pemohon** mendapat tanda terima saat mengirim.

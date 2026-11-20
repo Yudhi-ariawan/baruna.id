@@ -1616,6 +1616,57 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cb. Cek duplikat Request a Training dan Knowledge Hub (20 Nov, FB-05, Slide 25 dan 31)
+
+**Latar:** Slide 25 (PB-ACA-06) dan Slide 31 (PB-KHU-02) menaruh langkah **Duplicate Check → "Sudah ada program/resource serupa?"** tepat setelah pengajuan disimpan. Aturan utama kedua slide: *"duplicate check dan audit trail wajib"*. Sebelumnya:
+- **Request a Training** sama sekali tidak dicek. Klik ganda atau dua tab menghasilkan dua permintaan yang sama.
+- **Knowledge Hub** hanya menolak DOI, ISBN, atau tautan yang sama saat dikirim atau diterbitkan. Kontributor tidak diperingatkan sebelumnya, dan judul mirip tidak dicek.
+
+Celah ini tercatat sebagai ISS-16, Gap Matrix A14 dan C5, dan BR-09.
+
+**Cara membandingkan judul:**
+- Judul dibandingkan menurut **kata bermakna**: huruf kecil, minimal 3 huruf. Kata umum seperti "dan", "untuk", "the", serta kata generik "pelatihan", "training", "kursus", dan "program" diabaikan.
+- Kemiripan = kata yang sama ÷ semua kata (0–1). Contoh: "Pelatihan Budidaya Udang" dan "Training budidaya UDANG!" dianggap **kembar** (1,0). "Budidaya Udang Vaname" dan "Budidaya Udang Vaname Pembudidaya" bernilai 0,75.
+- Aturannya ada di database (`_dup_words`, `_dup_similarity`), tanpa ekstensi tambahan.
+
+**Migrasi `20261120030000_duplicate_check.sql`** (pengecek baris 84; tanpa perubahan tabel):
+- **Aturan keras:** `training_need_draft_submit` menolak permintaan **baru** yang kata-katanya sama persis dengan permintaan pemohon itu sendiri yang masih diproses (`training_request_duplicate`).
+  - Pemeriksaan memakai kunci per akun, jadi dua klik bersamaan diperiksa bergantian.
+  - Kirim ulang setelah *Minta Perbaikan* tidak terkena aturan ini.
+  - Judul yang sama dari akun lain, atau setelah permintaan lama ditolak, tetap boleh.
+- **Jejak audit:** setiap permintaan baru menyimpan hasil ceknya di `review_subjects.metadata.duplicate_check`, yaitu program tayang yang mirip dan permintaan pemohon yang mirip. Event `submission_submitted` mencatat jumlahnya.
+- **`training_request_similar(judul)`:** peringatan dini untuk pemohon saat mengetik topik.
+- **`training_request_duplicate_check(pengajuan)`:** menampilkan hasil saat dikirim dan hasil terkini.
+  - Boleh dibuka pemohon, reviewer yang ditugaskan, atau Approver/Admin.
+  - Permintaan mirip **dari orang lain** hanya tampil untuk kurator, untuk langkah "Kelompokkan Kebutuhan".
+- **`knowledge_resource_similar(judul, tautan, pengajuan)`:** mencari publikasi **tayang dan publik** yang judulnya mirip atau tautannya sama. Perbedaan `http`/`https`, huruf besar, dan garis miring di akhir diabaikan.
+  - Kurator juga melihat pengajuan mirip yang masih di antrean. Kontributor hanya melihat jumlahnya, tanpa judul.
+  - Publikasi yang diarsipkan, privat, atau diturunkan tidak pernah ditampilkan.
+
+**Aplikasi:**
+- **Request a Training langkah 2:** kotak kuning "Similar training already exists" berisi tautan ke program BARUNA yang mirip (dibuka di tab baru) dan ke permintaan pemohon yang masih diproses. Kotak ini tidak tampil saat merevisi permintaan yang sama.
+- **Pesan bila permintaan kembar dikirim:** "You already have a request with this training topic that is still being processed…".
+- **Konsol Kurasi → Permintaan Pelatihan:** halaman Tugaskan/Putuskan dan halaman reviewer mendapat bagian **Cek duplikat (Slide 25)**. Isinya program mirip, permintaan lain dari pemohon yang sama, permintaan serupa dari pemohon lain, dan ringkasan cek saat dikirim.
+- **Submit a Resource (Knowledge Hub):** peringatan di bawah kolom **Title** (judul mirip) dan di bawah kolom **tautan** (tautan sama). Bila kontributor memperbarui publikasinya sendiri, pengajuan itu tidak dianggap duplikat dirinya.
+- **Verifikasi Publikasi (kurator):** jendela detail pengajuan yang belum diputuskan menampilkan **Cek duplikat (Slide 31)**.
+
+**Uji:**
+- PGlite dengan migrasi asli: **29/29**. Mencakup:
+  - aturan kata;
+  - kembar ditolak, mirip tetap boleh, akun lain boleh, dan boleh lagi setelah ditolak;
+  - kirim ulang setelah revisi;
+  - jejak audit;
+  - hak baca pemohon, reviewer, dan Approver;
+  - Knowledge Hub: tautan, judul, tidak membocorkan arsip, dan antrean.
+- `npm run test:duplicate-check` (baru, ke database asli) sebelum migrasi **0/1**: yang gagal hanya cek "jalankan migrasi".
+- `tsc` dan `build` lulus.
+
+**Belum (lanjutan Slide 25 dan 31):**
+- Tombol "tautkan ke course offering/resource yang sudah ada" sebagai keputusan resmi; sekarang kurator melihat kandidatnya.
+- *Candidate Training Need*, *TNA record*, dan *Recommendation record*: masih menunggu arahan (MENUNGGU butir TNA).
+
+---
+
 ## 2ca. Form Builder CMS: kolom "Unggah PDF" (20 Nov, kurikulum 3.1, sisa sprint S3.1)
 
 **Latar:** rancangan Dynamic CMS (`output/bulan-3/RANCANGAN_DYNAMIC_CMS.md` bagian 7) meminta kolom *unggah PDF ≤10 MB* di Form Builder. Saat CMS dibangun 18 Nov, kolom ini ditunda karena butuh bucket privat dan tautan sementara. Akibatnya formulir Fellowship atau Partnership belum bisa menerima CV, proposal, atau surat.
@@ -1657,6 +1708,7 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - Approver mendapat tautan 10 menit yang membuka PDF yang sama, sedangkan Publisher ditolak;
   - CSV berisi `[PDF] nama-berkas`;
   - bucket bersih setelah uji.
+- **Uji manual pemilik proyek (20 Nov): lulus.** Operator membuat `uji-cv`, Approver menyetujui, pengguna biasa mengirim PDF, lalu Approver membuka PDF dan mengekspor CSV. Data uji disimpan sebagai bukti. Temuan: Operator mencari tombol Kiriman yang memang bukan haknya. Sekarang tabel Formulir memberi keterangan bila ada formulir yang kirimannya bukan untuk peran akun itu (`816195c`).
 - Catatan uji: di `npm run dev`, fungsi server sebuah modul baru dikenali setelah modul itu dimuat browser (galat "Invalid server function ID"). Uji yang memanggil `cms.functions.ts` perlu membuka halaman konsol CMS dulu. Ini bukan bug aplikasi.
 - `tsc`, lint, dan `build` lulus.
 
@@ -2167,6 +2219,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261119010000_cms_media_gallery_blocks.sql` (blok halaman **Teks + gambar** dan **Galeri**; hanya mengganti fungsi pemeriksa blok `_cms_block_problem`, tanpa perubahan tabel). Lihat bagian 2bs. Jalankan setelah `20261118010000`. Sebelum dijalankan, kedua blok baru ditolak saat draf dikirim; blok lama tidak terpengaruh. Pengecek: baris 81.
 - `20261120010000_expert_assignment_review_gate.sql` (Penugasan Expert: expert baru melihat dan menjawab permintaan setelah **ditugaskan admin**; penolakan expert wajib beralasan dan mengembalikan permintaan ke Pencocokan; daftar membedakan expert pilihan pemohon dan expert yang ditugaskan). Mengganti 4 fungsi dan 2 policy, tanpa perubahan tabel. Lihat bagian 2bx. Jalankan setelah `20261014040000` dan `20261014060000`. **Wajib sebelum fitur dipakai:** tanpa migrasi ini, expert pilihan pemohon bisa langsung menerima permintaan tanpa ditinjau. Pengecek: baris 82. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83. **Sudah dijalankan di intern-update (20 Nov).**
+- `20261120030000_duplicate_check.sql` (FB-05 cek duplikat: permintaan pelatihan kembar milik sendiri yang masih diproses ditolak; hasil cek disimpan di pengajuan; RPC peringatan dini untuk Request a Training dan Knowledge Hub). Mengganti `training_need_draft_submit` dan menambah 6 fungsi, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261102040000`. Sebelum dijalankan, formulir tetap jalan tanpa peringatan duplikat. Pengecek: baris 84.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
@@ -2206,10 +2259,11 @@ Setelah merge: jalankan `npm run build`, lalu uji dengan **dua akun berbeda** (a
   | `offering-attendance`* | 14 (setelah migrasi `20261116030000`, `040000`) | 2bb | `cms` | 54 (setelah migrasi `20261118010000`, `20261119010000`, `20261120020000`) | 2br, 2bs, 2ca |
   | `service-requests` | 45 (setelah migrasi `20261120010000`; 19/45 sebelum) | 2bx | `console-badges`* | 8 | 2bf, 2bx |
   | `service-request-notifications`* | 10 | 2bz | `form-validation` | 154 (tanpa database) | 2bc–2bl, 2ca |
+  | `duplicate-check` | menunggu migrasi `20261120030000` (0/1 sebelum) | 2cb | | | |
 
   \* memanggil aplikasi yang berjalan (`APP_BASE_URL` di `.env`, atau `npm run dev` untuk fitur yang belum di-deploy).
 - Setiap perbaikan database juga diuji dulu di Postgres lokal (PGlite) dengan migrasi asli; jumlah ceknya ada di bagian masing-masing.
-- Belum diuji manual di browser dengan akun nyata: kolom Unggah PDF di formulir CMS (2ca), pendaftaran Peserta, pipeline modul Trainer, dan fitur 22–23 Okt (pembaruan profil expert, pembaruan Knowledge Hub, riwayat versi, Tambah User, Data Master).
+- Belum diuji manual di browser dengan akun nyata: pendaftaran Peserta, pipeline modul Trainer, dan fitur 22–23 Okt (pembaruan profil expert, pembaruan Knowledge Hub, riwayat versi, Tambah User, Data Master).
 
 ---
 

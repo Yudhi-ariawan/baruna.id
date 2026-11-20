@@ -8,6 +8,7 @@ import { TrainingNeedDecisionPanel } from "@/components/governance/TrainingNeedD
 import { useConsoleAccess } from "@/components/baruna/console/useConsoleAccess";
 import { StatusHistoryPanel } from "@/components/governance/WorkflowStatus";
 import { VersionHistory } from "@/components/governance/VersionHistory";
+import { TrainingDuplicateCheckPanel } from "@/components/governance/TrainingDuplicateCheckPanel";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 
 export const Route = createFileRoute("/governance/subjects/$id")({
@@ -92,6 +93,12 @@ function SubjectDetail() {
       <Section title="Riwayat status">
         <StatusHistoryPanel subjectId={subject.id} />
       </Section>
+
+      {isTrainingNeed ? (
+        <Section title="Cek duplikat (Slide 25)">
+          <TrainingDuplicateCheckPanel subjectId={subject.id} />
+        </Section>
+      ) : null}
 
       {subject.kind === "module" || subject.kind === "knowledge_resource" || subject.kind === "expert" ? (
         <Section title="Versi yang pernah tayang">

@@ -10,6 +10,7 @@ import {
   declareConflict,
 } from "@/lib/governance/governance.functions";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
+import { TrainingDuplicateCheckPanel } from "@/components/governance/TrainingDuplicateCheckPanel";
 
 export const Route = createFileRoute("/governance/subject/$id")({
   component: SubjectPage,
@@ -108,6 +109,13 @@ function SubjectPage() {
         </p>
         {subject.description ? <p className="mt-3 text-sm">{subject.description}</p> : null}
       </div>
+
+      {subject.kind === "training_need" && assignment ? (
+        <section className="rounded border border-border p-4">
+          <h3 className="mb-2 text-sm font-semibold">Cek duplikat (Slide 25)</h3>
+          <TrainingDuplicateCheckPanel subjectId={subject.id} />
+        </section>
+      ) : null}
 
       {!assignment ? (
         <div className="rounded border border-border bg-muted/30 p-4 text-sm">

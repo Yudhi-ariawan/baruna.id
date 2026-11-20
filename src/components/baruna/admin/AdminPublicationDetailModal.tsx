@@ -43,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { DocumentViewerModal } from "@/components/baruna/DocumentViewerModal";
+import { SimilarKnowledgeWarning } from "@/components/baruna/duplicates/SimilarKnowledgeWarning";
 import {
   recordAdminPublicationDecision,
   type AdminPublicationItem,
@@ -257,6 +258,10 @@ export function AdminPublicationDetailModal({
           <div className="p-6 space-y-6">
             {activeTab === "detail" ? (
               <>
+                {/* Duplicate Check (Slide 31) while the submission is still being decided. */}
+                {["pending", "under_review", "revision_requested", "resubmitted"].includes(item.status) ? (
+                  <SimilarKnowledgeWarning mode="curator" enabled title={item.title} externalUrl={item.externalUrl} excludeSubjectId={item.subjectId} />
+                ) : null}
                 {/* Archived Status Banner */}
                 {item.status === "archived" && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-slate-100/90 px-4 py-3 text-xs text-slate-800">

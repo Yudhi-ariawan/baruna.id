@@ -47,6 +47,8 @@ import {
 import { getMyTrainingRequest } from "@/lib/training-requests/my-requests.functions";
 import { trainingRequestReference } from "@/lib/training-requests/workflow";
 import { usePresentationMode } from "@/lib/demoMode";
+import { useHomeExperience } from "@/components/baruna/home-experience";
+import { SimilarTrainingWarning } from "@/components/baruna/duplicates/SimilarTrainingWarning";
 import { LanguageSelect } from "@/components/baruna/forms/LanguageSelect";
 import { TrainingCategorySelect } from "@/components/baruna/forms/TrainingCategorySelect";
 import { FieldError, FieldErrorSummary } from "@/components/baruna/forms/FieldError";
@@ -184,6 +186,7 @@ function RequestTrainingPage() {
   const [restoredFromAuth, setRestoredFromAuth] = useState(false);
   const submitInFlight = useRef(false);
   const { revise: reviseId } = Route.useSearch();
+  const { authState } = useHomeExperience();
   const [revising, setRevising] = useState<{ reference: string; note: string | null } | null>(null);
 
   const submitToBackend = useServerFn(submitTrainingNeedRequest);
@@ -730,6 +733,8 @@ function RequestTrainingPage() {
                     onChange={(v) => set("trainingCategory", v)}
                   />
                 </Field>
+                {/* Duplicate Check (Slide 25): not while revising the same request. */}
+                <SimilarTrainingWarning title={draft.trainingTopic} enabled={authState === "authenticated" && !reviseId && !presentation} />
               </div>
               <div className="mt-4 grid gap-4">
                 <Field label="Training Objectives" required name="objectives" error={errors.objectives}>

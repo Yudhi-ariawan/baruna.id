@@ -330,7 +330,11 @@ WITH checks(no, migration, ok) AS (
   (83, '20261120020000_cms_form_file_field',
       EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'cms-form-files' AND public = false)
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cms_form_submit' AND prosrc LIKE '%cms_submission_file_invalid%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cms_form_submission_file'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cms_form_submission_file')),
+  (84, '20261120030000_duplicate_check',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'training_need_draft_submit' AND prosrc LIKE '%training_request_duplicate%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'training_request_duplicate_check')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

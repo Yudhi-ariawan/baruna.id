@@ -60,6 +60,9 @@ const CATEGORY_ERRORS: Record<string, string> = {
   training_category_unknown: "The Training Category is not in the BARUNA list. Choose one of the listed categories (or Other).",
   training_category_too_many: "Choose at most 5 training categories.",
   training_payload_invalid: "The request could not be read. Reload the page and try again.",
+  // Duplicate Check (Slide 25; migration 20261120030000).
+  training_request_duplicate:
+    "You already have a request with this training topic that is still being processed. Open it from My Training Requests instead of sending it again.",
 };
 
 const RESUBMIT_ERRORS: Record<string, string> = {

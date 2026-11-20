@@ -631,6 +631,8 @@ export type KnowledgeContributionItem = {
 
 export type SavedDraftDetail = {
   draftId: string;
+  /** The submission this draft belongs to (null before it is first sent). */
+  subjectId?: string | null;
   title: string;
   status: string;
   type: string;
@@ -763,6 +765,7 @@ export const getKnowledgeResourceDraft = createServerFn({ method: "GET" })
 
     return {
       draftId: draft.id,
+      subjectId: draft.linked_subject_id ?? null,
       title: draft.title,
       status: draft.status,
       type: rawType,
