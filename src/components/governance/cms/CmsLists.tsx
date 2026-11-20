@@ -165,6 +165,11 @@ export function CmsForms({ data }: { data: CmsOverview }) {
           </tbody>
         </table>
       </div>
+      {data.forms.some((f) => !data.can.reviewDomains.includes(f.domain)) ? (
+        <p className="text-xs text-muted-foreground">
+          Kiriman formulir berisi data pribadi pengirim, jadi hanya bisa dibuka peninjau menu itu (Reviewer, Approver, atau Admin). Formulir tanpa tombol <b>Kiriman</b> bukan untuk peran akun ini.
+        </p>
+      ) : null}
       {open.isError || st.isError ? <p className="text-xs text-destructive">{((open.error ?? st.error) as Error).message}</p> : null}
     </div>
   );
