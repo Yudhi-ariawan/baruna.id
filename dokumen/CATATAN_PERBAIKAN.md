@@ -1650,6 +1650,14 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - PDF wajib yang kosong, teks biasa, berkas akun lain, berkas yang tidak pernah diunggah, dan berkas yang sama dua kali ditolak;
   - pengirim, Reviewer, dan Approver bisa membuka berkas, sedangkan Publisher dan Operator tidak;
   - pengunjung tidak bisa mengunduh langsung dari bucket.
+- **Sesudah migrasi (dijalankan pemilik proyek, 20 Nov): `test:cms` 54/54.**
+- **Lewat aplikasi (dev server, akun sementara): 11/11.** Yang diuji:
+  - tautan unggah hanya untuk kolom PDF; `.docx` dan PDF >10 MB ditolak server;
+  - tautan dibuat di folder pengirim, PDF terunggah lewat tautan itu, dan formulir terkirim;
+  - Approver mendapat tautan 10 menit yang membuka PDF yang sama, sedangkan Publisher ditolak;
+  - CSV berisi `[PDF] nama-berkas`;
+  - bucket bersih setelah uji.
+- Catatan uji: di `npm run dev`, fungsi server sebuah modul baru dikenali setelah modul itu dimuat browser (galat "Invalid server function ID"). Uji yang memanggil `cms.functions.ts` perlu membuka halaman konsol CMS dulu. Ini bukan bug aplikasi.
 - `tsc`, lint, dan `build` lulus.
 
 ---
@@ -2158,7 +2166,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261118010000_dynamic_cms.sql` (Dynamic CMS: menu navigasi, halaman dari blok, formulir, draf yang disetujui orang lain, kiriman formulir). Lihat bagian 2br. Jalankan setelah `20261116020000` (memakai `_can_publish`) dan `20261104020000` (bucket sampul). Halaman dan Navbar tetap memakai tampilan lama selama migrasi belum dijalankan atau belum ada isi CMS yang tayang. Pengecek: baris 80.
 - `20261119010000_cms_media_gallery_blocks.sql` (blok halaman **Teks + gambar** dan **Galeri**; hanya mengganti fungsi pemeriksa blok `_cms_block_problem`, tanpa perubahan tabel). Lihat bagian 2bs. Jalankan setelah `20261118010000`. Sebelum dijalankan, kedua blok baru ditolak saat draf dikirim; blok lama tidak terpengaruh. Pengecek: baris 81.
 - `20261120010000_expert_assignment_review_gate.sql` (Penugasan Expert: expert baru melihat dan menjawab permintaan setelah **ditugaskan admin**; penolakan expert wajib beralasan dan mengembalikan permintaan ke Pencocokan; daftar membedakan expert pilihan pemohon dan expert yang ditugaskan). Mengganti 4 fungsi dan 2 policy, tanpa perubahan tabel. Lihat bagian 2bx. Jalankan setelah `20261014040000` dan `20261014060000`. **Wajib sebelum fitur dipakai:** tanpa migrasi ini, expert pilihan pemohon bisa langsung menerima permintaan tanpa ditinjau. Pengecek: baris 82. **Sudah dijalankan di intern-update (20 Nov).**
-- `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83.
+- `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83. **Sudah dijalankan di intern-update (20 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
@@ -2195,7 +2203,7 @@ Setelah merge: jalankan `npm run build`, lalu uji dengan **dua akun berbeda** (a
   | `enrollment-concurrency` | 15 | 2aw | `enrollment-uploads`* | 15 (setelah migrasi `20261111010000`) | 2aw |
   | `full-training-documents`* | 19 (setelah migrasi `20261111020000`) | 2ax | `live-notifications`* | 14 (setelah migrasi `20261111030000`) | 2ay |
   | `master-data-requests`* | 21 (setelah migrasi `20261116010000`) | 2az | `publication-hold`* | 16 (setelah migrasi `20261116020000`) | 2ba |
-  | `offering-attendance`* | 14 (setelah migrasi `20261116030000`, `040000`) | 2bb | `cms` | 34 (setelah migrasi `20261118010000`, `20261119010000`) | 2br, 2bs |
+  | `offering-attendance`* | 14 (setelah migrasi `20261116030000`, `040000`) | 2bb | `cms` | 54 (setelah migrasi `20261118010000`, `20261119010000`, `20261120020000`) | 2br, 2bs, 2ca |
   | `service-requests` | 45 (setelah migrasi `20261120010000`; 19/45 sebelum) | 2bx | `console-badges`* | 8 | 2bf, 2bx |
   | `service-request-notifications`* | 10 | 2bz | `form-validation` | 154 (tanpa database) | 2bc–2bl, 2ca |
 

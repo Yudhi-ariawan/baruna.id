@@ -80,8 +80,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Form Builder punya jenis kolom **Unggah PDF (maks. 10 MB)**, misalnya untuk CV atau proposal di formulir Fellowship.
   - Berkas disimpan di bucket privat. Hanya pengirim dan peninjau menu itu yang bisa membukanya, lewat tombol nama berkas di daftar kiriman (tautan 10 menit). Di CSV, sel berkas berisi nama berkasnya.
   - Database memeriksa ulang setiap berkas saat formulir dikirim: milik pengirim sendiri, PDF, maksimal 10 MB, dan belum pernah dikirim.
-  - **Perlu migrasi `20261120020000`** (pengecek baris 83). Sebelum migrasi, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tetap jalan.
-  - Bukti: `test:form-validation` 154/154; `test:cms` 36/37 sebelum migrasi (yang gagal hanya cek migrasi).
+  - Migrasi `20261120020000` (pengecek baris 83) sudah dijalankan pemilik proyek (20 Nov).
+  - Bukti: `test:form-validation` 154/154; `test:cms` **54/54** sesudah migrasi (36/37 sebelum); uji lewat aplikasi 11/11 (unggah, kirim, buka PDF, Publisher ditolak, CSV).
   - Belum diuji manual.
 - **Penugasan Expert: notifikasi di setiap langkah (20 Nov, CATATAN_PERBAIKAN 2bz):**
   - **Admin** kini mendapat notifikasi lonceng saat permintaan baru masuk, pemohon menjawab, expert menerima atau menolak, dan pemohon membatalkan.
