@@ -81,8 +81,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - **Peninjau dan Approver** melihat bagian *Cek duplikat* di halaman permintaan pelatihan, termasuk permintaan serupa dari orang lain untuk dikelompokkan.
   - **Kontributor Knowledge Hub** diperingatkan bila judulnya mirip atau tautannya sama dengan publikasi yang tayang. **Kurator** juga melihat pengajuan serupa di antrean.
   - Hasil cek tersimpan di pengajuan sebagai jejak audit.
-  - Migrasi `20261120030000` (pengecek baris 84) sudah dijalankan 20 Nov. **Perlu juga `20261120040000`** (pengecek baris 85) agar tautan yang sama dalam bentuk lain dikenali, misalnya video YouTube dengan token `si=` berbeda.
-  - Bukti: PGlite 34/34; `test:duplicate-check` 20/22 (yang gagal hanya 2 cek tautan yang menunggu `040000`).
+  - Migrasi `20261120030000` dan `20261120040000` (pengecek baris 84–85) sudah dijalankan 20 Nov. Tautan yang sama dalam bentuk lain juga dikenali, misalnya video YouTube dengan token `si=` berbeda.
+  - Bukti: PGlite 34/34; `test:duplicate-check` **22/22**; regresi `training-requests` 33/33, `lifecycle`, `kh-roles` 20/20, `knowledge-update` 19/19.
   - Belum diuji manual.
 - **Formulir CMS bisa menerima berkas PDF (20 Nov, CATATAN_PERBAIKAN 2ca):**
   - Form Builder punya jenis kolom **Unggah PDF (maks. 10 MB)**, misalnya untuk CV atau proposal di formulir Fellowship.

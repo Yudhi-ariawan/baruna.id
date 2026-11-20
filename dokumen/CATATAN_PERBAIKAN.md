@@ -1669,6 +1669,9 @@ Celah ini tercatat sebagai ISS-16, Gap Matrix A14 dan C5, dan BR-09.
   - `_normalize_url` tidak diubah karena indeks unik `ux_kr_extern_url_active` dibangun di atasnya.
   - PGlite dengan kedua migrasi: **34/34**.
   - `test:duplicate-check` sebelum `040000`: 20/22, yang gagal hanya dua cek tautan yang membutuhkan migrasi itu.
+- **Sesudah migrasi `20261120040000` (dijalankan pemilik proyek, 20 Nov): `test:duplicate-check` 22/22.** Video YouTube yang sama kini dikenali dari bentuk tautan lain.
+- Uji regresi (karena `training_need_draft_submit` diganti):
+  - lulus: `test:training-requests` 33/33, `test:lifecycle` (7+7), `test:kh-roles` 20/20, `test:knowledge-update` 19/19.
 - `tsc` dan `build` lulus.
 
 **Belum (lanjutan Slide 25 dan 31):**
@@ -2230,7 +2233,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120010000_expert_assignment_review_gate.sql` (Penugasan Expert: expert baru melihat dan menjawab permintaan setelah **ditugaskan admin**; penolakan expert wajib beralasan dan mengembalikan permintaan ke Pencocokan; daftar membedakan expert pilihan pemohon dan expert yang ditugaskan). Mengganti 4 fungsi dan 2 policy, tanpa perubahan tabel. Lihat bagian 2bx. Jalankan setelah `20261014040000` dan `20261014060000`. **Wajib sebelum fitur dipakai:** tanpa migrasi ini, expert pilihan pemohon bisa langsung menerima permintaan tanpa ditinjau. Pengecek: baris 82. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120030000_duplicate_check.sql` (FB-05 cek duplikat: permintaan pelatihan kembar milik sendiri yang masih diproses ditolak; hasil cek disimpan di pengajuan; RPC peringatan dini untuk Request a Training dan Knowledge Hub). Mengganti `training_need_draft_submit` dan menambah 6 fungsi, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261102040000`. Sebelum dijalankan, formulir tetap jalan tanpa peringatan duplikat. Pengecek: baris 84. **Sudah dijalankan di intern-update (20 Nov).**
-- `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85.
+- `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
@@ -2270,7 +2273,7 @@ Setelah merge: jalankan `npm run build`, lalu uji dengan **dua akun berbeda** (a
   | `offering-attendance`* | 14 (setelah migrasi `20261116030000`, `040000`) | 2bb | `cms` | 54 (setelah migrasi `20261118010000`, `20261119010000`, `20261120020000`) | 2br, 2bs, 2ca |
   | `service-requests` | 45 (setelah migrasi `20261120010000`; 19/45 sebelum) | 2bx | `console-badges`* | 8 | 2bf, 2bx |
   | `service-request-notifications`* | 10 | 2bz | `form-validation` | 154 (tanpa database) | 2bc–2bl, 2ca |
-  | `duplicate-check` | 20/22 setelah `20261120030000`; menunggu `20261120040000` untuk 2 cek tautan | 2cb | | | |
+  | `duplicate-check` | 22 (setelah migrasi `20261120030000`, `040000`) | 2cb | | | |
 
   \* memanggil aplikasi yang berjalan (`APP_BASE_URL` di `.env`, atau `npm run dev` untuk fitur yang belum di-deploy).
 - Setiap perbaikan database juga diuji dulu di Postgres lokal (PGlite) dengan migrasi asli; jumlah ceknya ada di bagian masing-masing.
