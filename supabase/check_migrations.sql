@@ -334,7 +334,10 @@ WITH checks(no, migration, ok) AS (
   (84, '20261120030000_duplicate_check',
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'training_need_draft_submit' AND prosrc LIKE '%training_request_duplicate%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'training_request_duplicate_check')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar')),
+  (85, '20261120040000_duplicate_check_links',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_dup_url')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar' AND prosrc LIKE '%_dup_url%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

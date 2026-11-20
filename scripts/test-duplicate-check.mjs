@@ -107,7 +107,13 @@ try {
     if (withUrl) {
       const u = withUrl.external_url.replace(/^https:\/\//i, "http://").toUpperCase() + "/";
       r = await R.c.rpc("knowledge_resource_similar", { _title: "", _external_url: u, _exclude_subject: null });
-      check(r.data?.published?.[0]?.match === "url" && r.data.published[0].id === withUrl.id, "tautan sama ditemukan walau beda http/huruf besar/garis miring");
+      check(r.data?.published?.[0]?.match === "url" && r.data.published[0].id === withUrl.id,
+        "tautan sama ditemukan walau beda http/huruf besar/garis miring (butuh migrasi 20261120040000)");
+      const yt = withUrl.external_url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/)?.[1];
+      if (yt) {
+        r = await R.c.rpc("knowledge_resource_similar", { _title: "", _external_url: `https://www.youtube.com/watch?v=${yt}&t=42`, _exclude_subject: null });
+        check(r.data?.published?.[0]?.id === withUrl.id, "video YouTube yang sama ditemukan dari bentuk tautan lain (si= berbeda, watch?v=)");
+      }
     }
     const { data: archived } = await svc.from("knowledge_resources").select("id, title").neq("current_status", "published").limit(1).maybeSingle();
     if (archived) {
