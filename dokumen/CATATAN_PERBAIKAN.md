@@ -1616,6 +1616,52 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cd. Uji ulang alur peserta dari modul sampai sertifikat (23 Nov, permintaan pemilik proyek)
+
+**Pertanyaan:** apakah alur belajar modul sampai sertifikat berubah oleh pekerjaan 18–20 Nov?
+
+**Jawaban:** tidak ada perubahan logika atau database di alur itu. Satu-satunya perubahan di halaman belajar dan sertifikat sejak 16 Nov adalah tampilan *loading* (skeleton, 2by).
+
+**Uji yang dijalankan (23 Nov):**
+
+| Uji | Hasil | Tahap alur |
+|---|---|---|
+| `offering-application` | 18/18 | daftar course, disetujui, masuk antrean kelulusan |
+| `enrollment-concurrency` | 15/15 | klik ganda dan dua admin bersamaan |
+| `enrollment-revision`* | 16/16 | minta perbaikan dan kirim ulang |
+| `enrollment-uploads`* | 15/15 | dokumen pendaftaran di dua perangkat |
+| `learning-progress` | 12/12 | progres modul |
+| `participant-rpc` | 30/30 | kuis dinilai server, lulus modul |
+| `offering-attendance`* | 14/14 | kehadiran per sesi |
+| `completion-approval` | 26/26 | persetujuan kelulusan |
+| `certificate-path` | 27/27 | sertifikat terbit, berbayar tidak gratis |
+| `certificate-sheet`* | 13/13 | lembar sertifikat |
+| `academy-guards` | 13/13 | penjaga Academy |
+| `module-limits` | 18/18 | kuota modul |
+| `lifecycle` | 7+7 | alur peserta dan trainer |
+| `live-notifications`* | 14/14 | notifikasi langsung |
+
+`live-notifications` sempat 12/14 pada percobaan pertama karena pesan Realtime terlambat; dua kali uji ulang lulus 14/14.
+
+**Dua uji Full Training gagal karena data, bukan kode:**
+- `participant-dashboard`* (21/29) dan `full-training-documents`* (8/19) memakai program Full Training asli `international-training-fisheries-african-countries`.
+- Program itu sudah **dialihkan ke Course Offering** `africa-fisheries-2026-b1` (aturan 2bb; baris programnya terakhir diubah 23 Nov 09.01 WIB). Karena itu pendaftar baru memang ditolak dengan pesan "Program ini kini dibuka sebagai course di BARUNA Academy", sesuai rancangan.
+
+**Perbaikan:**
+- **Uji:** kedua uji kini membuat program Full Training **sementara** (dokumen persyaratan sama dengan program asli) lalu menghapusnya. Program asli tidak diubah.
+  - `full-training-documents` mendapat cek baru: pendaftar baru ke program yang sudah dialihkan diarahkan ke course pengganti.
+- **Aplikasi (Slide 15, data tidak hard-coded):**
+  - Dashboard peserta dan notifikasi pendaftaran kini mengenali Full Training dari tabel `full_training_programs`, tidak hanya dari daftar program di kode.
+  - Program Full Training baru yang ditambahkan di database langsung ditautkan ke halaman pendaftarannya (`/academy/apply/<id>`), tanpa perlu mengubah kode.
+  - Kode: `resolveFullTrainingIds` (`offering-ids.server.ts`), `enrollmentKind`, `my-learning.functions.ts`, `learning-notifications.server.ts`.
+- Hasil sesudah perbaikan: `full-training-documents` **20/20**, `participant-dashboard` **30/30**; tidak ada program uji tersisa di database.
+
+`tsc` dan `build` lulus. Lint pada berkas yang diubah bersih; galat `any` yang tersisa ada di `enrollment-application.functions.ts` dan `learning.functions.ts` dan sudah ada sebelumnya.
+
+\* memanggil aplikasi yang berjalan (`npm run dev`).
+
+---
+
 ## 2cc. `/kesiapanrilis`: tab "Laporan per Minggu" mengikuti roadmap kurikulum (23 Nov, permintaan pemilik proyek)
 
 **Masalah:** pemilik proyek perlu melapor ke atasan per tanggal atau per minggu, mengikuti rencana harian kurikulum. Papan kesiapan rilis hanya mengelompokkan pekerjaan menurut status, bukan menurut minggu.
@@ -2307,9 +2353,9 @@ Setelah merge: jalankan `npm run build`, lalu uji dengan **dua akun berbeda** (a
   | `academy-guards` | 13 (setelah migrasi `20261110010000`) | 2al, 2as | `course-cover-cleanup` | 12 | 2am |
   | `certificate-path` | 27 (setelah migrasi `20261105010000`, `020000`, `030000`, `20261109010000`) | 2an, 2ao, 2ar | `certificate-sheet`* | 13 | 2ap, 2aq |
   | `completion-approval` | 26 (setelah migrasi `20261109010000`) | 2ar | `offering-application` | 18 (setelah migrasi `20261110010000`) | 2as |
-  | `enrollment-revision`* | 16 (setelah migrasi `20261110020000`) | 2at | `participant-dashboard`* | 29 | 2au, 2av, 2ax |
+  | `enrollment-revision`* | 16 (setelah migrasi `20261110020000`) | 2at | `participant-dashboard`* | 30 (program Full Training sementara sejak 23 Nov) | 2au, 2av, 2ax, 2cd |
   | `enrollment-concurrency` | 15 | 2aw | `enrollment-uploads`* | 15 (setelah migrasi `20261111010000`) | 2aw |
-  | `full-training-documents`* | 19 (setelah migrasi `20261111020000`) | 2ax | `live-notifications`* | 14 (setelah migrasi `20261111030000`) | 2ay |
+  | `full-training-documents`* | 20 (setelah migrasi `20261111020000`; program sementara sejak 23 Nov) | 2ax, 2cd | `live-notifications`* | 14 (setelah migrasi `20261111030000`) | 2ay |
   | `master-data-requests`* | 21 (setelah migrasi `20261116010000`) | 2az | `publication-hold`* | 16 (setelah migrasi `20261116020000`) | 2ba |
   | `offering-attendance`* | 14 (setelah migrasi `20261116030000`, `040000`) | 2bb | `cms` | 54 (setelah migrasi `20261118010000`, `20261119010000`, `20261120020000`) | 2br, 2bs, 2ca |
   | `service-requests` | 45 (setelah migrasi `20261120010000`; 19/45 sebelum) | 2bx | `console-badges`* | 8 | 2bf, 2bx |

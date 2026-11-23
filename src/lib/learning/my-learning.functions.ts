@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enrollmentKind, type LearningKind } from "./enrollment-target";
-import { resolveOfferingIds } from "./offering-ids.server";
+import { resolveFullTrainingIds, resolveOfferingIds } from "./offering-ids.server";
 
 /**
  * The participant dashboard, read from the database only (Slide 15: no learning
@@ -194,8 +194,9 @@ export const getMyLearningOverview = createServerFn({ method: "GET" })
     const unknownIds = [...new Set(appRows.map((r) => r.course_id))].filter((id) => !UUID.test(id) && !offeringCodes.has(id));
     // Offering codes, and offering titles of older applications (2ay): never a module.
     let resolved = new Map<string, string>();
+    let programIds = new Set<string>();
     try {
-      resolved = await resolveOfferingIds(db, unknownIds);
+      [resolved, programIds] = await Promise.all([resolveOfferingIds(db, unknownIds), resolveFullTrainingIds(db, unknownIds)]);
     } catch (e) {
       throw new Error(`Gagal memeriksa course: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -206,7 +207,7 @@ export const getMyLearningOverview = createServerFn({ method: "GET" })
       .map((r) => ({
         courseId: r.course_id,
         courseTitle: r.course_title || "Pelatihan BARUNA",
-        kind: enrollmentKind(r.course_id, offeringCodes),
+        kind: enrollmentKind(r.course_id, offeringCodes, programIds),
         status: r.status as MyApplicationStatus,
         appliedAt: r.created_at,
         decisionAt: r.decision_at,
@@ -247,7 +248,7 @@ export const getMyLearningOverview = createServerFn({ method: "GET" })
       return {
         code,
         title: row?.title || titleOf.get(code) || code,
-        kind: enrollmentKind(code, offeringCodes),
+        kind: enrollmentKind(code, offeringCodes, programIds),
         offering: null,
         approved: approvedSet.has(code),
         steps,

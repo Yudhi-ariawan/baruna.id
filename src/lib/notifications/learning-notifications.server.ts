@@ -7,7 +7,7 @@
 // mentor decision (MENUNGGU_ARAHAN_MENTOR item 9), so they are not notified yet.
 import type { InAppNotification } from "./notifications.functions";
 import { enrollmentKind, enrollmentLearnUrl, enrollmentPageUrl } from "@/lib/learning/enrollment-target";
-import { resolveOfferingIds } from "@/lib/learning/offering-ids.server";
+import { resolveFullTrainingIds, resolveOfferingIds } from "@/lib/learning/offering-ids.server";
 
 type RawNotif = InAppNotification & { subjectId: string };
 
@@ -41,13 +41,14 @@ export async function buildEnrollmentDecisionNotifications(userId: string): Prom
   const rows = ((data ?? []) as Row[]).filter((r) => r.entity_id);
 
   // Offering code, or (older applications) offering title -> its code.
-  const offerings = await resolveOfferingIds(db, rows.map((r) => r.entity_id as string));
+  const ids = rows.map((r) => r.entity_id as string);
+  const [offerings, programIds] = await Promise.all([resolveOfferingIds(db, ids), resolveFullTrainingIds(db, ids)]);
   const offeringIds = new Set(offerings.keys());
 
   return rows.map((r) => {
     const courseId = r.entity_id as string;
     const status = ENROLLMENT_EVENTS[r.event_type];
-    const kind = enrollmentKind(courseId, offeringIds);
+    const kind = enrollmentKind(courseId, offeringIds, programIds);
     // Links use the offering code even when the application named the title.
     const target = offerings.get(courseId) ?? courseId;
     const title = String(r.after_data?.course_title ?? "").trim() || "Pelatihan BARUNA";

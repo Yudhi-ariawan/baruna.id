@@ -63,7 +63,11 @@ async function postFn(token, file, exp, data) {
     return { error: m ? JSON.parse(`"${m[1]}"`) : text.slice(0, 160) };
   }
 }
-const FT = "international-training-fisheries-african-countries"; // Full Training: course id = training slug
+// Full Training: the real program was replaced by a Course Offering (2bb, 16 Nov) and refuses
+// new applicants, so section 6 runs on a temporary program of this test (same documents),
+// which the dashboard must recognise from the database (full_training_programs).
+const REAL_FT = "international-training-fisheries-african-countries";
+const FT = `tdd-dash-ft-${stamp}`;
 const DOCS_FILE = "/src/lib/learning/enrollment-documents.functions.ts";
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 const uploaded = [];
@@ -195,6 +199,9 @@ try {
 
   console.log("6. Full Training: minta perbaikan lalu kirim ulang (tidak macet)");
   const ftDecide = (admin, d, n) => admin.c.rpc("admin_course_enrollment_decide", { _user_id: peserta.id, _course_id: FT, _decision: d, _notes: n });
+  const { data: realProg } = await svc.from("full_training_programs").select("required_documents").eq("course_id", REAL_FT).maybeSingle();
+  const { error: tmpErr } = await svc.from("full_training_programs").insert({ course_id: FT, title: `Full Training TDD ${stamp}`, required_documents: realProg?.required_documents ?? [], active: true });
+  check(!tmpErr, `program Full Training uji dibuat (${tmpErr?.message ?? "ok"})`);
   await ftAttachDocs(peserta.token);
   r = await postFn(peserta.token, APPLY_FILE, "submitCourseEnrollmentApplication", { courseId: FT, courseTitle: "Full Training TDD", notes: "Motivasi awal", useUploadedDocuments: true });
   check(r.data?.status === "pending", `peserta mengajukan Full Training (${r.error?.slice(0, 50) ?? r.data?.status})`);
@@ -235,6 +242,7 @@ try {
     await svc.from("course_offerings").delete().in("id", ids);
   }
   if (created.length) await svc.from("course_enrollment_applications").delete().in("user_id", created);
+  await svc.from("full_training_programs").delete().eq("course_id", FT);
   if (courseId) await svc.from("master_courses").delete().eq("id", courseId);
   if (created.length) {
     await svc.from("admin_audit_log").delete().in("actor_id", created);

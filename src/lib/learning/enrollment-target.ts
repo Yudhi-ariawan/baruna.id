@@ -6,9 +6,11 @@ import { trainingBySlug } from "@/data/training";
 
 export type LearningKind = "offering" | "module" | "program";
 
-/** offeringCodes: course ids known to be Course Offering codes. */
-export function enrollmentKind(courseId: string, offeringCodes: ReadonlySet<string>): LearningKind {
+/** offeringCodes: course ids known to be Course Offering codes; programIds: Full Training
+ *  programs found in the database (full_training_programs). */
+export function enrollmentKind(courseId: string, offeringCodes: ReadonlySet<string>, programIds?: ReadonlySet<string>): LearningKind {
   if (offeringCodes.has(courseId)) return "offering";
+  if (programIds?.has(courseId)) return "program";
   // Full Training applications use the training slug as course id (fullTrainingCourseId).
   if (trainingBySlug[courseId]) return "program";
   const program = programs.find((p) => p.id === courseId);

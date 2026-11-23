@@ -25,3 +25,15 @@ export async function resolveOfferingIds(db: any, ids: string[]): Promise<Map<st
   }
   return out;
 }
+
+/** Course ids that are Full Training programs in the database (full_training_programs,
+ *  migration 20261111020000), so a program added there is recognised without a code
+ *  change (Slide 15). Empty before the migration. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function resolveFullTrainingIds(db: any, ids: string[]): Promise<Set<string>> {
+  const candidates = [...new Set(ids)].filter((id) => id && !UUID.test(id) && !/["\\]/.test(id));
+  if (candidates.length === 0) return new Set();
+  const { data, error } = await db.from("full_training_programs").select("course_id").in("course_id", candidates);
+  if (error) return new Set();
+  return new Set(((data ?? []) as Array<{ course_id: string }>).map((r) => r.course_id));
+}

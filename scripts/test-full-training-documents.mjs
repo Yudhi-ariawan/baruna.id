@@ -25,9 +25,13 @@ if (!URL_ || !SERVICE || !ANON) {
   process.exit(1);
 }
 const BUCKET = "enrollment-documents";
-const FT = "international-training-fisheries-african-countries";
+// The real program, used for the document list and the "replaced" rule (2bb). Since it was
+// replaced by a Course Offering (16 Nov) it refuses new applicants, so the flow below runs
+// on a temporary Full Training program of this test (same documents), removed at the end.
+const REAL_FT = "international-training-fisheries-african-countries";
 const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
 const stamp = Date.now();
+const FT = `tdd-ftd-${stamp}`;
 const PASSWORD = "TddFtd!2026#";
 const created = [];
 const uploaded = [];
@@ -98,12 +102,14 @@ await fetch(APP + DOCS_FILE);
 await fetch(APP + APPLY_FILE);
 try {
   console.log("0. Daftar dokumen server sama dengan formulir");
-  const { data: prog, error: progErr } = await svc.from("full_training_programs").select("required_documents").eq("course_id", FT).maybeSingle();
+  const { data: prog, error: progErr } = await svc.from("full_training_programs").select("required_documents, replaced_by_offering_code").eq("course_id", REAL_FT).maybeSingle();
   const formLabels = [...readFileSync(new URL("../src/lib/application.ts", import.meta.url), "utf8")
     .split("export const DOCUMENT_FIELDS")[1].split("];")[0].matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
   check(!progErr && JSON.stringify(prog?.required_documents) === JSON.stringify(formLabels),
     `server meminta ${prog?.required_documents?.length ?? 0} dokumen yang sama dengan formulir (${progErr?.message?.slice(0, 50) ?? "ok"})`);
   const REQ = prog?.required_documents ?? formLabels;
+  const { error: tmpErr } = await svc.from("full_training_programs").insert({ course_id: FT, title: `Full Training TDD ${stamp}`, required_documents: REQ, active: true });
+  if (tmpErr) throw new Error(`program uji tidak bisa dibuat: ${tmpErr.message}`);
 
   const peserta = await persona("peserta", "participant", 2);
   const [hp, laptop] = peserta.d;
@@ -169,6 +175,14 @@ try {
   const victimPath = docs2[0]?.storage_path ?? uploaded[0] ?? `enrollment/${peserta.id}/${"a".repeat(32)}.pdf`;
   const steal = await callFn(lain.d[0].token, DOCS_FILE, "registerEnrollmentDocument", { courseId: FT, requirement: "Curriculum Vitae (CV)", path: victimPath, fileName: "curian.pdf" });
   check(/tidak valid/.test(steal.error ?? ""), `peserta lain tidak bisa memakai berkas orang lain (${(steal.error ?? (steal.data?.supported === false ? "fitur belum ada" : "BISA")).slice(0, 50)})`);
+
+  console.log("7. Program lama yang sudah dialihkan ke Course Offering (2bb)");
+  if (prog?.replaced_by_offering_code) {
+    r = await callFn(lain.d[0].token, APPLY_FILE, "submitCourseEnrollmentApplication", { courseId: REAL_FT, courseTitle: "x", notes: "Motivasi", useUploadedDocuments: true });
+    check(/dibuka sebagai course/.test(r.error ?? ""), `pendaftar baru diarahkan ke course pengganti (${(r.error ?? r.data?.status ?? "").slice(0, 60)})`);
+  } else {
+    console.log("  (lewati: program asli belum dialihkan)");
+  }
 } finally {
   console.log("\nMembersihkan data uji...");
   if (uploaded.length) await svc.storage.from(BUCKET).remove(uploaded);
@@ -179,6 +193,8 @@ try {
     await svc.from("admin_audit_log").delete().in("target_user_id", created);
     await svc.from("rbac_user_roles").delete().in("user_id", created);
   }
+  await svc.from("course_enrollment_applications").delete().eq("course_id", FT);
+  await svc.from("full_training_programs").delete().eq("course_id", FT);
   let left = 0;
   for (const id of created) { const { error } = await svc.auth.admin.deleteUser(id); if (error) { left++; console.log("  gagal hapus user", id, error.message); } }
   console.log(left ? `Tersisa: ${left} akun.` : "Selesai: database bersih.");
