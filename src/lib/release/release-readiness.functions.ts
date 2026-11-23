@@ -8,12 +8,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { parseReadiness, type ReadinessBoard } from "./readiness-board";
 import { toCurriculumDocs, type CurriculumDoc } from "./curriculum-outputs";
+import { buildRoadmapReport, type RoadmapReport } from "./roadmap-weeks";
 
 export const getReleaseReadiness = createServerFn({ method: "POST" })
   .validator((input) =>
     z.object({ username: z.string().min(1).max(100), password: z.string().min(1).max(200) }).parse(input),
   )
-  .handler(async ({ data }): Promise<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[] }> => {
+  .handler(async ({ data }): Promise<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null }> => {
     const user = process.env.RELEASE_PAGE_USER;
     const pass = process.env.RELEASE_PAGE_PASSWORD;
     if (!user || !pass) {
@@ -35,5 +36,13 @@ export const getReleaseReadiness = createServerFn({ method: "POST" })
     >;
     const files: Record<string, string> = {};
     await Promise.all(Object.entries(loaders).map(async ([path, load]) => { files[path] = await load(); }));
-    return { markdown, board: parseReadiness(markdown), outputs: toCurriculumDocs(files) };
+    // Internship roadmap (private folder, absent from the shared repository): weekly report tab.
+    const roadmapLoaders = import.meta.glob("../../../dokumen/roadmap/RENCANA_HARIAN_KURIKULUM.md", { query: "?raw", import: "default" }) as Record<
+      string,
+      () => Promise<string>
+    >;
+    const roadmapLoad = Object.values(roadmapLoaders)[0];
+    const board = parseReadiness(markdown);
+    const roadmap = roadmapLoad ? buildRoadmapReport(await roadmapLoad(), board) : null;
+    return { markdown, board, outputs: toCurriculumDocs(files), roadmap };
   });

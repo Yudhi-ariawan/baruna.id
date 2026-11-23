@@ -1616,6 +1616,38 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cc. `/kesiapanrilis`: tab "Laporan per Minggu" mengikuti roadmap kurikulum (23 Nov, permintaan pemilik proyek)
+
+**Masalah:** pemilik proyek perlu melapor ke atasan per tanggal atau per minggu, mengikuti rencana harian kurikulum. Papan kesiapan rilis hanya mengelompokkan pekerjaan menurut status, bukan menurut minggu.
+
+**Perubahan:** tab baru **Laporan per Minggu** menjadi tampilan pertama setelah login.
+- **Sidebar** dibaca langsung dari `RENCANA_HARIAN_KURIKULUM.md`, jadi isinya persis sama dengan file itu:
+  - Kalender ringkas;
+  - Bulan 1–6 beserta rentang tanggalnya;
+  - 24 minggu topik (1.1–6.4) dengan tanggal dan nomor minggu, ditambah 4 hari cadangan;
+  - tanda status ✅/🟡/⬜ dan "minggu ini".
+  - Di HP, sidebar berganti menjadi dropdown.
+- **Isi per minggu:**
+  - tabel *Hari | Kerjakan* dan teks topik dari roadmap, apa adanya;
+  - catatan bulan;
+  - tabel **Pekerjaan kesiapan rilis minggu ini** (Tanggal | Pekerjaan | Status), diambil dari butir `KESIAPAN_RILIS.md` menurut tanggal tagnya. Tanggal di akhir pekan ikut minggu sebelumnya.
+  - Tombol **Salin untuk laporan** menyalin ringkasan minggu sebagai teks.
+  - Butir tanpa tanggal dikumpulkan di "Tanpa tanggal".
+- Tidak ada salinan data kedua. Roadmap tetap di folder pribadi; di server tanpa folder itu (repo bersama), tab ini menampilkan pesan bahwa roadmap tidak tersedia.
+- Kode:
+  - `src/lib/release/roadmap-weeks.ts` (pembaca roadmap);
+  - `src/components/release/RoadmapWeeksView.tsx`;
+  - `release-readiness.functions.ts` (membaca roadmap setelah login, seperti dokumen lain).
+
+**Uji:**
+- Pembaca dicek terhadap roadmap asli: 6 bulan, 24 minggu topik, dan 4 hari cadangan dengan tanggal yang sama persis dengan kalender (termasuk minggu yang melewati pergantian tahun 29 Des – 5 Jan). Hari ini (23 Nov) jatuh di minggu 3.1.
+- Browser terhadap dev server: 11/12 cek lulus.
+  - Lulus: sidebar 1.1 (21–25 Sep, minggu ke-1) sampai 6.4 (15–19 Mar, minggu ke-24); hari cadangan 18–20 Nov berisi 12 pekerjaan, termasuk Penugasan Expert yang sudah diuji manual; lebar HP 390 px tidak melebar; 0 error.
+  - Satu cek gagal karena kesalahan di uji, bukan di tampilan: judul bulan ditulis kapital lewat CSS, jadi teks yang dibaca uji berbeda.
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2cb. Cek duplikat Request a Training dan Knowledge Hub (20 Nov, FB-05, Slide 25 dan 31)
 
 **Latar:** Slide 25 (PB-ACA-06) dan Slide 31 (PB-KHU-02) menaruh langkah **Duplicate Check → "Sudah ada program/resource serupa?"** tepat setelah pengajuan disimpan. Aturan utama kedua slide: *"duplicate check dan audit trail wajib"*. Sebelumnya:

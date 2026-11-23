@@ -5,7 +5,9 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ClipboardCheck, FileText, GraduationCap, KanbanSquare, Loader2, Lock, LogOut } from "lucide-react";
+import { CalendarRange, ClipboardCheck, FileText, GraduationCap, KanbanSquare, Loader2, Lock, LogOut } from "lucide-react";
+import type { RoadmapReport } from "@/lib/release/roadmap-weeks";
+import { RoadmapWeeksView } from "@/components/release/RoadmapWeeksView";
 import { getReleaseReadiness } from "@/lib/release/release-readiness.functions";
 import type { ReadinessBoard } from "@/lib/release/readiness-board";
 import type { CurriculumDoc } from "@/lib/release/curriculum-outputs";
@@ -13,7 +15,7 @@ import { ReadinessBoardView } from "@/components/release/ReadinessBoardView";
 import { ReleaseMarkdown } from "@/components/release/ReleaseMarkdown";
 import { CurriculumOutputsView } from "@/components/release/CurriculumOutputsView";
 
-type View = "board" | "document" | "outputs";
+type View = "weeks" | "board" | "document" | "outputs";
 
 export const Route = createFileRoute("/kesiapanrilis")({
   head: () => ({ meta: [{ title: "Kesiapan Rilis — BARUNA" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -24,8 +26,8 @@ function ReleaseReadinessPage() {
   const fetchFn = useServerFn(getReleaseReadiness);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[] } | null>(null);
-  const [view, setView] = useState<View>("board");
+  const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null } | null>(null);
+  const [view, setView] = useState<View>("weeks");
   const login = useMutation({
     mutationFn: () => fetchFn({ data: { username: username.trim(), password } }),
     onSuccess: (res) => { setDoc(res); setPassword(""); },
@@ -43,16 +45,19 @@ function ReleaseReadinessPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy px-5 py-4 text-white">
           <div className="flex items-center gap-2 text-sm font-semibold"><ClipboardCheck className="h-5 w-5" /> Laporan kesiapan rilis (internal, jangan disebarkan)</div>
           <div className="flex flex-wrap items-center gap-2">
+            {tab("weeks", "Laporan per Minggu", CalendarRange)}
             {tab("board", "Papan", KanbanSquare)}
             {tab("document", "Dokumen lengkap", FileText)}
             {tab("outputs", `Output Kurikulum (${doc.outputs.length})`, GraduationCap)}
-            <button type="button" onClick={() => { setDoc(null); setUsername(""); setView("board"); }}
+            <button type="button" onClick={() => { setDoc(null); setUsername(""); setView("weeks"); }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25">
               <LogOut className="h-3.5 w-3.5" /> Keluar
             </button>
           </div>
         </div>
-        {view === "board" ? (
+        {view === "weeks" ? (
+          <RoadmapWeeksView report={doc.roadmap} />
+        ) : view === "board" ? (
           <ReadinessBoardView board={doc.board} />
         ) : view === "outputs" ? (
           <CurriculumOutputsView docs={doc.outputs} />
