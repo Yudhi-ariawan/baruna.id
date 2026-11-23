@@ -31,8 +31,9 @@ function AccessRequestsPage() {
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
           Pengguna mengajukan peran kurasi (Operator, Reviewer, Verifier, Approver, Publisher) dari halaman Profil Saya beserta
-          alasannya. <b>Super admin</b> memutuskan: bila disetujui, peran langsung aktif; bila ditolak, alasan dikirim ke pengguna.
-          Permintaan untuk akun sendiri harus diputuskan super admin lain. Semua tercatat di Jejak Audit.
+          alasannya. <b>Admin</b> memutuskan: bila disetujui, peran langsung aktif; bila ditolak, alasan dikirim ke pengguna.
+          Permintaan untuk akun sendiri harus diputuskan admin lain. Permintaan peran Admin atau Super Admin hanya dapat
+          disetujui Super Admin. Semua tercatat di Jejak Audit.
         </p>
       </div>
 
@@ -61,7 +62,7 @@ function AccessRequestsPage() {
         <>
           {!q.data!.canDecide && view === "pending" ? (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Anda dapat melihat antrean ini, tetapi keputusan hanya dapat diambil oleh super admin.
+              Anda dapat melihat antrean ini, tetapi keputusan hanya dapat diambil oleh Admin.
             </p>
           ) : null}
           <ul className="divide-y divide-border rounded-2xl border border-border bg-white">

@@ -79,7 +79,8 @@ export function roleRequestError(message: string): string {
   if (message.includes("reason_required")) return "Alasan wajib diisi.";
   if (message.includes("invalid_validity_window")) return "Tanggal berakhir harus setelah hari ini.";
   if (message.includes("role_not_found")) return "Peran tidak dikenal.";
-  if (message.includes("separation_of_duties_required")) return "Permintaan Anda sendiri (atau untuk akun Anda) harus diputuskan oleh super admin lain.";
+  if (message.includes("separation_of_duties_required")) return "Permintaan Anda sendiri (atau untuk akun Anda) harus diputuskan oleh admin lain.";
+  if (message.includes("high_role_super_admin_only")) return "Permintaan peran Admin atau Super Admin hanya dapat disetujui oleh Super Admin.";
   if (message.includes("role_not_requestable")) return "Peran ini tidak bisa diajukan sendiri. Pilih Operator, Reviewer, Verifier, Approver, atau Publisher.";
   if (message.includes("role_already_held")) return "Anda sudah memiliki peran ini.";
   if (message.includes("role_request_pending") || message.includes("rbac_role_change_requests_one_pending")) {

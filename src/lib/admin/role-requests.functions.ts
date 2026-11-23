@@ -6,8 +6,9 @@ import { decideRoleChange } from "@/lib/auth/role-governance.server";
 import { NOTE_MAX, roleRequestError, type RoleRequestStatus } from "@/lib/account/role-requests.shared";
 
 // Permintaan Akses, Admin Portal side (Slide 42). Every admin may read the queue
-// (users.read, the Admin Portal door); only roles.manage (super admin) decides, and
-// decide_rbac_role_change checks that itself, plus "not your own request".
+// (users.read, the Admin Portal door); roles.manage decides (admin and super admin since
+// migration 20261123010000), and decide_rbac_role_change checks that itself, plus "not
+// your own request" and "admin / super_admin only by a super admin".
 // The service-role client is used only for reading: RLS shows the requests to their
 // owner and to roles.manage only, and the Admin Portal is wider than that.
 
@@ -131,7 +132,7 @@ export const listAccessRequests = createServerFn({ method: "GET" })
           createdAt: r.created_at,
           decisionNote: r.decision_note,
           reviewedAt: r.reviewed_at,
-          reviewerName: r.reviewed_by ? profileOf.get(r.reviewed_by)?.display_name || "Super admin" : null,
+          reviewerName: r.reviewed_by ? profileOf.get(r.reviewed_by)?.display_name || "Admin" : null,
           target: {
             id: r.target_user_id,
             name: p?.display_name || "Pengguna tanpa nama",

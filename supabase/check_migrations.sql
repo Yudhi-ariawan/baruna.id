@@ -337,7 +337,12 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar')),
   (85, '20261120040000_duplicate_check_links',
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_dup_url')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar' AND prosrc LIKE '%_dup_url%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'knowledge_resource_similar' AND prosrc LIKE '%_dup_url%')),
+  (86, '20261123010000_admin_full_access',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'assign_rbac_role' AND prosrc LIKE '%high_role_super_admin_only%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'set_user_active' AND prosrc LIKE '%high_role_super_admin_only%')
+      AND (SELECT count(*) FROM public.rbac_role_permissions rp JOIN public.rbac_roles r ON r.id = rp.role_id WHERE r.code = 'admin')
+          >= (SELECT count(*) FROM public.rbac_role_permissions rp JOIN public.rbac_roles r ON r.id = rp.role_id WHERE r.code = 'super_admin'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

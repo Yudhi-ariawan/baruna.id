@@ -76,6 +76,13 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - **Formulir:** sudah diuji manual oleh pemilik proyek (19 Nov) dan lulus setelah perbaikan 2bu. `uji-form` dibuat, disetujui, dan diisi, lalu kirimannya masuk dan dihitung lencana CMS.
     - **Menu navigasi:** menu "Tentang BARUNA" sempat hilang. Di v2 label dan alamat Menu 9 diganti, padahal seharusnya ditambah Submenu, lalu di v3 Menu 9 dihapus. Menu dipulihkan sebagai v4 (sama dengan v1) lewat alur draf dan persetujuan. Isi `/about` tidak berubah.
     - **Masih perlu:** uji ulang dropdown submenu, dan peringatan di editor bila tautan halaman utama terhapus (usulan).
+- **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
+  - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
+  - **Super Admin** tetap menjadi satu-satunya yang boleh memberi, mencabut, atau menyetujui peran Admin/Super Admin, dan menonaktifkan akun pemegangnya.
+  - Di Users & Access, centang Admin/Super Admin terkunci untuk admin biasa.
+  - **Perlu migrasi `20261123010000`** (pengecek baris 86).
+  - Bukti: PGlite 14/14; `test:admin-access` 0/1 sebelum migrasi (yang gagal hanya cek migrasi).
+  - Belum diuji manual.
 - **Cek duplikat Request a Training dan Knowledge Hub (20 Nov, FB-05, Slide 25 dan 31, CATATAN_PERBAIKAN 2cb):**
   - **Pemohon pelatihan** diperingatkan saat mengetik topik: program BARUNA yang mirip dan permintaannya sendiri yang masih diproses. Permintaan **kembar** dengan permintaan sendiri yang masih diproses ditolak database, termasuk klik ganda.
   - **Peninjau dan Approver** melihat bagian *Cek duplikat* di halaman permintaan pelatihan, termasuk permintaan serupa dari orang lain untuk dikelompokkan.

@@ -64,16 +64,26 @@ try {
   console.log("\n== izin di layar");
   const accA = await callFn(admin.token, "getAdminAccess", undefined, "GET");
   const accS = await callFn(superAdmin.token, "getAdminAccess", undefined, "GET");
-  check(accA.result?.canAssignRoles === false, `admin biasa: canAssignRoles = false (${accA.result?.canAssignRoles ?? accA.error?.message})`);
-  check(accS.result?.canAssignRoles === true, `super admin: canAssignRoles = true (${accS.result?.canAssignRoles ?? accS.error?.message})`);
+  // Since migration 20261123010000 an admin gives roles too (Slide 16), except admin /
+  // super_admin, which stay with a super admin.
+  check(accA.result?.canAssignRoles === true && accA.result?.isSuperAdmin === false, `admin: canAssignRoles = true, bukan super admin (${accA.result?.canAssignRoles ?? accA.error?.message})`);
+  check(accS.result?.canAssignRoles === true && accS.result?.isSuperAdmin === true, `super admin: canAssignRoles = true (${accS.result?.canAssignRoles ?? accS.error?.message})`);
 
-  console.log("\n== admin biasa meminta peran reviewer");
-  const a1 = newUser("a1", ["registered_user", "reviewer"]);
+  console.log("\n== admin memberi peran admin (khusus super admin)");
+  const a1 = newUser("a1", ["registered_user", "admin"]);
   const r1 = await callFn(admin.token, "createUser", a1, "POST");
   const u1 = await userByEmail(a1.email);
   if (u1) created.push(u1.id);
-  check(/role_assignment_forbidden/.test(r1.error?.message ?? ""), `ditolak dengan pesan jelas (${r1.error?.message ?? "TIDAK DITOLAK"})`);
+  check(/high_role_super_admin_only/.test(r1.error?.message ?? ""), `ditolak dengan pesan jelas (${r1.error?.message?.slice(0, 60) ?? "TIDAK DITOLAK"})`);
   check(!u1, "akun TIDAK dibuat setengah jadi");
+
+  console.log("\n== admin memberi peran reviewer");
+  const a3 = newUser("a3", ["registered_user", "reviewer"]);
+  const r4 = await callFn(admin.token, "createUser", a3, "POST");
+  const u4 = await userByEmail(a3.email);
+  if (u4) created.push(u4.id);
+  check(!r4.error && r4.result?.failedRoles?.length === 0 && u4 && (await activeRoles(u4.id)).join() === "registered_user,reviewer",
+    `akun dibuat dengan peran reviewer (${r4.error?.message?.slice(0, 60) ?? "ok"})`);
 
   console.log("\n== admin biasa, Registered User saja");
   const a2 = newUser("a2", ["registered_user"]);

@@ -53,6 +53,8 @@ export type AdminAccess = {
   canSuspendUsers: boolean;
   canAssignRoles: boolean;
   canReadAudit: boolean;
+  /** Only a super admin may give or take away admin / super_admin, or deactivate their holders. */
+  isSuperAdmin: boolean;
 };
 
 export type AdminRole = { code: string; name: string; description: string | null };
@@ -69,14 +71,26 @@ export type AdminAuditEvent = {
 
 /**
  * Whether the caller may assign roles, as the database decides it. assign_rbac_role
- * checks has_permission('users.assign_role') itself (only super_admin holds it);
- * hasPermission() treats every admin as fully permitted, so it cannot answer this.
+ * checks has_permission('users.assign_role') itself (admin and super_admin since
+ * migration 20261123010000); hasPermission() treats every admin as fully permitted, so
+ * it cannot answer this before that migration.
  */
 async function canAssignRolesInDatabase(context: { supabase: unknown }): Promise<boolean> {
   const client = context.supabase as {
     rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
   };
   const { data, error } = await client.rpc("current_user_has_permission", { _permission: "users.assign_role" });
+  return !error && data === true;
+}
+
+/** Roles that only a super admin may give or take away (migration 20261123010000). */
+const HIGH_ROLES = new Set(["admin", "super_admin"]);
+
+async function isSuperAdminInDatabase(context: { supabase: unknown; userId: string }): Promise<boolean> {
+  const client = context.supabase as {
+    rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+  };
+  const { data, error } = await client.rpc("has_rbac_role", { _user_id: context.userId, _role: "super_admin" });
   return !error && data === true;
 }
 
@@ -122,6 +136,7 @@ export const getAdminAccess = createServerFn({ method: "GET" })
     canSuspendUsers: await hasPermission(context, "users.suspend"),
     canAssignRoles: await canAssignRolesInDatabase(context),
     canReadAudit: await hasPermission(context, "audit.read"),
+    isSuperAdmin: await isSuperAdminInDatabase(context),
   }));
 
 export const listUsers = createServerFn({ method: "GET" })
@@ -272,6 +287,9 @@ export const createUser = createServerFn({ method: "POST" })
     const extraRoles = [...new Set(data.roles.filter((role) => role !== DEFAULT_ROLE))];
     if (extraRoles.length > 0 && !(await canAssignRolesInDatabase(context))) {
       throw new Error("role_assignment_forbidden");
+    }
+    if (extraRoles.some((role) => HIGH_ROLES.has(role)) && !(await isSuperAdminInDatabase(context))) {
+      throw new Error("high_role_super_admin_only");
     }
     const admin = await loadAdmin();
     const db = admin as any;
@@ -449,6 +467,10 @@ export const updateUserRoles = createServerFn({ method: "POST" })
     for (const code of FLOW_MANAGED_ROLES) {
       if (activeRoles.has(code) !== targetRoles.has(code)) throw new Error("expert_role_managed_by_flow");
     }
+    // Same for admin / super_admin: refused before anything changes (the database
+    // refuses each one too, but other roles would already be applied).
+    const touchesHigh = [...HIGH_ROLES].some((code) => activeRoles.has(code as AdminRoleCode) !== targetRoles.has(code as AdminRoleCode));
+    if (touchesHigh && !(await isSuperAdminInDatabase(context))) throw new Error("high_role_super_admin_only");
 
     // Revoke roles not in targetRoles
     for (const code of activeRoles) {

@@ -2,7 +2,8 @@
 // Role request notifications (Slide 42, LS-01: "Notifikasi ke Pengguna") — server only.
 // Derived on read from rbac_role_change_requests, like the other sources:
 //   * the requester — when their request is approved (applied) or rejected;
-//   * super admins (roles.manage) — each request waiting for a decision.
+//   * admins and super admins (roles.manage, migration 20261123010000) — each request
+//     waiting for a decision.
 // Ids are stable per event, so read markers in notification_reads keep working.
 // ============================================================================
 import { roleName } from "@/lib/account/role-requests.shared";
@@ -52,7 +53,7 @@ export async function buildRoleRequestNotifications(userId: string): Promise<Wor
       subjectTitle: `Permintaan peran ${role}`,
       targetUrl: approved && !removal ? "/governance" : "/account/profile",
       createdAt: r.reviewed_at ?? r.created_at,
-      actorName: "Super Admin BARUNA",
+      actorName: "Admin BARUNA",
     };
   });
 
@@ -77,7 +78,7 @@ export async function buildRoleRequestNotifications(userId: string): Promise<Wor
         subjectId: `rr-staff-${r.id}`,
         type: "info",
         title: `${who} meminta peran ${roleName(r.rbac_roles?.code ?? "")}`,
-        body: "Menunggu keputusan super admin di Portal Admin → Permintaan Akses.",
+        body: "Menunggu keputusan Admin di Portal Admin → Permintaan Akses.",
         subjectKind: "other",
         subjectTitle: "Permintaan Akses",
         targetUrl: "/admin/access-requests",

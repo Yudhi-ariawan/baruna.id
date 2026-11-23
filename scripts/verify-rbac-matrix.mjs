@@ -65,7 +65,9 @@ const processAction = {
 
 function expectedFor(role) {
   if (role === "public") return new Set();
-  if (role === "super_admin") {
+  // Slide 16 has one Admin with full access; since migration 20261123010000 admin holds
+  // every permission super_admin holds (super_admin only adds the guard on high roles).
+  if (role === "super_admin" || role === "admin") {
     return new Set([
       ...corePermissions,
       ...domains.flatMap((domain) => actions.map((action) => `${domain}.${action}`)),
@@ -141,7 +143,7 @@ for (const permission of actualCatalog) {
   if (!expectedCatalog.has(permission)) failures.push(`unexpected permission: ${permission}`);
 }
 
-const personas = ["public", ...Object.keys(levels), "super_admin"];
+const personas = ["public", ...Object.keys(levels), "admin", "super_admin"];
 let assertions = 0;
 for (const persona of personas) {
   const expected = expectedFor(persona);
@@ -164,6 +166,6 @@ if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exitCode = 1;
 } else {
-  console.log(`RBAC matrix verified: ${assertions} assertions, 82 permissions, 10 personas.`);
+  console.log(`RBAC matrix verified: ${assertions} assertions, 82 permissions, ${personas.length} personas.`);
   console.log("Public access is intentionally delegated to existing published-data RLS policies.");
 }

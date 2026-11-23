@@ -1616,6 +1616,47 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2ce. Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, keputusan pemilik proyek; ISS-11)
+
+**Kata Slide 16:** hanya ada satu **Admin**, yang tugasnya *"Kelola sistem, user, role, konfigurasi, integrasi, dan audit secara menyeluruh"*, dengan akses penuh di 8 menu. Perubahan peran dilakukan *"melalui Admin dengan persetujuan"*.
+
+**Temuan (data intern-update, 23 Nov):**
+- `super_admin` memegang 82 izin (1 pemegang). `admin` hanya 47 izin (3 pemegang): **0 izin approve, 0 izin publish**, tanpa `users.assign_role` dan `roles.manage`.
+- Lapisan server (`hasPermission`) sudah menganggap Admin berizin penuh, tetapi fungsi database tidak. Akibatnya Admin bisa melihat tombol yang kemudian ditolak database, misalnya memberi peran di Users & Access atau memutuskan Permintaan Peran.
+
+**Keputusan pemilik proyek (23 Nov): dua tingkat.**
+- **Admin penuh** sesuai Slide 16.
+- **Super Admin hanya pengaman:** satu-satunya yang boleh memberi, mencabut, atau menyetujui peran **Admin/Super Admin**, serta menonaktifkan akun pemegang peran itu. Dengan begitu tidak ada admin yang bisa menaikkan kewenangannya sendiri atau mengunci super admin.
+
+**Migrasi `20261123010000_admin_full_access.sql`** (pengecek baris 86):
+- Peran `admin` diberi semua izin yang dimiliki `super_admin` (35 izin tambahan).
+- Fungsi baru `_is_high_role`.
+- `assign_rbac_role`, `revoke_rbac_role`, `decide_rbac_role_change` (saat menyetujui), dan `set_user_active` (saat menonaktifkan) menolak peran tinggi dari bukan super admin dengan kode `high_role_super_admin_only`.
+- Isi lain fungsi-fungsi itu sama persis dengan versi terakhirnya. Pengaman lama tetap berlaku: permintaan sendiri diputuskan orang lain, tidak bisa mengunci diri sendiri, dan super admin terakhir dilindungi.
+- Aman dijalankan dua kali.
+
+**Aplikasi:**
+- **Users & Access:**
+  - Admin kini bisa memberi dan mencabut peran.
+  - Centang `admin` dan `super_admin` terkunci untuk admin biasa, dengan label "Khusus Super Admin" dan penjelasan.
+  - Tambah User menolak peran tinggi **sebelum** akun dibuat.
+  - Ubah peran menolak **sebelum** ada perubahan, jadi tidak ada perubahan setengah jalan.
+- **Permintaan Akses:** Admin memutuskan; teks halaman, kartu, notifikasi, dan Profil Saya diperbarui dari "super admin" menjadi "Admin".
+- Pesan baru untuk `high_role_super_admin_only`.
+- `getAdminAccess` mengembalikan `isSuperAdmin`.
+
+**Uji:**
+- PGlite dengan migrasi asli: **14/14**.
+- `npm run test:admin-access` (baru, ke database asli) sebelum migrasi **0/1**: yang gagal hanya cek "jalankan migrasi".
+- Disesuaikan dengan aturan baru:
+  - `test:rbac`: kini juga memeriksa Admin = Super Admin;
+  - `test:role-requests`: admin bisa memutuskan;
+  - `test:create-user`: admin memberi reviewer, ditolak memberi admin;
+  - komentar `test:expert-role-lock`.
+- `tsc` dan `build` lulus. Lint berkas yang diubah: dua galat `any` di `admin.users.tsx` (baris 630, 832) sudah ada sebelumnya.
+
+---
+
 ## 2cd. Uji ulang alur peserta dari modul sampai sertifikat (23 Nov, permintaan pemilik proyek)
 
 **Pertanyaan:** apakah alur belajar modul sampai sertifikat berubah oleh pekerjaan 18–20 Nov?
@@ -2321,6 +2362,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120030000_duplicate_check.sql` (FB-05 cek duplikat: permintaan pelatihan kembar milik sendiri yang masih diproses ditolak; hasil cek disimpan di pengajuan; RPC peringatan dini untuk Request a Training dan Knowledge Hub). Mengganti `training_need_draft_submit` dan menambah 6 fungsi, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261102040000`. Sebelum dijalankan, formulir tetap jalan tanpa peringatan duplikat. Pengecek: baris 84. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
+- `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

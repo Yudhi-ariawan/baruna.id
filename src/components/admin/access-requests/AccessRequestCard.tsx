@@ -61,9 +61,9 @@ export function AccessRequestCard({ item, canDecide, me }: { item: AccessRequest
           {item.decisionNote ? <>: <span className="text-slate-700">"{item.decisionNote}"</span></> : null}
         </p>
       ) : !canDecide ? (
-        <p className="text-xs text-muted-foreground">Hanya super admin yang dapat memutuskan permintaan peran.</p>
+        <p className="text-xs text-muted-foreground">Hanya Admin yang dapat memutuskan permintaan peran.</p>
       ) : ownRequest ? (
-        <p className="text-xs text-muted-foreground">Ini permintaan untuk akun Anda sendiri; harus diputuskan super admin lain.</p>
+        <p className="text-xs text-muted-foreground">Ini permintaan untuk akun Anda sendiri; harus diputuskan admin lain.</p>
       ) : mode === "idle" ? (
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setMode("approve")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">

@@ -42,7 +42,7 @@ const activeRoles = async (userId) => {
 };
 
 try {
-  // users.assign_role is held by super_admin only (rbac_role_permissions).
+  // users.assign_role: super_admin (and admin since migration 20261123010000).
   const boss = await makeUser("superadmin", "super_admin");
   const target = await makeUser("target");
   const rpc = (c, fn, args) => c.rpc(fn, args);

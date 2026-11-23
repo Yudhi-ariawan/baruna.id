@@ -67,12 +67,14 @@ function messageOf(error: unknown) {
   const message = error instanceof Error ? error.message : "Unexpected error";
   const translations: Record<string, string> = {
     forbidden: "You do not have permission for this action.",
-    self_lockout_protected: "You cannot suspend yourself or remove your own super-admin access.",
+    self_lockout_protected: "Anda tidak bisa menonaktifkan akun sendiri atau mencabut peran Anda sendiri.",
     last_super_admin_protected: "The last active super-admin is protected.",
     expert_role_managed_by_flow:
       "Peran expert tidak bisa dicentang manual. Peran ini diberikan saat pendaftaran expert disetujui dan dicabut lewat Arsip di menu persetujuan expert.",
     role_assignment_forbidden:
-      "Akun tidak dibuat: hanya Super Admin yang dapat memberi peran selain Registered User. Buat akun dengan peran Registered User saja, atau minta Super Admin.",
+      "Akun tidak dibuat: akun Anda tidak berwenang memberi peran selain Registered User. Buat akun dengan peran Registered User saja, atau minta Admin.",
+    high_role_super_admin_only:
+      "Hanya Super Admin yang dapat memberi atau mencabut peran Admin dan Super Admin, atau menonaktifkan akun pemegang peran itu. Tidak ada perubahan yang disimpan.",
   };
   return translations[message] ?? message;
 }
@@ -496,6 +498,7 @@ function UsersPage() {
             .map((role) => role.code as AdminRoleCode)
             .filter((code) => !isFlowManagedRole(code))}
           canAssignRoles={Boolean(accessQuery.data?.canAssignRoles)}
+          isSuperAdmin={Boolean(accessQuery.data?.isSuperAdmin)}
           onClose={() => setShowCreate(false)}
           onSuccess={(text) => {
             setShowCreate(false);
@@ -564,14 +567,17 @@ function Modal({
 function CreateUserDialog({
   availableRoles,
   canAssignRoles,
+  isSuperAdmin,
   onClose,
   onSuccess,
   onPartial,
   onError,
 }: {
   availableRoles: AdminRoleCode[];
-  /** users.assign_role in the database (super admin): other roles than registered_user. */
+  /** users.assign_role in the database (admin, super admin): other roles than registered_user. */
   canAssignRoles: boolean;
+  /** Only a super admin may give admin / super_admin. */
+  isSuperAdmin: boolean;
   onClose: () => void;
   onSuccess: (text: string) => void;
   /** Account created but something (a role, the profile) could not be saved. */
@@ -749,17 +755,21 @@ function CreateUserDialog({
           </p>
           {!canAssignRoles ? (
             <p className="mt-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
-              Akun Anda hanya dapat membuat pengguna dengan peran Registered User. Peran lain diberikan oleh Super Admin.
+              Akun Anda hanya dapat membuat pengguna dengan peran Registered User. Peran lain diberikan oleh Admin.
+            </p>
+          ) : !isSuperAdmin ? (
+            <p className="mt-1.5 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900">
+              Peran <b>admin</b> dan <b>super_admin</b> hanya dapat diberikan oleh Super Admin.
             </p>
           ) : null}
           <div data-field="roles" className={`mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-44 overflow-y-auto p-1 border border-border/60 rounded-lg${fieldErrorCls(errors.roles)}`}>
             {availableRoles.map((role) => {
               const checked = selectedRoles.includes(role);
-              const locked = !canAssignRoles && role !== "registered_user";
+              const locked = (!canAssignRoles && role !== "registered_user") || (!isSuperAdmin && (role === "admin" || role === "super_admin"));
               return (
                 <label
                   key={role}
-                  title={locked ? "Hanya Super Admin yang dapat memberi peran ini" : undefined}
+                  title={locked ? (canAssignRoles ? "Hanya Super Admin yang dapat memberi peran ini" : "Akun Anda tidak berwenang memberi peran ini") : undefined}
                   className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                     locked
                       ? "cursor-not-allowed border-border bg-slate-50 text-muted-foreground opacity-60"
@@ -1052,6 +1062,11 @@ function UserDialog({
             <p className="text-xs text-muted-foreground">
               Peran <strong>expert</strong> terkunci: diberikan saat pendaftaran expert disetujui (bersama profil expert) dan dicabut lewat <strong>Arsip</strong> di menu persetujuan expert.
             </p>
+            {!access?.isSuperAdmin ? (
+              <p className="text-xs text-muted-foreground">
+                Peran <strong>admin</strong> dan <strong>super_admin</strong> hanya dapat diubah oleh Super Admin (pengaman Slide 16: tidak ada admin yang bisa menaikkan kewenangannya sendiri).
+              </p>
+            ) : null}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {roles.map((role) => {
                 const isSelected = selectedRoles.includes(role);
@@ -1059,12 +1074,13 @@ function UserDialog({
                 const isNewlyAdded = isSelected && !isOriginallyAssigned;
                 const isNewlyRemoved = !isSelected && isOriginallyAssigned;
                 const isHighPrivilege = HIGH_PRIVILEGE_ROLES.includes(role);
-                const isLocked = isFlowManagedRole(role);
+                const highLocked = isHighPrivilege && !access?.isSuperAdmin;
+                const isLocked = isFlowManagedRole(role) || highLocked;
 
                 return (
                   <label
                     key={role}
-                    title={isLocked ? "Diatur lewat alur pendaftaran expert" : undefined}
+                    title={highLocked ? "Hanya Super Admin yang dapat memberi atau mencabut peran ini" : isLocked ? "Diatur lewat alur pendaftaran expert" : undefined}
                     className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition select-none ${
                       isLocked ? "cursor-not-allowed opacity-70" : "cursor-pointer"
                     } ${
@@ -1084,7 +1100,7 @@ function UserDialog({
                       )}
                       {isLocked && (
                         <span className="text-[9px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
-                          Lewat pendaftaran
+                          {highLocked ? "Khusus Super Admin" : "Lewat pendaftaran"}
                         </span>
                       )}
                       {isNewlyAdded && (
@@ -1200,7 +1216,7 @@ function UserDialog({
             <SectionTitle icon={<Shield className="h-4 w-4" />} text="Roles & Hak Akses" />
             <p className="text-xs text-muted-foreground">
               Peran saat ini: <strong>{currentAssignedRoles.join(", ") || "—"}</strong>. Perubahan peran hanya dapat
-              dilakukan oleh Super Admin.
+              dilakukan oleh Admin.
             </p>
           </section>
         ) : null}

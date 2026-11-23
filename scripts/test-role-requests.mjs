@@ -98,9 +98,9 @@ try {
   r = await callFn(user.token, ADMIN, "decideAccessRequest", { requestId: reviewerReq, decision: "approve" });
   check(/tidak berwenang/.test(r.error ?? ""), "pengguna tidak bisa menyetujui permintaannya sendiri");
   r = await callFn(admin.token, ADMIN, "listAccessRequests", { view: "pending" }, "GET");
-  check(r.data?.canDecide === false && r.data.items.some((i) => i.id === reviewerReq && i.target.email?.includes("tdd-role-user")), "admin biasa melihat antrean (dengan email) tapi tidak bisa memutuskan");
-  r = await callFn(admin.token, ADMIN, "decideAccessRequest", { requestId: reviewerReq, decision: "approve" });
-  check(/tidak berwenang/.test(r.error ?? ""), "admin biasa ditolak saat menyetujui");
+  // Since migration 20261123010000 an admin decides role requests too (Slide 16); only
+  // the roles admin / super_admin stay with a super admin (test:admin-access).
+  check(r.data?.canDecide === true && r.data.items.some((i) => i.id === reviewerReq && i.target.email?.includes("tdd-role-user")), "admin melihat antrean (dengan email) dan bisa memutuskan (Slide 16)");
   r = await callFn(superA.token, NOTIF, "listMyNotifications", undefined, "GET");
   check((r.data ?? []).some((n) => n.targetUrl === "/admin/access-requests" && /TDD user meminta peran Reviewer/.test(n.title)), "super admin mendapat notifikasi permintaan baru");
 
@@ -138,7 +138,7 @@ try {
   r = await callFn(superA.token, ACCOUNT, "submitRoleRequest", { role: "operator", reason: REASON });
   const ownReq = r.data?.id;
   r = await callFn(superA.token, ADMIN, "decideAccessRequest", { requestId: ownReq, decision: "approve" });
-  check(/super admin lain/.test(r.error ?? ""), "super admin tidak bisa menyetujui permintaannya sendiri");
+  check(/admin lain/.test(r.error ?? ""), "super admin tidak bisa menyetujui permintaannya sendiri");
 
   console.log("6. Jejak audit");
   const audit = (await svc.from("admin_audit_log").select("event_type").in("target_user_id", [user.id, superA.id])).data ?? [];

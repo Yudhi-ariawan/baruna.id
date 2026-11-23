@@ -71,8 +71,8 @@ export function RoleRequestSection() {
           <h2 className="font-display text-lg font-bold text-navy">{isId ? "Permintaan Peran" : "Role Requests"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {isId
-              ? "Ajukan peran kurasi (Operator, Reviewer, Verifier, Approver, Publisher) bila tugas Anda membutuhkannya. Permintaan diputuskan oleh super admin dan tercatat di jejak audit."
-              : "Request a curation role (Operator, Reviewer, Verifier, Approver, Publisher) if your work requires it. A super admin decides, and every request is recorded in the audit trail."}
+              ? "Ajukan peran kurasi (Operator, Reviewer, Verifier, Approver, Publisher) bila tugas Anda membutuhkannya. Permintaan diputuskan oleh Admin dan tercatat di jejak audit."
+              : "Request a curation role (Operator, Reviewer, Verifier, Approver, Publisher) if your work requires it. An administrator decides, and every request is recorded in the audit trail."}
           </p>
         </div>
       </div>
