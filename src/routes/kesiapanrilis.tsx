@@ -5,9 +5,14 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarRange, ClipboardCheck, FileText, GraduationCap, KanbanSquare, Loader2, Lock, LogOut } from "lucide-react";
+import { BookOpen, CalendarRange, ClipboardCheck, FileText, GraduationCap, KanbanSquare, Loader2, Lock, LogOut } from "lucide-react";
 import type { RoadmapReport } from "@/lib/release/roadmap-weeks";
 import { RoadmapWeeksView } from "@/components/release/RoadmapWeeksView";
+import { CatatanNotesProvider, CodeText } from "@/components/release/CatatanNotes";
+import type { CatatanNotes } from "@/lib/release/catatan-notes";
+
+/** "2z" as a live chip in the explanation line. */
+const NoteChipSample = () => <CodeText text="2z" />;
 import { getReleaseReadiness } from "@/lib/release/release-readiness.functions";
 import type { ReadinessBoard } from "@/lib/release/readiness-board";
 import type { CurriculumDoc } from "@/lib/release/curriculum-outputs";
@@ -26,7 +31,7 @@ function ReleaseReadinessPage() {
   const fetchFn = useServerFn(getReleaseReadiness);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null } | null>(null);
+  const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes } | null>(null);
   const [view, setView] = useState<View>("weeks");
   const login = useMutation({
     mutationFn: () => fetchFn({ data: { username: username.trim(), password } }),
@@ -41,6 +46,7 @@ function ReleaseReadinessPage() {
       </button>
     );
     return (
+      <CatatanNotesProvider notes={doc.notes}>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy px-5 py-4 text-white">
           <div className="flex items-center gap-2 text-sm font-semibold"><ClipboardCheck className="h-5 w-5" /> Laporan kesiapan rilis (internal, jangan disebarkan)</div>
@@ -55,6 +61,14 @@ function ReleaseReadinessPage() {
             </button>
           </div>
         </div>
+        <p className="mb-4 flex items-start gap-2 rounded-xl border border-marine/20 bg-marine/5 px-4 py-2.5 text-xs text-navy">
+          <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-marine" />
+          <span>
+            <b>Cara membaca bukti:</b> kode seperti <NoteChipSample /> atau <b>2bj–2bm</b> adalah nomor bagian di <i>Catatan Perbaikan</i>, yaitu catatan
+            apa yang diperbaiki, kapan, dan hasil ujinya. Arahkan kursor ke kode untuk melihat judulnya, klik untuk membaca isinya.
+            Kode <code>test:nama</code> adalah uji otomatis (misalnya 14/14 = 14 pengecekan, semua lulus); "uji manual" = dicoba langsung di browser.
+          </span>
+        </p>
         {view === "weeks" ? (
           <RoadmapWeeksView report={doc.roadmap} />
         ) : view === "board" ? (
@@ -67,6 +81,7 @@ function ReleaseReadinessPage() {
           </article>
         )}
       </main>
+      </CatatanNotesProvider>
     );
   }
 

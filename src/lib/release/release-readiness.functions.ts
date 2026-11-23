@@ -9,12 +9,13 @@ import { z } from "zod";
 import { parseReadiness, type ReadinessBoard } from "./readiness-board";
 import { toCurriculumDocs, type CurriculumDoc } from "./curriculum-outputs";
 import { buildRoadmapReport, type RoadmapReport } from "./roadmap-weeks";
+import { parseCatatanNotes, type CatatanNotes } from "./catatan-notes";
 
 export const getReleaseReadiness = createServerFn({ method: "POST" })
   .validator((input) =>
     z.object({ username: z.string().min(1).max(100), password: z.string().min(1).max(200) }).parse(input),
   )
-  .handler(async ({ data }): Promise<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null }> => {
+  .handler(async ({ data }): Promise<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes }> => {
     const user = process.env.RELEASE_PAGE_USER;
     const pass = process.env.RELEASE_PAGE_PASSWORD;
     if (!user || !pass) {
@@ -44,5 +45,7 @@ export const getReleaseReadiness = createServerFn({ method: "POST" })
     const roadmapLoad = Object.values(roadmapLoaders)[0];
     const board = parseReadiness(markdown);
     const roadmap = roadmapLoad ? buildRoadmapReport(await roadmapLoad(), board) : null;
-    return { markdown, board, outputs: toCurriculumDocs(files), roadmap };
+    // Sections of CATATAN_PERBAIKAN.md, so evidence codes ("2z", "2bj–2bm") can be opened on the page.
+    const { default: catatan } = await import("../../../dokumen/CATATAN_PERBAIKAN.md?raw");
+    return { markdown, board, outputs: toCurriculumDocs(files), roadmap, notes: parseCatatanNotes(catatan) };
   });

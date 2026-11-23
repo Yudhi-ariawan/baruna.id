@@ -7,6 +7,7 @@ import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardCopy, 
 import type { BoardColumnKey } from "@/lib/release/readiness-board";
 import { weekOfDate, weekReportText, type ReportItem, type RoadmapReport, type RoadmapWeek } from "@/lib/release/roadmap-weeks";
 import { ReleaseMarkdown } from "./ReleaseMarkdown";
+import { CodeText } from "./CatatanNotes";
 
 const STATUS: Record<BoardColumnKey, { label: string; cls: string }> = {
   manual: { label: "Sudah diuji manual", cls: "bg-emerald-100 text-emerald-900" },
@@ -36,7 +37,7 @@ function ItemsTable({ items, showDate = true }: { items: ReportItem[]; showDate?
               <td className="px-3 py-2">
                 <details>
                   <summary className="cursor-pointer font-semibold text-navy">{card.title}</summary>
-                  {card.meta ? <p className="mt-1 text-[11px] text-muted-foreground">{card.meta}</p> : null}
+                  {card.meta ? <p className="mt-1 text-[11px] text-muted-foreground"><CodeText text={card.meta} /></p> : null}
                   {card.body ? <div className="mt-2 text-xs"><ReleaseMarkdown>{card.body}</ReleaseMarkdown></div> : null}
                 </details>
               </td>

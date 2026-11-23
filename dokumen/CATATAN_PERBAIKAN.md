@@ -1646,6 +1646,15 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - Satu cek gagal karena kesalahan di uji, bukan di tampilan: judul bulan ditulis kapital lewat CSS, jadi teks yang dibaca uji berbeda.
 - `tsc`, lint, dan `build` lulus.
 
+**Lanjutan 23 Nov: kode bukti bisa dibaca atasan.** Pemilik proyek tidak memahami kode seperti "2z" atau "2bj–2bm" di kolom *Bukti* Rekap Bulan 2.
+- Di seluruh halaman `/kesiapanrilis` (laporan mingguan, papan, dokumen, output kurikulum), setiap kode bagian Catatan Perbaikan kini menjadi tombol kecil:
+  - arahkan kursor: muncul judul bagiannya, misalnya "2z: Tambah User tidak lagi diam-diam gagal memberi peran";
+  - klik: panel samping membuka isi lengkap bagian itu. Rentang seperti 2bj–2bm membuka keempat bagiannya.
+- Kode dibaca langsung dari judul `## 2x.` di dokumen ini, jadi kode baru ikut dikenali otomatis. Angka tahun dan nomor migrasi tidak salah dianggap kode.
+- Di atas setiap tab ada baris **"Cara membaca bukti"**, yang juga menjelaskan arti `test:nama 14/14` (uji otomatis, 14 pengecekan lulus) dan "uji manual".
+- Kode: `src/lib/release/catatan-notes.ts`, `src/components/release/CatatanNotes.tsx`.
+- Uji browser 9/10: 79 kode dikenali di Rekap Bulan 2, panel 2bj–2bm membuka 4 bagian, Esc menutup, dan 0 error. Satu cek gagal hanya karena teks kapital dari CSS; tangkapan layar menunjukkan panel benar.
+
 ---
 
 ## 2cb. Cek duplikat Request a Training dan Knowledge Hub (20 Nov, FB-05, Slide 25 dan 31)

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bug, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, MonitorCheck } from "lucide-react";
 import type { BoardCard, BoardColumn, BoardColumnKey, ReadinessBoard } from "@/lib/release/readiness-board";
 import { ReleaseMarkdown } from "./ReleaseMarkdown";
+import { CodeText } from "./CatatanNotes";
 
 const STYLE: Record<BoardColumnKey, { column: string; badge: string; icon: typeof Bug }> = {
   todo: { column: "bg-amber-100 border-amber-200", badge: "bg-amber-200 text-amber-900", icon: CircleDashed },
@@ -18,7 +19,7 @@ function Card({ card }: { card: BoardCard }) {
   return (
     <li className="rounded-xl border border-black/5 bg-white p-3 shadow-sm">
       <p className="text-sm font-bold leading-snug text-navy">{card.title}</p>
-      {card.meta ? <p className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">{card.meta}</p> : null}
+      {card.meta ? <p className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"><CodeText text={card.meta} /></p> : null}
       {card.body ? (
         <div className={`relative mt-2 text-foreground ${long && !open ? "max-h-28 overflow-hidden" : ""}`}>
           <ReleaseMarkdown>{card.body}</ReleaseMarkdown>

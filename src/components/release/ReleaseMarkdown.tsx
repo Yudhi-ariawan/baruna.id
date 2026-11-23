@@ -4,6 +4,7 @@ import { isValidElement, useMemo, type ComponentProps, type ReactNode } from "re
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { MermaidDiagram } from "./MermaidDiagram";
+import { CATATAN_HREF, NoteChip, remarkCatatanCodes, useCatatanNotes } from "./CatatanNotes";
 
 type Md = NonNullable<ComponentProps<typeof ReactMarkdown>["components"]>;
 
@@ -42,7 +43,10 @@ function buildComponents(ids: Map<string, string>): Md {
     ul: ({ node: _n, ...p }) => <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed" {...p} />,
     ol: ({ node: _n, ...p }) => <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed" {...p} />,
     a: ({ node: _n, href, ...p }) =>
-      href?.startsWith("#") ? (
+      // Evidence code of CATATAN_PERBAIKAN ("2z", "2bj–2bm"): chip with title, opens the section.
+      href?.startsWith(CATATAN_HREF) ? (
+        <NoteChip codes={href.slice(CATATAN_HREF.length).split(",")}>{p.children}</NoteChip>
+      ) : href?.startsWith("#") ? (
         <a href={href} className="font-semibold text-marine underline"
           onClick={(e) => {
             const el = document.getElementById(decodeURIComponent(href.slice(1)));
@@ -69,9 +73,10 @@ function buildComponents(ids: Map<string, string>): Md {
 }
 
 export function ReleaseMarkdown({ children }: { children: string }) {
-  const { md, components } = useMemo(() => {
+  const notes = useCatatanNotes()?.notes;
+  const { md, components, plugins } = useMemo(() => {
     const { md, ids } = extractAnchors(children);
-    return { md, components: buildComponents(ids) };
-  }, [children]);
-  return <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{md}</ReactMarkdown>;
+    return { md, components: buildComponents(ids), plugins: notes ? [remarkGfm, remarkCatatanCodes(notes)] : [remarkGfm] };
+  }, [children, notes]);
+  return <ReactMarkdown remarkPlugins={plugins} components={components}>{md}</ReactMarkdown>;
 }
