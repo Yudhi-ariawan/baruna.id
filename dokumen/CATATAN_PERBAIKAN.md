@@ -1653,6 +1653,13 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 **Uji:**
 - PGlite dengan migrasi asli: **14/14**.
 - `npm run test:completion-attendance` (baru, ke database asli) sebelum migrasi **0/1**: yang gagal hanya cek "jalankan migrasi".
+- **Sesudah migrasi (dijalankan pemilik proyek, 23 Nov): `test:completion-attendance` 16/16.** Yang diuji:
+  - "kehadiran belum dicatat";
+  - Hadir dan Terlambat dihitung, Izin tidak;
+  - Setujui dan Setujui terpilih ditolak, Remedial tetap bisa;
+  - sesudah kehadiran diperbaiki, batas tepat 75% bisa disetujui dan sertifikat terbit;
+  - hak baca, batas 0–100, dan minimal 0%.
+- Regresi lulus: `completion-approval` 26/26, `certificate-path` 27/27, `participant-rpc` 30/30, `offering-application` 18/18, `offering-attendance` 14/14, `academy-programs` 21/21, `academy-guards` 13/13, `certificate-sheet` 13/13, `participant-dashboard` 30/30, `lifecycle` 7+7.
 - `test:form-validation` **159/159**: 5 cek baru untuk minimal kehadiran.
 - `tsc`, lint, dan `build` lulus.
 
@@ -2415,7 +2422,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120030000_duplicate_check.sql` (FB-05 cek duplikat: permintaan pelatihan kembar milik sendiri yang masih diproses ditolak; hasil cek disimpan di pengajuan; RPC peringatan dini untuk Request a Training dan Knowledge Hub). Mengganti `training_need_draft_submit` dan menambah 6 fungsi, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261102040000`. Sebelum dijalankan, formulir tetap jalan tanpa peringatan duplikat. Pengecek: baris 84. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86. **Sudah dijalankan di intern-update (23 Nov).**
-- `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87.
+- `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87. **Sudah dijalankan di intern-update (23 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

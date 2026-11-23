@@ -82,8 +82,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Peserta yang kurang kehadiran tetap masuk Persetujuan Kelulusan dengan tanda merah. Database menolak Setujui, dan yang tersedia hanya Remedial.
   - Peserta melihat daftar syaratnya di halaman course dan di dashboard.
   - Program yang sudah ada mendapat 0%, jadi tidak berubah sebelum diatur.
-  - **Perlu migrasi `20261123020000`** (pengecek baris 87).
-  - Bukti: PGlite 14/14; `test:form-validation` 159/159; `test:completion-attendance` 0/1 sebelum migrasi (yang gagal hanya cek migrasi).
+  - Migrasi `20261123020000` (pengecek baris 87) sudah dijalankan 23 Nov.
+  - Bukti: PGlite 14/14; `test:completion-attendance` **16/16**; `test:form-validation` 159/159; regresi kelulusan, sertifikat, program, dan dashboard lulus.
   - Belum diuji manual.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
