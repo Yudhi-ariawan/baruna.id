@@ -5,7 +5,7 @@ import { serviceRequestStatusText, type ServiceRequestEvent } from "@/lib/expert
 const ACTOR_LABEL: Record<ServiceRequestEvent["actorRole"], string> = {
   requester: "Requester",
   expert: "Expert",
-  admin: "BARUNA Admin",
+  admin: "BARUNA Team",
 };
 
 const ACTION_LABEL: Record<string, string> = {
@@ -20,6 +20,10 @@ const ACTION_LABEL: Record<string, string> = {
   complete: "Marked as completed",
   decline: "Declined the request",
   cancel: "Cancelled the request",
+  set_dates: "Set the activity dates",
+  propose: "Proposed expert candidates for approval",
+  return_proposal: "Returned the proposal",
+  unassign: "Withdrew the assignment",
 };
 
 /** Read-only activity log of a service request, shared by requester, trainer and admin views. */

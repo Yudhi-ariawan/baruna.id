@@ -92,13 +92,25 @@ export type ServiceRequest = {
   preferredExpert?: string | null;
   targetExpertSlug?: string | null;
   completedAt?: string | null;
+  /** Activity dates (YYYY-MM-DD), set from the form or by the BARUNA team (Slide 38). */
+  activityStartsOn?: string | null;
+  activityEndsOn?: string | null;
   events?: ServiceRequestEvent[];
 };
+
+/** "12 Des 2026" or "12–14 Des 2026"; null when no date is set. */
+export function activityDatesText(startsOn?: string | null, endsOn?: string | null, locale = "id-ID"): string | null {
+  if (!startsOn) return null;
+  const fmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const a = fmt.format(new Date(`${startsOn}T00:00:00Z`));
+  if (!endsOn || endsOn === startsOn) return a;
+  return `${a} – ${fmt.format(new Date(`${endsOn}T00:00:00Z`))}`;
+}
 
 /** Pipeline stage for the progress bar. Closed states have no stage. */
 const STATUS_MAP: Record<string, RequestStatus> = {
   draft: "Draft", submitted: "Submitted", under_review: "Under Review",
-  expert_matching: "Expert Matching", expert_contacted: "Expert Matching",
+  expert_matching: "Expert Matching", assignment_review: "Expert Matching", expert_contacted: "Expert Matching",
   information_requested: "Under Review", confirmed: "Confirmed", scheduled: "Confirmed",
   completed: "Completed",
 };
@@ -113,6 +125,7 @@ export const SERVICE_REQUEST_STATUS_TEXT: Record<string, string> = {
   submitted: "Submitted",
   under_review: "Under Review",
   expert_matching: "Expert Matching",
+  assignment_review: "Assignment Awaiting Approval",
   expert_contacted: "Waiting for Expert",
   information_requested: "Information Requested",
   confirmed: "Confirmed",
@@ -125,7 +138,7 @@ export const SERVICE_REQUEST_STATUS_TEXT: Record<string, string> = {
 export const CLOSED_SERVICE_REQUEST_STATUSES = new Set(["completed", "declined", "cancelled"]);
 /** Must match expert_service_request_cancel. */
 export const REQUESTER_CANCELLABLE_STATUSES = new Set([
-  "submitted", "under_review", "expert_matching", "expert_contacted",
+  "submitted", "under_review", "expert_matching", "assignment_review", "expert_contacted",
   "information_requested", "confirmed", "scheduled",
 ]);
 

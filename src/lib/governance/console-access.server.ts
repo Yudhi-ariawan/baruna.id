@@ -14,6 +14,7 @@
 //   Program Academy       _program_can_manage (super_admin|admin|operator|approver); decide = _can_decide_review
 //   Persetujuan Kelulusan completion_overview (_can_decide_review|operator|reviewer); decide = _can_decide_review
 //   Konten Situs (CMS)    cms_overview (pengelola, reviewer kiriman, pemutus, publisher); decide = _can_decide_review
+//   Penugasan Expert      _service_request_can_view (operator|admin|pemutus); decide = _can_decide_review
 // ============================================================================
 import type { ConsoleAccess } from "./console-access.functions";
 import { getGovernanceRoles } from "./governance-roles";
@@ -36,7 +37,7 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
   const { assertAdminAccess: canUseEnrollments } = await import("@/lib/admin/enrollments.functions");
 
   const now = new Date().toISOString();
-  const [experts, modulesRead, publicationsRead, enrollments, governanceRoles, decideReview, roleRows, isAdmin] =
+  const [experts, modulesRead, publicationsRead, enrollments, governanceRoles, decideReview, roleRows, isAdmin, assignmentsView] =
     await Promise.all([
       getExpertGovernanceAccess(context),
       canReadModules(context),
@@ -53,6 +54,9 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
         .lte("valid_from", now)
         .or(`valid_until.is.null,valid_until.gt.${now}`),
       context.supabase.rpc("_is_service_admin", { _user_id: context.userId }),
+      // Migration 20261123040000; before it is run the menu stays hidden (error -> false).
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (context.supabase as any).rpc("_service_request_can_view", { _user_id: context.userId }),
     ]);
 
   if (decideReview.error) throw new Error(`Gagal memeriksa hak keputusan: ${decideReview.error.message}`);
@@ -74,6 +78,8 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
     menus: {
       experts: { read: experts.canRead, decide: experts.canRead && experts.canDecide },
       modules: { read: Boolean(modulesRead), decide: Boolean(modulesRead) && canDecideReview },
+      // Slide 38: Operator/Admin propose, Approver/Admin approve someone else's proposal.
+      assignments: { read: !assignmentsView.error && Boolean(assignmentsView.data), decide: !assignmentsView.error && Boolean(assignmentsView.data) && canDecideReview },
       publications: { read: Boolean(publicationsRead), decide: Boolean(publicationsRead) && canDecideReview },
       enrollments: { read: Boolean(enrollments), decide: Boolean(enrollments) },
       trainingNeeds: { read: trainingRead, decide: trainingDecide },

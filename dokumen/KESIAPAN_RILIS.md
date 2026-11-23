@@ -85,6 +85,19 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Migrasi `20261123020000` (pengecek baris 87) sudah dijalankan 23 Nov.
   - Bukti: PGlite 14/14; `test:completion-attendance` **16/16**; `test:form-validation` 159/159; regresi kelulusan, sertifikat, program, dan dashboard lulus.
   - Belum diuji manual.
+- **Penugasan Expert: ketersediaan expert dan persetujuan orang kedua (23 Nov, Slide 38, CATATAN_PERBAIKAN 2cg dan 2ch):**
+  - **Ketersediaan (#4a):**
+    - trainer mengisi Trainer Portal → **Availability**: status umum dan tanggal tidak tersedia;
+    - setiap permintaan punya **tanggal kegiatan**;
+    - expert yang cuti pada tanggal itu tidak bisa diusulkan atau disetujui; bentrok dengan penugasan lain hanya peringatan.
+  - **Persetujuan (#4b):**
+    - Operator/Admin **mengusulkan 1–3 kandidat** beserta alasannya;
+    - **Approver/Admin lain** menyetujui satu kandidat atau mengembalikan usulan dengan alasan;
+    - expert baru melihat permintaan setelah disetujui;
+    - menu baru **Konsol Kurasi → Penugasan Expert** untuk Operator dan Approver.
+  - Migrasi `20261123030000` dan `20261123040000` (pengecek baris 88–89): **belum dijalankan**.
+  - Bukti: PGlite 43/43 dan 46/46; `tsc`, lint, dan `build` lulus. `test:service-requests` dan `test:service-request-notifications` sudah disesuaikan, dijalankan sesudah migrasi.
+  - Belum diuji manual.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
   - **Super Admin** tetap menjadi satu-satunya yang boleh memberi, mencabut, atau menyetujui peran Admin/Super Admin, dan menonaktifkan akun pemegangnya.

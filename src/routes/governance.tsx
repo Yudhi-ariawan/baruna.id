@@ -5,6 +5,7 @@ import {
   Database,
   FileText,
   GraduationCap,
+  Inbox,
   LayoutDashboard,
   Library,
   Award,
@@ -69,6 +70,8 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
   const experts = items([
     menus.experts.read && { label: "Verifikasi Expert", to: "/governance/experts", icon: UserCheck, badge: badges.experts },
     menus.modules.read && { label: "Verifikasi Modul", to: "/governance/modules", icon: BookOpen, badge: badges.modules },
+    // Slide 38: proposal of candidates and approval by a second person (#4b).
+    menus.assignments?.read && { label: "Penugasan Expert", to: "/governance/expert-assignments", icon: Inbox, badge: badges.assignments },
   ]);
   const academy = items([
     // Slide 20-21: Master Course and Course Offering are prepared and approved here.

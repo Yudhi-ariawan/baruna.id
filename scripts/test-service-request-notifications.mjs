@@ -28,8 +28,18 @@ async function bell(p) {
 }
 const row = async (id) => (await svc.from("expert_service_requests").select("updated_at").eq("id", id).single()).data;
 const act = async (a, id, action, extra = {}) => a.c.rpc("admin_service_request_transition", { _request_id: id, _action: action, _expected_updated_at: (await row(id)).updated_at, _message: extra.message ?? null, _expert_id: extra.expertId ?? null, _completion: null });
+// #4b (migration 20261123040000): proposal by one person, approval by another.
+const propose = async (a, id, expertId) => a.c.rpc("service_request_propose_candidates", { _request_id: id, _candidates: [{ expertId, reason: "Keahlian sesuai topik seminar" }], _starts_on: "2026-12-10", _ends_on: "2026-12-10", _expected_updated_at: (await row(id)).updated_at, _note: null });
+const decide = async (a, id, decision, note = null) => {
+  const { data: req } = await svc.from("expert_service_requests").select("updated_at, assignment_round").eq("id", id).single();
+  const { data: c } = await svc.from("expert_assignment_candidates").select("id").eq("request_id", id).eq("round", req.assignment_round).limit(1).single();
+  return a.c.rpc("service_request_decide_assignment", { _request_id: id, _decision: decision, _candidate_id: decision === "approve" ? c.id : null, _note: note, _expected_updated_at: req.updated_at });
+};
+const assign = async (id, expertId) => { const p = await propose(A, id, expertId); if (p.error) throw new Error(p.error.message); const d = await decide(P, id, "approve"); if (d.error) throw new Error(d.error.message); };
+let A, P;
 try {
-  const R = await persona("pemohon"), A = await persona("admin", ["admin"]), T = await persona("ahli", ["expert"]);
+  const R = await persona("pemohon"), T = await persona("ahli", ["expert"]), O = await persona("operator", ["operator"]);
+  A = await persona("admin", ["admin"]); P = await persona("penyetuju", ["approver"]);
   const { data: ex } = await svc.from("experts").insert({ source_type: "external_submission", original_contributor_id: T.id, created_by: T.id, display_name: `TDD Ahli ${stamp}`, slug: `tdd-srn-${stamp}`, current_status: "published", visibility: "public", verification_status: "governance_verified" }).select("id").single();
   experts.push(ex.id);
   await svc.from("expert_trainer_status").insert({ expert_id: ex.id, trainer_status: "active", trainer_level: "certified", rationale: "tdd_srn" });
@@ -40,12 +50,22 @@ try {
   await act(A, id, "request_info", { message: "Mohon kirim jadwal." });
   await R.c.rpc("expert_service_request_reply", { _request_id: id, _message: "Jadwal 10 Des." });
   b = await bell(A); check(b.some((t) => t.includes("Pemohon menjawab pertanyaan Anda")), "admin: pemohon menjawab");
-  await act(A, id, "assign", { expertId: ex.id });
-  b = await bell(T); check(b.some((t) => t.includes("Permintaan layanan baru untuk Anda")), "expert: ditugaskan");
+  b = await bell(O); check(b.some((t) => t.includes("Permintaan expert baru") && t.includes(no)), "operator: permintaan baru");
+  b = await bell(P); check(!b.some((t) => t.includes("Permintaan expert baru") && t.includes(no)), "approver tidak menerima langkah operasional");
+  const p = await propose(O, id, ex.id);
+  check(!p.error, `operator mengusulkan kandidat (${p.error?.message ?? "ok"})`);
+  b = await bell(P); check(b.some((t) => t.includes("Usulan penugasan menunggu persetujuan") && t.includes(no)), "approver: usulan menunggu persetujuan");
+  b = await bell(O); check(!b.some((t) => t.includes("Usulan penugasan menunggu persetujuan") && t.includes(no)), "pengusul tidak diberi tahu usulannya sendiri");
+  await decide(P, id, "return", "Tambahkan pengalaman lapangan.");
+  b = await bell(O); check(b.some((t) => t.includes("Usulan penugasan dikembalikan") && t.includes(no)), "operator: usulan dikembalikan");
+  b = await bell(T); check(!b.some((t) => t.includes(no)), "expert tidak tahu apa pun selama usulan belum disetujui");
+  await assign(id, ex.id);
+  b = await bell(A); check(b.some((t) => t.includes("Usulan penugasan disetujui") && t.includes(no)), "admin pengusul: usulan disetujui");
+  b = await bell(T); check(b.some((t) => t.includes("Permintaan layanan baru untuk Anda")), "expert: ditugaskan setelah disetujui");
   await T.c.rpc("trainer_service_request_respond", { _request_id: id, _action: "decline", _message: "Bentrok jadwal." });
   b = await bell(A); check(b.some((t) => t.includes("Expert menolak penugasan")), "admin: expert menolak");
   b = await bell(R); check(b.some((t) => t.includes("Expert berhalangan")), "pemohon: expert berhalangan");
-  await act(A, id, "assign", { expertId: ex.id });
+  await assign(id, ex.id);
   await T.c.rpc("trainer_service_request_respond", { _request_id: id, _action: "accept", _message: null });
   b = await bell(A); check(b.some((t) => t.includes("Expert menerima penugasan")), "admin: expert menerima");
   b = await bell(R); check(b.some((t) => t.includes("Expert menerima permintaan Anda")), "pemohon: expert menerima");

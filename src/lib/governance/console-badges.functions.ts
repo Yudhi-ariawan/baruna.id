@@ -51,7 +51,11 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
       // Drafts waiting for a decision, plus new submissions of forms marked "notify on submit"
       // (a failed count, e.g. before the migration, hides the badge).
       cms: () => cmsWork(),
+      assignments: () => assignmentWork(access.menus.assignments?.decide ?? false),
     };
+    // Penugasan Expert (Slide 38): operational steps for those who operate, plus
+    // proposals of someone else waiting for a decider.
+    const assignmentWork = (canDecide: boolean) => serviceRequestWork(context.userId, canDecide);
     const cmsWork = async () => {
       const [drafts, subs] = await Promise.all([
         head("cms_drafts").eq("status", "submitted"),
@@ -71,6 +75,25 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
     return out;
   });
 
+/**
+ * Penugasan Expert work for one person: requests waiting for an operational step
+ * (check, match, propose, re-propose after a decline or a returned proposal), plus,
+ * for deciders, proposals made by someone else waiting for approval (#4b).
+ */
+async function serviceRequestWork(userId: string, canDecide: boolean): Promise<{ count: number | null; error: unknown }> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const head = () => supabaseAdmin.from("expert_service_requests").select("id", { count: "exact", head: true });
+  const [ops, approvals] = await Promise.all([
+    head().in("status", ["submitted", "under_review", "expert_matching"]),
+    canDecide
+      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (head() as any).eq("status", "assignment_review").neq("proposed_by", userId)
+      : Promise.resolve({ count: 0, error: null }),
+  ]);
+  if (ops.error || approvals.error) return { count: null, error: ops.error ?? approvals.error };
+  return { count: (ops.count ?? 0) + (approvals.count ?? 0), error: null };
+}
+
 export const getAdminBadges = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminBadges> => {
@@ -79,10 +102,9 @@ export const getAdminBadges = createServerFn({ method: "GET" })
     const [accessRequests, trainerApplications, serviceRequests] = await Promise.all([
       countOf(supabaseAdmin.from("rbac_role_change_requests").select("id", { count: "exact", head: true }).eq("status", "pending")),
       countOf(supabaseAdmin.from("expert_trainer_applications").select("id", { count: "exact", head: true }).eq("status", "submitted")),
-      // Penugasan Expert (Slide 38): requests waiting for an admin step (check, match, assign,
-      // or reassign after an expert declined). Requests waiting for the expert or requester are not counted.
-      countOf(supabaseAdmin.from("expert_service_requests").select("id", { count: "exact", head: true })
-        .in("status", ["submitted", "under_review", "expert_matching"])),
+      // Penugasan Expert (Slide 38): requests waiting for an admin step (check, match, propose,
+      // or approve someone else's proposal). Requests waiting for the expert or requester are not counted.
+      countOf(serviceRequestWork(context.userId, true)),
     ]);
     return { accessRequests, trainerApplications, serviceRequests };
   });

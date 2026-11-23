@@ -10,7 +10,7 @@ import { trainerPortalNav, EXPERTS_SIDEBAR_META } from "@/data/expertsNav";
 import { REQUEST_TYPE_CONFIG } from "@/lib/experts";
 import { listTrainerServiceRequests, respondToTrainerServiceRequest } from "@/lib/experts/portal-services.functions";
 import { getServiceRequestFileUrl } from "@/lib/experts/service-request-files.functions";
-import type { ServiceRequest } from "@/lib/experts/portal-services.types";
+import { activityDatesText, type ServiceRequest } from "@/lib/experts/portal-services.types";
 import { ServiceRequestTimeline } from "@/components/baruna/experts/ServiceRequestTimeline";
 
 import { getActiveUserId } from "@/lib/authSession";
@@ -80,7 +80,9 @@ function RequestItem({ request: r, busy, disabled, onAction }: { request: Servic
       setText("");
     }
   };
-  const values = r.payload.values ?? {}; const topic = values.eventName || values.trainingTitle || values.subjectArea || values.objective || values.technicalIssue || "Expert service request"; const date = values.eventDate || values.trainingDates || values.completionDate || values.timeline || "Date to be agreed"; const place = values.eventFormat || values.deliveryMode || values.country || "To be agreed";
+  const values = r.payload.values ?? {}; const topic = values.eventName || values.trainingTitle || values.subjectArea || values.objective || values.technicalIssue || "Expert service request";
+  // Activity dates set by the BARUNA team come first (migration 20261123030000); the form text is the fallback.
+  const date = activityDatesText(r.activityStartsOn, r.activityEndsOn, "en-GB") || values.eventDate || values.trainingDates || values.completionDate || values.timeline || "Date to be agreed"; const place = values.eventFormat || values.deliveryMode || values.country || "To be agreed";
   const files = Object.entries(r.payload.files ?? {});
   const open = async (fileKey: string) => {
     try {

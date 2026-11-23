@@ -15,7 +15,7 @@ import {
   buildModuleUpdateNotifications,
 } from "./learning-notifications.server";
 import { buildRoleRequestNotifications } from "./access-notifications.server";
-import { buildServiceRequestAdminNotifications } from "./service-request-admin-notifications.server";
+import { buildServiceRequestAdminNotifications, type ServiceLaneRoles } from "./service-request-admin-notifications.server";
 
 export type InAppNotification = {
   id: string;
@@ -295,6 +295,8 @@ const REQUESTER_EVENT_COPY: Record<string, EventCopy> = {
   complete: { type: "approved", title: "Permintaan layanan selesai", body: "Kegiatan untuk permintaan Anda ditandai selesai." },
   decline: { type: "rejected", title: "Permintaan layanan tidak dapat dipenuhi", body: "Permintaan Anda ditolak. Lihat alasannya pada riwayat aktivitas." },
   cancel: { type: "rejected", title: "Permintaan layanan dibatalkan", body: "Permintaan Anda dibatalkan oleh admin. Lihat alasannya pada riwayat aktivitas." },
+  set_dates: { type: "info", title: "Tanggal kegiatan ditetapkan", body: "Tim BARUNA menetapkan tanggal kegiatan untuk permintaan Anda." },
+  unassign: { type: "info", title: "Tim mencarikan expert lain", body: "Expert sebelumnya belum dapat memenuhi permintaan Anda; tim BARUNA mencarikan expert lain." },
 };
 
 const EXPERT_DECLINED_COPY: EventCopy = {
@@ -310,6 +312,7 @@ const EXPERT_EVENT_COPY: Record<string, EventCopy> = {
   decline: { type: "info", title: "Permintaan layanan ditutup admin", body: "Admin menutup permintaan yang ditugaskan kepada Anda; tidak perlu tindakan." },
   schedule: { type: "info", title: "Kegiatan dijadwalkan", body: "Admin menjadwalkan kegiatan untuk permintaan layanan Anda." },
   complete: { type: "approved", title: "Permintaan layanan ditandai selesai", body: "Kegiatan Anda dicatat selesai dan masuk riwayat fasilitasi." },
+  set_dates: { type: "info", title: "Tanggal kegiatan diperbarui", body: "Tim BARUNA mengubah tanggal kegiatan permintaan yang ditugaskan kepada Anda." },
 };
 
 /** Service-request activity for the user as requester and, if they have a profile, as the targeted expert. */
@@ -458,10 +461,20 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       (await hasGovernanceRole(context.supabase, context.userId, "admin")) ||
       (await hasGovernanceRole(context.supabase, context.userId, "management"));
 
-    // Penugasan Expert items go to the admins who run that console (same rule as its RPCs).
-    const isServiceAdmin = async () => {
-      const { data, error } = await context.supabase.rpc("_is_service_admin", { _user_id: context.userId });
-      return !error && Boolean(data);
+    // Penugasan Expert items go to the lane that runs that console (same rules as its RPCs,
+    // migration 20261123040000): Operator/Admin operate, Approver/Admin decide.
+    const serviceLaneRoles = async (): Promise<ServiceLaneRoles | null> => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const call = (fn: string) => (context.supabase as any).rpc(fn, { _user_id: context.userId });
+      const [admin, operate] = await Promise.all([call("_is_service_admin"), call("_service_request_can_operate")]);
+      const { supabaseAdmin: sa } = await import("@/integrations/supabase/client.server");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const decide = await (sa as any).rpc("_can_decide_review", { _uid: context.userId });
+      const isAdmin = !admin.error && Boolean(admin.data);
+      // Before the migration only admins had the lane.
+      const canOperate = operate.error ? isAdmin : Boolean(operate.data);
+      const canDecide = operate.error ? isAdmin : !decide.error && Boolean(decide.data);
+      return canOperate || canDecide ? { canOperate, canDecide, isAdmin } : null;
     };
 
     // A failure in one source must not hide the others.
@@ -478,8 +491,8 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       buildCompletionNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildEnrollmentDecisionNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildRoleRequestNotifications(context.userId).catch(() => [] as RawNotif[]),
-      isServiceAdmin()
-        .then((yes) => (yes ? buildServiceRequestAdminNotifications(context.userId) : []))
+      serviceLaneRoles()
+        .then((roles) => (roles ? buildServiceRequestAdminNotifications(context.userId, roles) : []))
         .catch(() => [] as RawNotif[]),
       supabaseAdmin
         .from("notification_reads")

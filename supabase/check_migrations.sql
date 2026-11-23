@@ -347,7 +347,17 @@ WITH checks(no, migration, ok) AS (
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'completion_min_attendance_pct')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'attendance_summary')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'check_certificate_eligibility' AND prosrc LIKE '%attendance_below_minimum%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%completion_min_attendance_pct%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%completion_min_attendance_pct%')),
+  (88, '20261123030000_expert_availability_periods',
+      to_regclass('public.expert_unavailable_periods') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'expert_service_requests' AND column_name = 'activity_starts_on')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_availability_check')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'trainer_unavailable_period_add')),
+  (89, '20261123040000_expert_assignment_approval',
+      to_regclass('public.expert_assignment_candidates') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'service_request_decide_assignment')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_service_request_transition' AND prosrc LIKE '%direct_assign_disabled%')
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'expert_service_requests_status_check' AND pg_get_constraintdef(oid) LIKE '%assignment_review%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

@@ -15,6 +15,7 @@ const STATUS_ID: Record<string, string> = {
   submitted: "Diajukan",
   under_review: "Ditinjau tim BARUNA",
   expert_matching: "Tim mencarikan expert",
+  assignment_review: "Tim mencarikan expert",
   expert_contacted: "Menunggu jawaban expert",
   information_requested: "Perlu jawaban Anda",
   confirmed: "Diterima expert",

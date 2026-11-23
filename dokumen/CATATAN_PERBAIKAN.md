@@ -1667,6 +1667,115 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cg. Penugasan Expert lanjutan: ketersediaan expert dan tanggal kegiatan (#4a, 23 Nov; Slide 38; Gap Matrix D7)
+
+**Kata slide (38):** sebelum penugasan, tim *"Cek Availability Expert"*; kegiatan punya tanggal.
+
+**Sebelumnya:**
+- Permintaan tidak punya tanggal kegiatan terstruktur. Yang ada hanya isian formulir (Speaker: tanggal; Trainer: teks bebas).
+- Expert tidak bisa menyatakan kapan berhalangan. Tabel `expert_availability` sudah ada sejak awal, tetapi hanya bisa ditulis tata kelola.
+- Akibatnya admin menugaskan tanpa tahu jadwal expert.
+
+**Keputusan pemilik proyek (23 Nov):**
+- **Periode tidak tersedia** yang dicatat expert **memblokir** penugasan pada tanggal itu.
+- **Bentrok** dengan penugasan lain dan status umum (*terbatas / tidak tersedia*, di luar jendela) hanya **peringatan**; tim yang memutuskan.
+
+**Migrasi `20261123030000_expert_availability_periods.sql`** (pengecek baris 88):
+- Kolom `activity_starts_on` / `activity_ends_on` di `expert_service_requests` (dijaga: selesai ≥ mulai).
+  - Diisi otomatis dari formulir bila isiannya tanggal sungguhan (`eventDate` Speaker, `completionDate` Reviewer). Teks bebas dan tanggal mustahil (mis. 30 Feb) diabaikan.
+  - Data lama diisi sekali tanpa mengubah `updated_at`, sehingga layar admin yang sedang terbuka tidak terkena kunci data.
+- Tabel baru **`expert_unavailable_periods`**: rentang tanggal ≤ 1 tahun, keterangan ≤ 200 karakter, unik per expert + tanggal. RLS: dibaca pemilik dan tata kelola; ditulis hanya lewat RPC.
+- RPC expert (hanya trainer aktif, hanya miliknya sendiri):
+  - `trainer_availability_get`;
+  - `trainer_availability_save` (status, mode Online/Onsite/Hybrid, jam per bulan, jendela, catatan, tampil di profil publik atau tidak);
+  - `trainer_unavailable_period_add`: menolak periode lampau. Klik ganda menghasilkan baris yang sama. Bila bentrok dengan penugasan yang sudah ada, expert diberi tahu;
+  - `trainer_unavailable_period_delete`.
+- **`_expert_availability_check`**: satu aturan yang dipakai semua layar dan penjaga penugasan. Hasilnya `blocked`, `periods`, `clashes`, `outsideWindow`, dan status umum. Fungsi internal: tidak bisa dipanggil pengguna.
+- `admin_service_request_set_dates`:
+  - menetapkan tanggal kegiatan, dengan kunci data dan tercatat di riwayat;
+  - tanggal lampau ditolak sebelum expert setuju;
+  - permintaan yang sudah ditutup tidak bisa diubah tanggalnya.
+- `admin_service_request_assignable_experts` mendapat argumen `_request_id`: setiap kandidat membawa hasil cek ketersediaannya, dan yang terblokir ditaruh paling bawah.
+- `admin_service_request_transition`:
+  - *Tugaskan* dan *Tandai Terjadwal* butuh tanggal kegiatan;
+  - *Tugaskan* ditolak bila expert cuti pada tanggal itu;
+  - *Selesai* memakai tanggal kegiatan bila tanggal riwayat fasilitasi dikosongkan.
+- Daftar pemohon, kotak masuk expert, dan daftar admin membawa tanggal kegiatan.
+
+**Aplikasi:**
+- **Trainer Portal → Availability** (menu baru): status umum dan daftar *Unavailable dates*, ditambah daftar penugasan yang akan datang.
+- **Panel Penugasan Expert:**
+  - bagian *Tanggal kegiatan* bisa ditetapkan atau diubah, dengan keterangan pemohon bila tanggalnya teks bebas;
+  - daftar kandidat menampilkan cuti (merah), bentrok dan di luar jendela (kuning), atau "tersedia pada tanggal kegiatan" (hijau).
+- Kotak masuk expert dan kartu permintaan pemohon menampilkan tanggal kegiatan.
+
+**Uji:** PGlite dengan migrasi asli **43/43**. Uji ke database asli digabung dengan #4b (bagian 2ch).
+
+---
+
+## 2ch. Penugasan Expert lanjutan: usulan kandidat dan persetujuan orang kedua (#4b, 23 Nov; Slide 38; Gap Matrix D7, BR-57)
+
+**Kata slide (38):** *Rekomendasi Expert* oleh tim, lalu *Review & Approval Assignment* sebelum penugasan aktif.
+
+**Sebelumnya:** satu admin memilih expert dan penugasan langsung aktif (aksi `assign`). Tidak ada orang kedua yang memeriksa.
+
+**Keputusan pemilik proyek (23 Nov):**
+- Persetujuan oleh orang kedua **wajib**.
+- **Pengusul:** Operator dan Admin. **Penyetuju:** Approver dan Admin, dan **bukan pengusulnya** (empat mata).
+- Usulan berisi 1–3 kandidat, masing-masing dengan alasan, dan **tanggal kegiatan wajib**.
+- Konversi pemohon menjadi Expert Draft ditunda ke #3 (Profile Claim).
+
+**Migrasi `20261123040000_expert_assignment_approval.sql`** (pengecek baris 89):
+- **Status baru `assignment_review`** ("Menunggu Persetujuan").
+- Kolom `assignment_round`, `proposed_by`, `proposed_at` di permintaan.
+- Tabel **`expert_assignment_candidates`**:
+  - satu baris per kandidat per ronde, berisi alasan, cek ketersediaan saat diusulkan, dan hasilnya (*proposed / approved / not_selected / returned / withdrawn*);
+  - unik per ronde;
+  - paling banyak satu yang disetujui per ronde;
+  - ditulis hanya lewat RPC.
+- `service_request_propose_candidates` (Operator/Admin):
+  - 1–3 kandidat, tanpa duplikat, alasan 10–1.000 karakter;
+  - tanggal wajib dan tidak lampau;
+  - kandidat harus trainer aktif, tidak berkonflik kepentingan, dan tidak cuti pada tanggal itu;
+  - usulan yang gagal tidak meninggalkan jejak; klik ganda tidak membuat ronde baru.
+- `service_request_decide_assignment` (Approver/Admin, bukan pengusul, bukan pemohon):
+  - **Setujui** satu kandidat. Ketersediaan dicek ulang, karena expert mungkin baru mencatat cuti. Penugasan lalu aktif, dan peristiwa `assign` memicu notifikasi ke expert dan pemohon;
+  - **Kembalikan** dengan alasan wajib: permintaan kembali ke Pencocokan, lalu ronde berikutnya;
+  - keputusan yang terkirim dua kali tidak gagal dan tidak dobel.
+- `admin_service_request_transition`:
+  - **`assign` ditutup** (`direct_assign_disabled`);
+  - aksi baru **`unassign`** (*Tarik Penugasan*, alasan wajib) untuk expert yang tidak menjawab: permintaan kembali ke Pencocokan;
+  - langkah operasional untuk Operator/Admin;
+  - **Tolak/Batalkan** hanya untuk Approver/Admin. Menutup permintaan saat usulan menunggu menarik kandidatnya.
+- Daftar konsol dan daftar kandidat terbuka untuk **Operator dan Approver** (`_service_request_can_view`).
+  - Daftar membawa usulan ronde berjalan, nama pengusul, `proposedByMe`, hitungan *Menunggu Persetujuan*, dan hak orang yang membuka (`canOperate` / `canDecide`).
+  - `service_request_check_availability` mengecek kandidat terhadap tanggal yang belum disimpan.
+- Tanggal kegiatan terkunci selama usulan menunggu.
+- **Langkah internal** (`propose`, `return_proposal`: nama kandidat dan catatan penyetuju) tidak tampil di riwayat pemohon dan expert. Diterapkan di fungsi riwayat dan di RLS.
+
+**Aplikasi:**
+- **Konsol Kurasi → Penugasan Expert** (menu baru, grup Expert). Layarnya sama dengan Portal Admin, karena Operator dan Approver tidak punya Portal Admin.
+  - Tombol mengikuti peran.
+  - Lencana menu menghitung pekerjaan peran itu: langkah operasional, ditambah usulan orang lain yang menunggu keputusan.
+- **Panel:**
+  - *Usulkan Kandidat Expert*: tanggal, cari expert, maksimal 3, alasan per kandidat, cek ketersediaan langsung;
+  - bagian *Usulan penugasan*: kandidat, alasan, dan ketersediaan, dengan tombol *Setujui kandidat ini* / *Kembalikan usulan*. Pengusul melihat "menunggu persetujuan Approver/Admin lain";
+  - *Tarik Penugasan*.
+- **Notifikasi lonceng:**
+  - penyetuju: *Usulan penugasan menunggu persetujuan*;
+  - pengusul: *disetujui* / *dikembalikan*;
+  - pemohon: *Tanggal kegiatan ditetapkan*, *Tim mencarikan expert lain*;
+  - expert: *Tanggal kegiatan diperbarui*.
+
+**Uji:**
+- PGlite dengan migrasi asli **46/46**.
+- `test:service-requests` dan `test:service-request-notifications` disesuaikan ke alur usul–setujui, dengan tambahan peran Operator/Approver dan ketersediaan. Dijalankan setelah migrasi 88–89.
+- `tsc`, lint, dan `build` lulus.
+
+**Belum:** konversi pemohon menjadi Expert Draft (bersama #3 Profile Claim); kalender visual ketersediaan.
+
+---
+
 ## 2ce. Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, keputusan pemilik proyek; ISS-11)
 
 **Kata Slide 16:** hanya ada satu **Admin**, yang tugasnya *"Kelola sistem, user, role, konfigurasi, integrasi, dan audit secara menyeluruh"*, dengan akses penuh di 8 menu. Perubahan peran dilakukan *"melalui Admin dengan persetujuan"*.
@@ -2423,6 +2532,8 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87. **Sudah dijalankan di intern-update (23 Nov).**
+- `20261123030000_expert_availability_periods.sql` (Penugasan Expert #4a: tanggal kegiatan di permintaan, periode tidak tersedia expert, cek ketersediaan; *Tugaskan* ditolak bila expert cuti pada tanggal kegiatan). Lihat bagian 2cg. Jalankan setelah `20261120010000`. Pengecek: baris 88.
+- `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

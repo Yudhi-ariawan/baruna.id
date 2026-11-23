@@ -3,7 +3,9 @@
 // (only then does the expert see it) -> expert asks, declines (back to the team) or
 // accepts -> schedule -> complete (one facilitation history row). Also the guards:
 // stale writes, conflict of interest, who may read what, closed requests.
-// Migration 20261120010000 (review before an assignment is active) is required.
+// Migrations 20261120010000 (review before an assignment is active), 20261123030000
+// (availability, activity dates) and 20261123040000 (proposal + approval by a second
+// person) are required.
 // Creates temporary accounts (@example.test), two trainer profiles and requests,
 // and deletes everything afterwards.
 // Run: npm run test:service-requests
@@ -69,6 +71,19 @@ async function act(a, id, action, extra = {}) {
   return a.c.rpc("admin_service_request_transition", { _request_id: id, _action: action, _expected_updated_at: r.updated_at,
     _message: extra.message ?? null, _expert_id: extra.expertId ?? null, _completion: extra.completion ?? null });
 }
+// #4b (migration 20261123040000): an Operator/Admin proposes, another Approver/Admin approves.
+async function propose(a, id, expertIds, extra = {}) {
+  const r = await row(id);
+  return a.c.rpc("service_request_propose_candidates", { _request_id: id,
+    _candidates: expertIds.map((expertId) => ({ expertId, reason: extra.reason ?? "Keahlian sesuai topik kegiatan" })),
+    _starts_on: extra.startsOn ?? r.activity_starts_on ?? "2026-12-10", _ends_on: extra.endsOn ?? r.activity_ends_on ?? "2026-12-10",
+    _expected_updated_at: r.updated_at, _note: null });
+}
+async function decide(a, id, decision, expertId = null, note = null) {
+  const r = await row(id);
+  const cand = expertId ? (await svc.from("expert_assignment_candidates").select("id").eq("request_id", id).eq("round", r.assignment_round).eq("expert_id", expertId).single()).data : null;
+  return a.c.rpc("service_request_decide_assignment", { _request_id: id, _decision: decision, _candidate_id: cand?.id ?? null, _note: note, _expected_updated_at: r.updated_at });
+}
 const respond = (t, id, action, message = null) => t.c.rpc("trainer_service_request_respond", { _request_id: id, _action: action, _message: message });
 const inbox = async (t) => ((await t.c.rpc("trainer_service_requests")).data ?? []).map((x) => x.id);
 const adminItem = async (a, id, status = "all") =>
@@ -78,6 +93,8 @@ try {
   console.log("Menyiapkan akun uji...");
   const requester = await persona("pemohon");
   const admin = await persona("admin", ["admin"]);
+  const approver = await persona("penyetuju", ["approver"]);
+  const operator = await persona("operator", ["operator"]);
   const outsider = await persona("lain");
   const t1 = await trainer("ahli1");
   const t2 = await trainer("ahli2");
@@ -115,10 +132,20 @@ try {
   r = await act(admin, id, "matching");
   check(!r.error && (await row(id)).status === "expert_matching", "Mulai Pencocokan");
 
-  console.log("3. Admin menugaskan: baru sekarang expert melihat dan menjawab");
+  console.log("3. Admin mengusulkan, Approver menyetujui: baru sekarang expert melihat dan menjawab");
+  check((await row(id)).activity_starts_on === "2026-12-10", "tanggal kegiatan terisi dari formulir (eventDate)");
   r = await act(admin, id, "assign", { expertId: t1.expertId });
+  check(/direct_assign_disabled/.test(errOf(r)), "tugaskan langsung tanpa persetujuan ditutup");
+  r = await propose(admin, id, [t1.expertId]);
+  check(!r.error && (await row(id)).status === "assignment_review", `admin mengusulkan expert 1 (${errOf(r) || "assignment_review"})`);
+  check(!(await inbox(t1)).includes(id), "selama menunggu persetujuan expert 1 belum melihat permintaan");
+  r = await decide(admin, id, "approve", t1.expertId);
+  check(/self_approval_forbidden/.test(errOf(r)), "admin tidak bisa menyetujui usulannya sendiri");
+  r = await decide(approver, id, "approve", t1.expertId);
   let cur = await row(id);
-  check(!r.error && cur.status === "expert_contacted" && cur.assigned_at && cur.target_expert_id === t1.expertId, `ditugaskan ke expert 1 (${errOf(r) || cur.status})`);
+  check(!r.error && cur.status === "expert_contacted" && cur.assigned_at && cur.target_expert_id === t1.expertId && cur.assigned_by === approver.id, `approver menyetujui, ditugaskan ke expert 1 (${errOf(r) || cur.status})`);
+  const reqView = ((await requester.c.rpc("expert_service_requests_my")).data ?? []).find((x) => x.id === id);
+  check(!(reqView?.events ?? []).some((e) => e.action === "propose"), "pemohon tidak melihat langkah usulan internal di riwayatnya");
   check((await inbox(t1)).includes(id), "permintaan kini muncul di portal expert 1");
   check(((await t1.c.from("expert_service_requests").select("id").eq("id", id)).data ?? []).length === 1, "expert 1 kini bisa membaca barisnya (RLS)");
   check(!(await inbox(t2)).includes(id), "expert lain tidak melihatnya");
@@ -141,8 +168,13 @@ try {
   check(Boolean(await adminItem(admin, id, "unassigned")), "permintaan kembali ke filter Belum Ada Expert");
 
   console.log("5. Ditugaskan ke expert lain, diterima, dijadwalkan, selesai");
-  r = await act(admin, id, "assign", { expertId: t2.expertId });
-  check(!r.error && (await row(id)).status === "expert_contacted", "ditugaskan ke expert 2");
+  r = await propose(operator, id, [t2.expertId]);
+  check(!r.error, `operator mengusulkan expert 2 (${errOf(r) || "ok"})`);
+  r = await decide(approver, id, "return", null, "Lengkapi alasan pengalaman lapangan.");
+  check(!r.error && (await row(id)).status === "expert_matching", "approver mengembalikan usulan dengan alasan");
+  r = await propose(operator, id, [t2.expertId], { reason: "Berpengalaman lapangan 5 tahun di mangrove" });
+  r = r.error ? r : await decide(approver, id, "approve", t2.expertId);
+  check(!r.error && (await row(id)).status === "expert_contacted", `usulan ronde 2 disetujui, ditugaskan ke expert 2 (${errOf(r) || "ok"})`);
   r = await respond(t2, id, "accept");
   check(!r.error && (await row(id)).status === "confirmed", "expert 2 menerima");
   r = await respond(t2, id, "accept");
@@ -172,8 +204,10 @@ try {
   check(/cannot_process_own_request/.test(errOf(r)), "admin tidak bisa memproses permintaannya sendiri");
   r = await create(t2, "Permintaan dari expert 2");
   const t2req = r.data?.id;
-  r = await act(admin, t2req, "assign", { expertId: t2.expertId });
-  check(/conflict_of_interest/.test(errOf(r)), "expert tidak bisa ditugaskan ke permintaannya sendiri");
+  r = await propose(admin, t2req, [t2.expertId]);
+  check(/conflict_of_interest/.test(errOf(r)), "expert tidak bisa diusulkan untuk permintaannya sendiri");
+  r = await act(operator, t2req, "decline", { message: "Di luar cakupan layanan BARUNA." });
+  check(/forbidden/.test(errOf(r)), "operator tidak bisa menutup permintaan (keputusan Approver/Admin)");
   r = await outsider.c.rpc("admin_service_requests_list", { _status: "all", _search: null, _limit: 10, _offset: 0 });
   check(/forbidden/.test(errOf(r)), "pengguna biasa tidak bisa membuka daftar admin");
   check(((await outsider.c.from("expert_service_requests").select("id").eq("id", id)).data ?? []).length === 0, "pengguna lain tidak bisa membaca permintaan orang");
@@ -183,6 +217,37 @@ try {
   check(!r.error && (await row(t2req)).status === "declined", "admin menutup permintaan dengan alasan");
   const draft = await create(requester, "Draf saja", null, "draft");
   check(!(await adminItem(admin, draft.data?.id)), "draf pemohon tidak tampil di antrean admin");
+
+  console.log("7. Ketersediaan expert (#4a): cuti memblokir usulan, bentrok hanya peringatan");
+  r = await create(requester, "Narasumber Lokakarya Pesisir");
+  const busyId = r.data?.id;
+  r = await propose(operator, busyId, [t2.expertId]);
+  r = r.error ? r : await decide(approver, busyId, "approve", t2.expertId);
+  check(!r.error, `expert 2 punya penugasan aktif 10 Des (${errOf(r) || "ok"})`);
+  r = await create(requester, "Pelatihan Budidaya Rumput Laut");
+  const avId = r.data?.id;
+  r = await t1.c.rpc("trainer_unavailable_period_add", { _starts_on: "2026-12-09", _ends_on: "2026-12-11", _reason: "Cuti tahunan" });
+  check(!r.error && r.data?.id, `expert 1 mencatat cuti 9-11 Des (${errOf(r) || "ok"})`);
+  r = await outsider.c.rpc("trainer_unavailable_period_add", { _starts_on: "2026-12-09", _ends_on: "2026-12-11", _reason: null });
+  check(/active_trainer_required/.test(errOf(r)), "bukan trainer tidak bisa mencatat periode");
+  const list = (await operator.c.rpc("admin_service_request_assignable_experts", { _search: String(stamp), _request_id: avId })).data ?? [];
+  const e1 = list.find((x) => x.id === t1.expertId), e2 = list.find((x) => x.id === t2.expertId);
+  check(e1?.availability?.blocked === true && e2?.availability?.blocked === false, "daftar kandidat: expert 1 terblokir pada 10 Des, expert 2 tidak");
+  r = await propose(operator, avId, [t1.expertId]);
+  check(/expert_unavailable_on_dates/.test(errOf(r)), "expert yang cuti tidak bisa diusulkan");
+  check(e2?.availability?.clashes?.length === 1, "expert 2 sudah bertugas 10 Des: tampil sebagai bentrok (peringatan)");
+  r = await propose(operator, avId, [t2.expertId]);
+  check(!r.error, `expert yang bentrok jadwal tetap boleh diusulkan, Approver yang memutuskan (${errOf(r) || "ok"})`);
+  r = await approver.c.rpc("admin_service_request_set_dates", { _request_id: avId, _starts_on: "2026-12-20", _ends_on: "2026-12-20", _expected_updated_at: null });
+  check(/forbidden/.test(errOf(r)), "approver tidak menetapkan tanggal (langkah operasional)");
+  const av = (await t1.c.rpc("trainer_availability_get")).data;
+  check(av?.periods?.length === 1 && av.periods[0].reason === "Cuti tahunan", "expert melihat periode tidak tersedianya di portal");
+  r = await t1.c.rpc("trainer_unavailable_period_delete", { _period_id: av?.periods?.[0]?.id });
+  check(!r.error && ((await t1.c.rpc("trainer_availability_get")).data?.periods ?? []).length === 0, "expert menghapus periodenya");
+  const direct = await t1.c.from("expert_unavailable_periods").insert({ expert_id: t1.expertId, starts_on: "2026-12-01", ends_on: "2026-12-02" });
+  check(Boolean(direct.error), "periode tidak bisa ditulis langsung (hanya lewat RPC)");
+  const opList = await operator.c.rpc("admin_service_requests_list", { _status: "all", _search: String(stamp), _limit: 5, _offset: 0 });
+  check(!opList.error && opList.data?.access?.canOperate === true && opList.data?.access?.canDecide === false, "operator membuka konsol Penugasan Expert (tanpa hak memutuskan)");
 } catch (e) {
   failed++;
   console.log("  FAIL (error)", e?.message ?? e);

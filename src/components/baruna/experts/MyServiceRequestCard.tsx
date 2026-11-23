@@ -6,6 +6,7 @@ import { REQUEST_PIPELINE, REQUEST_TYPE_CONFIG, formatDate } from "@/lib/experts
 import {
   CLOSED_SERVICE_REQUEST_STATUSES,
   REQUESTER_CANCELLABLE_STATUSES,
+  activityDatesText,
   latestInfoRequest,
   requestStatusLabel,
   serviceRequestStatusText,
@@ -116,6 +117,7 @@ export function MyServiceRequestCard({
       <div className="mt-3 text-xs text-muted-foreground">
         Created {formatDate(r.createdAt)} · Assigned Expert: <strong className="text-navy">{r.assignedExpert || "To be matched by BARUNA"}</strong>
         {!r.assignedExpert && r.preferredExpert ? <> · Your choice: <strong className="text-navy">{r.preferredExpert}</strong> (reviewed by BARUNA first)</> : null}
+        {r.activityStartsOn ? <> · Activity date: <strong className="text-navy">{activityDatesText(r.activityStartsOn, r.activityEndsOn, "en-GB")}</strong></> : null}
       </div>
 
       {r.status !== "draft" && !closed && (

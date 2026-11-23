@@ -16,6 +16,7 @@ import {
   BadgeCheck,
   BarChart3,
   Inbox,
+  CalendarCheck,
   UserSquare2,
   ClipboardCheck,
   FileText,
@@ -57,6 +58,7 @@ export function trainerPortalNav(activeTo?: string): SidebarSection[] {
     { label: "Recognition Level", icon: Award, to: "/experts/portal/recognition" },
     { label: "Learner Statistics", icon: BarChart3, to: "/experts/portal/analytics" },
     { label: "Service Requests", icon: Inbox, to: "/experts/portal/service-requests" },
+    { label: "Availability", icon: CalendarCheck, to: "/experts/portal/availability" },
   ];
   const knowledgeItems = [
     { label: "Submit Publication", icon: FileText, to: "/knowledge-hub/submit-resource" },

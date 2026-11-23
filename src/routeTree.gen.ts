@@ -93,6 +93,7 @@ import { Route as GovernanceIndexRouteImport } from './routes/governance.index'
 import { Route as GovernanceAttendanceRouteImport } from './routes/governance.attendance'
 import { Route as GovernanceCompletionsRouteImport } from './routes/governance.completions'
 import { Route as GovernanceEnrollmentsRouteImport } from './routes/governance.enrollments'
+import { Route as GovernanceExpertAssignmentsRouteImport } from './routes/governance.expert-assignments'
 import { Route as GovernanceExpertsRouteImport } from './routes/governance.experts'
 import { Route as GovernanceLearningProgressRouteImport } from './routes/governance.learning-progress'
 import { Route as GovernanceMasterDataRouteImport } from './routes/governance.master-data'
@@ -135,6 +136,7 @@ import { Route as EventsCallsSlugRouteImport } from './routes/events.calls.$slug
 import { Route as EventsCategorySlugRouteImport } from './routes/events.category.$slug'
 import { Route as ExpertsPortalIndexRouteImport } from './routes/experts.portal.index'
 import { Route as ExpertsPortalAnalyticsRouteImport } from './routes/experts.portal.analytics'
+import { Route as ExpertsPortalAvailabilityRouteImport } from './routes/experts.portal.availability'
 import { Route as ExpertsPortalCertificatesRouteImport } from './routes/experts.portal.certificates'
 import { Route as ExpertsPortalModuleReviewStatusRouteImport } from './routes/experts.portal.module-review-status'
 import { Route as ExpertsPortalPortfolioRouteImport } from './routes/experts.portal.portfolio'
@@ -574,6 +576,12 @@ const GovernanceEnrollmentsRoute = GovernanceEnrollmentsRouteImport.update({
   path: '/enrollments',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceExpertAssignmentsRoute =
+  GovernanceExpertAssignmentsRouteImport.update({
+    id: '/expert-assignments',
+    path: '/expert-assignments',
+    getParentRoute: () => GovernanceRoute,
+  } as any)
 const GovernanceExpertsRoute = GovernanceExpertsRouteImport.update({
   id: '/experts',
   path: '/experts',
@@ -796,6 +804,12 @@ const ExpertsPortalAnalyticsRoute = ExpertsPortalAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => ExpertsPortalRoute,
 } as any)
+const ExpertsPortalAvailabilityRoute =
+  ExpertsPortalAvailabilityRouteImport.update({
+    id: '/availability',
+    path: '/availability',
+    getParentRoute: () => ExpertsPortalRoute,
+  } as any)
 const ExpertsPortalCertificatesRoute =
   ExpertsPortalCertificatesRouteImport.update({
     id: '/certificates',
@@ -966,6 +980,7 @@ export interface FileRoutesByFullPath {
   '/governance/attendance': typeof GovernanceAttendanceRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
+  '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
   '/governance/experts': typeof GovernanceExpertsRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
@@ -1004,6 +1019,7 @@ export interface FileRoutesByFullPath {
   '/events/calls/$slug': typeof EventsCallsSlugRoute
   '/events/category/$slug': typeof EventsCategorySlugRoute
   '/experts/portal/analytics': typeof ExpertsPortalAnalyticsRoute
+  '/experts/portal/availability': typeof ExpertsPortalAvailabilityRoute
   '/experts/portal/certificates': typeof ExpertsPortalCertificatesRoute
   '/experts/portal/module-review-status': typeof ExpertsPortalModuleReviewStatusRoute
   '/experts/portal/portfolio': typeof ExpertsPortalPortfolioRoute
@@ -1101,6 +1117,7 @@ export interface FileRoutesByTo {
   '/governance/attendance': typeof GovernanceAttendanceRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
+  '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
   '/governance/experts': typeof GovernanceExpertsRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
@@ -1139,6 +1156,7 @@ export interface FileRoutesByTo {
   '/events/calls/$slug': typeof EventsCallsSlugRoute
   '/events/category/$slug': typeof EventsCategorySlugRoute
   '/experts/portal/analytics': typeof ExpertsPortalAnalyticsRoute
+  '/experts/portal/availability': typeof ExpertsPortalAvailabilityRoute
   '/experts/portal/certificates': typeof ExpertsPortalCertificatesRoute
   '/experts/portal/module-review-status': typeof ExpertsPortalModuleReviewStatusRoute
   '/experts/portal/portfolio': typeof ExpertsPortalPortfolioRoute
@@ -1246,6 +1264,7 @@ export interface FileRoutesById {
   '/governance/attendance': typeof GovernanceAttendanceRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
+  '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
   '/governance/experts': typeof GovernanceExpertsRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
@@ -1284,6 +1303,7 @@ export interface FileRoutesById {
   '/events/calls/$slug': typeof EventsCallsSlugRoute
   '/events/category/$slug': typeof EventsCategorySlugRoute
   '/experts/portal/analytics': typeof ExpertsPortalAnalyticsRoute
+  '/experts/portal/availability': typeof ExpertsPortalAvailabilityRoute
   '/experts/portal/certificates': typeof ExpertsPortalCertificatesRoute
   '/experts/portal/module-review-status': typeof ExpertsPortalModuleReviewStatusRoute
   '/experts/portal/portfolio': typeof ExpertsPortalPortfolioRoute
@@ -1392,6 +1412,7 @@ export interface FileRouteTypes {
     | '/governance/attendance'
     | '/governance/completions'
     | '/governance/enrollments'
+    | '/governance/expert-assignments'
     | '/governance/experts'
     | '/governance/learning-progress'
     | '/governance/master-data'
@@ -1430,6 +1451,7 @@ export interface FileRouteTypes {
     | '/events/calls/$slug'
     | '/events/category/$slug'
     | '/experts/portal/analytics'
+    | '/experts/portal/availability'
     | '/experts/portal/certificates'
     | '/experts/portal/module-review-status'
     | '/experts/portal/portfolio'
@@ -1527,6 +1549,7 @@ export interface FileRouteTypes {
     | '/governance/attendance'
     | '/governance/completions'
     | '/governance/enrollments'
+    | '/governance/expert-assignments'
     | '/governance/experts'
     | '/governance/learning-progress'
     | '/governance/master-data'
@@ -1565,6 +1588,7 @@ export interface FileRouteTypes {
     | '/events/calls/$slug'
     | '/events/category/$slug'
     | '/experts/portal/analytics'
+    | '/experts/portal/availability'
     | '/experts/portal/certificates'
     | '/experts/portal/module-review-status'
     | '/experts/portal/portfolio'
@@ -1671,6 +1695,7 @@ export interface FileRouteTypes {
     | '/governance/attendance'
     | '/governance/completions'
     | '/governance/enrollments'
+    | '/governance/expert-assignments'
     | '/governance/experts'
     | '/governance/learning-progress'
     | '/governance/master-data'
@@ -1709,6 +1734,7 @@ export interface FileRouteTypes {
     | '/events/calls/$slug'
     | '/events/category/$slug'
     | '/experts/portal/analytics'
+    | '/experts/portal/availability'
     | '/experts/portal/certificates'
     | '/experts/portal/module-review-status'
     | '/experts/portal/portfolio'
@@ -2361,6 +2387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernanceEnrollmentsRouteImport
       parentRoute: typeof GovernanceRoute
     }
+    '/governance/expert-assignments': {
+      id: '/governance/expert-assignments'
+      path: '/expert-assignments'
+      fullPath: '/governance/expert-assignments'
+      preLoaderRoute: typeof GovernanceExpertAssignmentsRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
     '/governance/experts': {
       id: '/governance/experts'
       path: '/experts'
@@ -2653,6 +2686,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/experts/portal/analytics'
       preLoaderRoute: typeof ExpertsPortalAnalyticsRouteImport
+      parentRoute: typeof ExpertsPortalRoute
+    }
+    '/experts/portal/availability': {
+      id: '/experts/portal/availability'
+      path: '/availability'
+      fullPath: '/experts/portal/availability'
+      preLoaderRoute: typeof ExpertsPortalAvailabilityRouteImport
       parentRoute: typeof ExpertsPortalRoute
     }
     '/experts/portal/certificates': {
@@ -2953,6 +2993,7 @@ const EventsRouteWithChildren =
 
 interface ExpertsPortalRouteChildren {
   ExpertsPortalAnalyticsRoute: typeof ExpertsPortalAnalyticsRoute
+  ExpertsPortalAvailabilityRoute: typeof ExpertsPortalAvailabilityRoute
   ExpertsPortalCertificatesRoute: typeof ExpertsPortalCertificatesRoute
   ExpertsPortalModuleReviewStatusRoute: typeof ExpertsPortalModuleReviewStatusRoute
   ExpertsPortalPortfolioRoute: typeof ExpertsPortalPortfolioRoute
@@ -2965,6 +3006,7 @@ interface ExpertsPortalRouteChildren {
 
 const ExpertsPortalRouteChildren: ExpertsPortalRouteChildren = {
   ExpertsPortalAnalyticsRoute: ExpertsPortalAnalyticsRoute,
+  ExpertsPortalAvailabilityRoute: ExpertsPortalAvailabilityRoute,
   ExpertsPortalCertificatesRoute: ExpertsPortalCertificatesRoute,
   ExpertsPortalModuleReviewStatusRoute: ExpertsPortalModuleReviewStatusRoute,
   ExpertsPortalPortfolioRoute: ExpertsPortalPortfolioRoute,
@@ -3022,6 +3064,7 @@ interface GovernanceRouteChildren {
   GovernanceAttendanceRoute: typeof GovernanceAttendanceRoute
   GovernanceCompletionsRoute: typeof GovernanceCompletionsRoute
   GovernanceEnrollmentsRoute: typeof GovernanceEnrollmentsRoute
+  GovernanceExpertAssignmentsRoute: typeof GovernanceExpertAssignmentsRoute
   GovernanceExpertsRoute: typeof GovernanceExpertsRoute
   GovernanceLearningProgressRoute: typeof GovernanceLearningProgressRoute
   GovernanceMasterDataRoute: typeof GovernanceMasterDataRoute
@@ -3046,6 +3089,7 @@ const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernanceAttendanceRoute: GovernanceAttendanceRoute,
   GovernanceCompletionsRoute: GovernanceCompletionsRoute,
   GovernanceEnrollmentsRoute: GovernanceEnrollmentsRoute,
+  GovernanceExpertAssignmentsRoute: GovernanceExpertAssignmentsRoute,
   GovernanceExpertsRoute: GovernanceExpertsRoute,
   GovernanceLearningProgressRoute: GovernanceLearningProgressRoute,
   GovernanceMasterDataRoute: GovernanceMasterDataRoute,
