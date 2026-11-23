@@ -1709,7 +1709,7 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - daftar kandidat menampilkan cuti (merah), bentrok dan di luar jendela (kuning), atau "tersedia pada tanggal kegiatan" (hijau).
 - Kotak masuk expert dan kartu permintaan pemohon menampilkan tanggal kegiatan.
 
-**Uji:** PGlite dengan migrasi asli **43/43**. Uji ke database asli digabung dengan #4b (bagian 2ch).
+**Uji:** PGlite dengan migrasi asli **43/43**. Uji ke database asli digabung dengan #4b (bagian 2ch): `test:service-requests` bagian 7 lulus.
 
 ---
 
@@ -1769,7 +1769,11 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - PGlite dengan migrasi asli **46/46**.
-- `test:service-requests` dan `test:service-request-notifications` disesuaikan ke alur usul–setujui, dengan tambahan peran Operator/Approver dan ketersediaan. Dijalankan setelah migrasi 88–89.
+- `test:service-requests` dan `test:service-request-notifications` disesuaikan ke alur usul–setujui, dengan tambahan peran Operator/Approver dan ketersediaan.
+- **Sesudah migrasi 88–89 (dijalankan pemilik proyek, 23 Nov):**
+  - `test:service-requests` **66/66**: tugaskan langsung ditutup, admin tidak menyetujui usulan sendiri, Approver menyetujui/mengembalikan, Operator tidak bisa menutup, cuti memblokir usulan, bentrok hanya peringatan, periode tidak bisa ditulis langsung, pemohon tidak melihat langkah internal;
+  - `test:service-request-notifications` **18/18**: penyetuju, pengusul (disetujui/dikembalikan), operator, expert baru diberi tahu setelah disetujui.
+- Regresi lulus: `console-roles`, `console-badges` 8/8, `console-decisions`, `expert-rpc` 64/64, `expert-role-lock` 10/10, `lifecycle` 7+7, `kh-roles` 20/20, `admin-access` 23/23, `rbac`, `participant-rpc` 30/30, `live-notifications` 14/14, `role-requests` 31/31.
 - `tsc`, lint, dan `build` lulus.
 
 **Belum:** konversi pemohon menjadi Expert Draft (bersama #3 Profile Claim); kalender visual ketersediaan.
@@ -2532,8 +2536,8 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87. **Sudah dijalankan di intern-update (23 Nov).**
-- `20261123030000_expert_availability_periods.sql` (Penugasan Expert #4a: tanggal kegiatan di permintaan, periode tidak tersedia expert, cek ketersediaan; *Tugaskan* ditolak bila expert cuti pada tanggal kegiatan). Lihat bagian 2cg. Jalankan setelah `20261120010000`. Pengecek: baris 88.
-- `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89.
+- `20261123030000_expert_availability_periods.sql` (Penugasan Expert #4a: tanggal kegiatan di permintaan, periode tidak tersedia expert, cek ketersediaan; *Tugaskan* ditolak bila expert cuti pada tanggal kegiatan). Lihat bagian 2cg. Jalankan setelah `20261120010000`. Pengecek: baris 88. **Sudah dijalankan di intern-update (23 Nov).**
+- `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89. **Sudah dijalankan di intern-update (23 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

@@ -95,8 +95,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - **Approver/Admin lain** menyetujui satu kandidat atau mengembalikan usulan dengan alasan;
     - expert baru melihat permintaan setelah disetujui;
     - menu baru **Konsol Kurasi → Penugasan Expert** untuk Operator dan Approver.
-  - Migrasi `20261123030000` dan `20261123040000` (pengecek baris 88–89): **belum dijalankan**.
-  - Bukti: PGlite 43/43 dan 46/46; `tsc`, lint, dan `build` lulus. `test:service-requests` dan `test:service-request-notifications` sudah disesuaikan, dijalankan sesudah migrasi.
+  - Migrasi `20261123030000` dan `20261123040000` (pengecek baris 88–89) sudah dijalankan 23 Nov.
+  - Bukti: PGlite 43/43 dan 46/46; `test:service-requests` **66/66**; `test:service-request-notifications` **18/18**; regresi konsol, expert, peran, dan notifikasi lulus; `tsc`, lint, dan `build` lulus.
   - Belum diuji manual.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
