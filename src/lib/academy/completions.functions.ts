@@ -31,6 +31,21 @@ export type CompletionItem = {
   enrolmentStatus: string;
   certificateNumber: string | null;
   certificateHeldReason: string | null;
+  /** Aturan Kelulusan (migration 20261123020000; absent before it). */
+  minAttendancePct?: number;
+  /** Current requirement check for rows not yet approved. */
+  requirements?: {
+    eligible: boolean;
+    reason?: string;
+    attendance?: AttendanceSummary | null;
+  } | null;
+};
+export type AttendanceSummary = {
+  required_pct: number;
+  sessions_recorded: number;
+  sessions_attended: number;
+  pct: number | null;
+  met: boolean;
 };
 export type CompletionOverview = {
   canDecide: boolean;
@@ -52,6 +67,10 @@ const ERRORS: Record<string, string> = {
   completion_selection_empty: "Pilih minimal satu peserta.",
   completion_selection_too_many: "Maksimal 200 peserta sekali proses.",
   completion_requirements_not_met: "Syarat kelulusan peserta ini tidak lagi terpenuhi. Muat ulang halaman.",
+  "completion_requirements_not_met:attendance_below_minimum":
+    "Kehadiran peserta ini di bawah minimal yang ditetapkan program. Gunakan Minta Remedial, atau perbaiki catatan kehadiran bila ada sesi yang terlewat dicatat.",
+  "completion_requirements_not_met:attendance_not_recorded":
+    "Program ini mewajibkan kehadiran, tetapi belum ada sesi yang dicatat kehadirannya. Catat kehadiran di menu Kehadiran dulu.",
   enrolment_not_active: "Peserta ini sudah menarik pendaftarannya.",
 };
 

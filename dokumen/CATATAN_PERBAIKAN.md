@@ -1616,6 +1616,50 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cf. Aturan Kelulusan: minimal kehadiran per Course Offering (23 Nov, keputusan pemilik proyek; Slide 24, 26; Gap Matrix B2, B11)
+
+**Kata slide:**
+- **Slide 24:** kelulusan ditetapkan dari *data resmi* (learning record, nilai asesmen, **kehadiran**, evaluasi akhir), lalu *Review Completion → "Memenuhi syarat?"*: ya → Approval Completion dan sertifikat; tidak → *Remedial/Follow-Up*.
+- **Slide 26:** program punya *completion rule*, dan *"certificate eligibility mengikuti aturan program"*.
+
+**Sebelumnya:** kehadiran sudah dicatat per sesi (2bb), tetapi tidak ikut dihitung. Kelulusan hanya dari modul dan evaluasi akhir.
+
+**Keputusan pemilik proyek (23 Nov):**
+- Aturan disimpan per **Course Offering**, karena kehadiran dan evaluasi akhir bergantung pada jadwal tiap angkatan. Ini berbeda dari Slide 26 yang menaruhnya di Master Course.
+- Minimal kehadiran **75%** diusulkan otomatis untuk offering angkatan baru. Program mandiri tidak punya sesi, jadi 0%.
+- **Hadir dan Terlambat** dihitung hadir; **Izin dan Tidak hadir** tidak. Hanya sesi yang sudah dicatat kehadirannya yang dihitung.
+- Peserta yang modul dan evaluasinya lengkap tetapi kehadirannya kurang **tetap masuk antrean**, dengan tanda merah, dan hanya bisa diberi **Remedial**.
+
+**Migrasi `20261123020000_completion_attendance_rule.sql`** (pengecek baris 87):
+- Kolom `course_offerings.completion_min_attendance_pct` (0–100, dijaga *constraint*). Program yang sudah ada mendapat **0**, jadi tidak ada perubahan diam-diam pada angkatan yang berjalan.
+- Fungsi baru `attendance_summary(enrolment)` menghitung sesi tercatat, sesi hadir, persen, dan apakah minimal terpenuhi. Hanya peserta itu sendiri, pengelola program, dan pemutus yang bisa membacanya.
+- **`check_certificate_eligibility`:**
+  - syarat kehadiran diperiksa terakhir, dengan alasan `attendance_below_minimum` atau `attendance_not_recorded`;
+  - setiap jawaban kini memuat objek `attendance` dan `evaluation_required`.
+- **`_completion_sync`:** Completion Record juga dibentuk bila satu-satunya kekurangan adalah kehadiran, supaya peserta sampai ke tahap Review Completion.
+- **`_completion_decide_one` tidak diubah.** Fungsi ini sudah memeriksa ulang syarat saat Setujui, jadi persetujuan ditolak (`completion_requirements_not_met:attendance_…`), termasuk lewat Setujui terpilih.
+- **`completion_overview`:** setiap baris yang belum disetujui membawa hasil pemeriksaan terkininya.
+- **Program Academy** (`_program_offering_snapshot`, `_program_offering_problem`, `_program_apply_offering`): isian baru diperiksa (bilangan bulat 0–100, khusus angkatan). Isian ini **boleh diubah walau offering sudah dipakai**, karena hanya berlaku untuk peserta yang belum disetujui.
+- Aman dijalankan dua kali.
+
+**Aplikasi:**
+- **Formulir Course Offering:** bagian baru **Aturan Kelulusan**, berisi minimal kehadiran (%) beserta penjelasannya dan evaluasi akhir. Validasi di layar sama dengan database.
+- **Persetujuan Kelulusan:**
+  - setiap peserta menampilkan baris *"Kehadiran 3 dari 4 sesi (75%) · minimal 75%"*;
+  - peserta yang belum memenuhi diberi kotak merah berisi alasannya, tanpa tombol Setujui dan tanpa centang Setujui terpilih; tombol Remedial tetap tersedia.
+- **Halaman course peserta (panel sertifikat):** daftar *Aturan kelulusan program* (modul, evaluasi, kehadiran) beserta penjelasan bila sedang ditinjau atau perlu remedial.
+- **Dashboard peserta:** kartu course menampilkan *"kehadiran 50% (minimal 75%) ✗"*.
+
+**Uji:**
+- PGlite dengan migrasi asli: **14/14**.
+- `npm run test:completion-attendance` (baru, ke database asli) sebelum migrasi **0/1**: yang gagal hanya cek "jalankan migrasi".
+- `test:form-validation` **159/159**: 5 cek baru untuk minimal kehadiran.
+- `tsc`, lint, dan `build` lulus.
+
+**Belum (tahap berikutnya):** pre-test/post-test dan ujian akhir yang dinilai trainer (Gap Matrix B13). Bila sudah ada, keduanya ditambahkan sebagai syarat di bagian Aturan Kelulusan yang sama.
+
+---
+
 ## 2ce. Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, keputusan pemilik proyek; ISS-11)
 
 **Kata Slide 16:** hanya ada satu **Admin**, yang tugasnya *"Kelola sistem, user, role, konfigurasi, integrasi, dan audit secara menyeluruh"*, dengan akses penuh di 8 menu. Perubahan peran dilakukan *"melalui Admin dengan persetujuan"*.
@@ -1652,6 +1696,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - `test:rbac`: 902 pengecekan, 11 peran, termasuk Admin = 82 izin;
   - `test:role-requests` 31/31; `test:create-user` 10/10; `test:expert-role-lock` 10/10; `test:auth-log` 14/14;
   - `test:console-roles` dan `test:console-decisions` lulus.
+- **Uji manual pemilik proyek (23 Nov): lulus.**
+  - Users & Access sebagai admin biasa: memberi dan mencabut Reviewer berhasil; centang Admin/Super Admin terkunci; menonaktifkan Super Admin ditolak.
+  - Permintaan Akses: Publisher diputuskan admin biasa, dan notifikasinya sampai.
+  - Sebagai Super Admin: centang peran tinggi terbuka.
 - Disesuaikan dengan aturan baru:
   - `test:rbac`: kini juga memeriksa Admin = Super Admin;
   - `test:role-requests`: admin bisa memutuskan;
@@ -2367,6 +2415,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120030000_duplicate_check.sql` (FB-05 cek duplikat: permintaan pelatihan kembar milik sendiri yang masih diproses ditolak; hasil cek disimpan di pengajuan; RPC peringatan dini untuk Request a Training dan Knowledge Hub). Mengganti `training_need_draft_submit` dan menambah 6 fungsi, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261102040000`. Sebelum dijalankan, formulir tetap jalan tanpa peringatan duplikat. Pengecek: baris 84. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86. **Sudah dijalankan di intern-update (23 Nov).**
+- `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

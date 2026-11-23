@@ -19,6 +19,8 @@ import { FieldError } from "./FieldError";
 const input = "mt-1 w-full rounded-lg border border-border px-2 py-1.5 text-sm disabled:bg-slate-50";
 const label = "block text-xs font-semibold text-navy";
 const SELF_PACED_MODES = ["open_self_paced", "approved_self_paced"];
+/** Proposed minimal attendance for a new cohort offering (Aturan Kelulusan, 2cf). */
+const DEFAULT_MIN_ATTENDANCE = 75;
 
 type Props = {
   value: OfferingPayload;
@@ -56,12 +58,14 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
       ? { ...SELECTABLE_ACCESS_RULE, [value.enrolment_access_rule]: `${ACCESS_RULE[value.enrolment_access_rule]} (belum tersedia)` }
       : SELECTABLE_ACCESS_RULE;
 
-  // Switching the learning model clears the fields that no longer apply.
+  // Switching the learning model clears the fields that no longer apply. A cohort offering
+  // proposes 75% minimal attendance (keputusan pemilik proyek 23 Nov); self-paced has none.
   const setModel = (model: OfferingPayload["learning_model"]) =>
     set(
       model === "self_paced"
-        ? { learning_model: model, delivery_format: "fully_online", cohort_payment_responsibility: null, delivery_mode_code: undefined }
-        : { learning_model: model, self_paced_access_model: null, delivery_mode_code: undefined },
+        ? { learning_model: model, delivery_format: "fully_online", cohort_payment_responsibility: null, delivery_mode_code: undefined, completion_min_attendance_pct: 0 }
+        : { learning_model: model, self_paced_access_model: null, delivery_mode_code: undefined,
+            completion_min_attendance_pct: value.completion_min_attendance_pct ? value.completion_min_attendance_pct : DEFAULT_MIN_ATTENDANCE },
     );
 
   return (
@@ -206,6 +210,27 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
         </label>
       ))}
 
+      <div className="border-t border-border pt-3 sm:col-span-2">
+        <p className="text-sm font-bold text-navy">Aturan Kelulusan</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Peserta masuk antrean Persetujuan Kelulusan setelah semua modul lulus (selalu wajib) dan evaluasi akhir terkirim (bila diwajibkan).
+          Approver hanya bisa menyetujui bila semua aturan di sini terpenuhi; bila belum, pilihannya Remedial (Slide 24).
+        </p>
+      </div>
+      {value.learning_model === "cohort_based" ? (
+        <label className={`${label} sm:col-span-2`}>
+          Minimal kehadiran (%)
+          <input type="number" min={0} max={100} step={1} className={`${input} max-w-[10rem] ${errCls(errors.completion_min_attendance_pct)}`}
+            data-field="completion_min_attendance_pct" disabled={disabled}
+            value={value.completion_min_attendance_pct ?? ""}
+            onChange={(e) => set({ completion_min_attendance_pct: e.target.value === "" ? 0 : Number(e.target.value) })} />
+          <span className="mt-1 block font-normal text-muted-foreground">
+            Dihitung dari sesi yang sudah dicatat di menu Kehadiran: Hadir dan Terlambat dihitung hadir; Izin dan Tidak hadir tidak.
+            Isi 0 bila kehadiran tidak menjadi syarat. Bisa diubah walau sudah ada peserta (berlaku untuk yang belum disetujui lulus).
+          </span>
+          <FieldError msg={errors.completion_min_attendance_pct} />
+        </label>
+      ) : null}
       <label className={`${label} flex items-center gap-2 sm:col-span-2`}>
         <input type="checkbox" checked={Boolean(value.completion_evaluation_required)} disabled={locked}
           onChange={(e) => set({

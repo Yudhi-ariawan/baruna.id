@@ -104,6 +104,12 @@ export function offeringFieldErrors(p: OfferingPayload, opts: { isNew: boolean }
     if (!p.completion_evaluation_context) e.completion_evaluation_context = "Pilih konteks evaluasi.";
     else if (!p.completion_evaluation_template_id) e.completion_evaluation_template_id = "Pilih template evaluasi.";
   }
+  // Aturan Kelulusan (same rule as _program_offering_problem, migration 20261123020000).
+  const att = p.completion_min_attendance_pct;
+  if (att !== null && att !== undefined) {
+    if (!Number.isInteger(att) || att < 0 || att > 100) e.completion_min_attendance_pct = "Minimal kehadiran harus bilangan bulat 0–100.";
+    else if (p.learning_model === "self_paced" && att !== 0) e.completion_min_attendance_pct = "Pelatihan mandiri tidak punya sesi: minimal kehadiran harus 0.";
+  }
   return e;
 }
 
@@ -118,5 +124,6 @@ export function fieldLabel(key: string): string {
     delivery_format: "Format penyampaian", enrolment_access_rule: "Aturan pendaftaran", required_documents: "Dokumen persyaratan",
     self_paced_access_model: "Model akses mandiri", cohort_payment_responsibility: "Penanggung biaya", closing_date: "Tanggal penutupan",
     enrolment_end_date: "Pendaftaran ditutup", completion_evaluation_context: "Konteks evaluasi", completion_evaluation_template_id: "Template evaluasi",
+    completion_min_attendance_pct: "Minimal kehadiran",
   } as Record<string, string>)[key] ?? key;
 }

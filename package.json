@@ -28,6 +28,7 @@
     "test:service-request-notifications": "node --env-file-if-exists=.env scripts/test-service-request-notifications.mjs",
     "test:duplicate-check": "node --env-file-if-exists=.env scripts/test-duplicate-check.mjs",
     "test:admin-access": "node --env-file-if-exists=.env scripts/test-admin-access.mjs",
+    "test:completion-attendance": "node --env-file-if-exists=.env scripts/test-completion-attendance.mjs",
     "test:version-history": "node --env-file-if-exists=.env scripts/test-version-history.mjs",
     "test:trainer-choice": "node --env-file-if-exists=.env scripts/test-trainer-choice.mjs",
     "test:create-user": "node --env-file-if-exists=.env scripts/test-create-user.mjs",

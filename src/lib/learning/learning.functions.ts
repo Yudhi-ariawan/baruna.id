@@ -197,6 +197,9 @@ export const ELIGIBILITY_REASONS: Record<string, string> = {
   completion_evaluation_missing: "Kirim evaluasi akhir di tab Evaluation terlebih dahulu.",
   completion_evaluation_not_configured:
     "Evaluasi akhir kursus ini belum disiapkan oleh admin. Hubungi admin BARUNA.",
+  // Aturan Kelulusan (migration 20261123020000).
+  attendance_below_minimum: "Kehadiran Anda belum mencapai minimal yang ditetapkan program.",
+  attendance_not_recorded: "Program ini mewajibkan kehadiran, dan kehadiran Anda belum dicatat penyelenggara.",
   certificate_payment_required:
     "Sertifikat kursus ini berbayar, dan pembayaran belum tersedia di BARUNA. Hubungi admin BARUNA.",
   // Before migration 20261105010000 (old evaluation table).
@@ -345,6 +348,10 @@ export const checkEligibility = createServerFn({ method: "GET" })
       completion_status?: "pending_review" | "remedial" | "approved" | null;
       decision_note?: string | null;
       certificate_held_reason?: string | null;
+      /** Since migration 20261123020000. */
+      evaluation_required?: boolean;
+      completion_evaluation_submitted?: boolean;
+      attendance?: { required_pct: number; sessions_recorded: number; sessions_attended: number; pct: number | null; met: boolean } | null;
     };
   });
 

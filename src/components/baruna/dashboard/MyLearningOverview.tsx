@@ -111,7 +111,14 @@ function offeringNote(c: MyCourseProgress, isId: boolean): string {
       : o.reviewStatus === "remedial"
         ? isId ? "reviewer meminta tindak lanjut" : "reviewer asked for follow-up"
         : null;
-  return review ? `${modules} · ${review}` : modules;
+  // Aturan Kelulusan: attendance against the program's minimum (2cf).
+  const a = o.attendance;
+  const att = a && a.required_pct > 0 && !c.passed
+    ? a.sessions_recorded === 0
+      ? isId ? `kehadiran belum dicatat (minimal ${a.required_pct}%)` : `attendance not recorded yet (minimum ${a.required_pct}%)`
+      : `${isId ? "kehadiran" : "attendance"} ${a.pct ?? 0}% (${isId ? "minimal" : "minimum"} ${a.required_pct}%)${a.met ? " ✓" : " ✗"}`
+    : null;
+  return [modules, att, review].filter(Boolean).join(" · ");
 }
 
 function CourseRow({ course: c, isId }: { course: MyCourseProgress; isId: boolean }) {

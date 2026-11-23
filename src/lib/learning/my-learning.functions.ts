@@ -35,7 +35,11 @@ export type MyCourseProgress = {
   title: string;
   kind: LearningKind;
   /** Course Offering only: modules done out of the course's modules, and the completion review. */
-  offering: { completedModules: number; totalModules: number; reviewStatus: string | null } | null;
+  offering: {
+    completedModules: number; totalModules: number; reviewStatus: string | null;
+    /** Attendance against the program's minimum (migration 20261123020000; null before it). */
+    attendance?: { required_pct: number; sessions_recorded: number; sessions_attended: number; pct: number | null; met: boolean } | null;
+  } | null;
   /** Approved enrollment (PB-ACA-03); only approved courses open the learning room. */
   approved: boolean;
   steps: { video: boolean; pdf: boolean; ppt: boolean };
@@ -112,6 +116,12 @@ async function offeringProgress(db: any, rows: Array<EnrolRow & { offering: Offe
   if (mods.error) throw new Error(`Gagal memuat modul course: ${mods.error.message}`);
   // course_completions exists from migration 20261109010000; without it there is no review state yet.
   const reviewOf = new Map(((reviews.error ? [] : reviews.data ?? []) as Array<{ enrolment_id: string; status: string }>).map((r) => [r.enrolment_id, r.status]));
+  // Attendance per enrolment (Aturan Kelulusan, migration 20261123020000); null before it.
+  const attendance = new Map<string, NonNullable<NonNullable<MyCourseProgress["offering"]>["attendance"]>>();
+  await Promise.all(rows.map(async (r) => {
+    const { data, error } = await db.rpc("attendance_summary", { _enrolment_id: r.id });
+    if (!error && data) attendance.set(r.id, data);
+  }));
   const finished = new Map<string, Set<string>>();
   for (const p of (prog.data ?? []) as Array<{ enrolment_id: string; learning_activity_id: string }>) {
     if (!finished.has(p.enrolment_id)) finished.set(p.enrolment_id, new Set());
@@ -133,7 +143,7 @@ async function offeringProgress(db: any, rows: Array<EnrolRow & { offering: Offe
       code: o.offering_code,
       title: master?.title ?? o.offering_title,
       kind: "offering" as const,
-      offering: { completedModules, totalModules: modules.length, reviewStatus: reviewOf.get(r.id) ?? null },
+      offering: { completedModules, totalModules: modules.length, reviewStatus: reviewOf.get(r.id) ?? null, attendance: attendance.get(r.id) ?? null },
       approved: true,
       steps: { video: false, pdf: false, ppt: false },
       progress: passed ? 100 : modules.length ? Math.round((completedModules / modules.length) * 100) : 0,

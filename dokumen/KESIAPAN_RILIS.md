@@ -76,13 +76,26 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - **Formulir:** sudah diuji manual oleh pemilik proyek (19 Nov) dan lulus setelah perbaikan 2bu. `uji-form` dibuat, disetujui, dan diisi, lalu kirimannya masuk dan dihitung lencana CMS.
     - **Menu navigasi:** menu "Tentang BARUNA" sempat hilang. Di v2 label dan alamat Menu 9 diganti, padahal seharusnya ditambah Submenu, lalu di v3 Menu 9 dihapus. Menu dipulihkan sebagai v4 (sama dengan v1) lewat alur draf dan persetujuan. Isi `/about` tidak berubah.
     - **Masih perlu:** uji ulang dropdown submenu, dan peringatan di editor bila tautan halaman utama terhapus (usulan).
+- **Aturan Kelulusan: minimal kehadiran (23 Nov, Slide 24, CATATAN_PERBAIKAN 2cf):**
+  - Formulir Course Offering punya bagian **Aturan Kelulusan**, dengan minimal kehadiran 75% diusulkan untuk program angkatan baru.
+  - Hadir dan Terlambat dihitung hadir; Izin dan Tidak hadir tidak.
+  - Peserta yang kurang kehadiran tetap masuk Persetujuan Kelulusan dengan tanda merah. Database menolak Setujui, dan yang tersedia hanya Remedial.
+  - Peserta melihat daftar syaratnya di halaman course dan di dashboard.
+  - Program yang sudah ada mendapat 0%, jadi tidak berubah sebelum diatur.
+  - **Perlu migrasi `20261123020000`** (pengecek baris 87).
+  - Bukti: PGlite 14/14; `test:form-validation` 159/159; `test:completion-attendance` 0/1 sebelum migrasi (yang gagal hanya cek migrasi).
+  - Belum diuji manual.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
   - **Super Admin** tetap menjadi satu-satunya yang boleh memberi, mencabut, atau menyetujui peran Admin/Super Admin, dan menonaktifkan akun pemegangnya.
   - Di Users & Access, centang Admin/Super Admin terkunci untuk admin biasa.
   - Migrasi `20261123010000` (pengecek baris 86) sudah dijalankan 23 Nov.
   - Bukti: PGlite 14/14; `test:admin-access` **23/23**; `test:rbac` 902 pengecekan; `role-requests` 31/31; `create-user` 10/10; uji konsol lulus.
-  - Belum diuji manual.
+  - Sudah diuji manual oleh pemilik proyek (23 Nov):
+    - admin biasa memberi dan mencabut Reviewer, sedangkan centang Admin/Super Admin terkunci;
+    - menonaktifkan Super Admin ditolak;
+    - Permintaan Akses Publisher diputuskan admin biasa, dan notifikasinya sampai;
+    - Super Admin melihat centang Admin/Super Admin terbuka.
 - **Cek duplikat Request a Training dan Knowledge Hub (20 Nov, FB-05, Slide 25 dan 31, CATATAN_PERBAIKAN 2cb):**
   - **Pemohon pelatihan** diperingatkan saat mengetik topik: program BARUNA yang mirip dan permintaannya sendiri yang masih diproses. Permintaan **kembar** dengan permintaan sendiri yang masih diproses ditolak database, termasuk klik ganda.
   - **Peninjau dan Approver** melihat bagian *Cek duplikat* di halaman permintaan pelatihan, termasuk permintaan serupa dari orang lain untuk dikelompokkan.

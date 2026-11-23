@@ -342,7 +342,12 @@ WITH checks(no, migration, ok) AS (
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'assign_rbac_role' AND prosrc LIKE '%high_role_super_admin_only%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'set_user_active' AND prosrc LIKE '%high_role_super_admin_only%')
       AND (SELECT count(*) FROM public.rbac_role_permissions rp JOIN public.rbac_roles r ON r.id = rp.role_id WHERE r.code = 'admin')
-          >= (SELECT count(*) FROM public.rbac_role_permissions rp JOIN public.rbac_roles r ON r.id = rp.role_id WHERE r.code = 'super_admin'))
+          >= (SELECT count(*) FROM public.rbac_role_permissions rp JOIN public.rbac_roles r ON r.id = rp.role_id WHERE r.code = 'super_admin')),
+  (87, '20261123020000_completion_attendance_rule',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'completion_min_attendance_pct')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'attendance_summary')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'check_certificate_eligibility' AND prosrc LIKE '%attendance_below_minimum%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%completion_min_attendance_pct%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

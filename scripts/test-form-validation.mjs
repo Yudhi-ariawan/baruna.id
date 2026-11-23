@@ -256,5 +256,16 @@ ok("CMS unggah: berkas .docx ditolak", /PDF/.test(cmsFileProblem({ name: "cv.doc
 ok("CMS unggah: PDF 10 MB lebih 1 byte ditolak, tepat 10 MB diterima",
   /10 MB/.test(cmsFileProblem({ name: "cv.pdf", type: "application/pdf", size: 10 * 1024 * 1024 + 1 }) ?? "") && cmsFileProblem({ name: "cv.pdf", type: "application/pdf", size: 10 * 1024 * 1024 }) === null);
 ok("CMS unggah: PDF kosong ditolak", cmsFileProblem({ name: "cv.pdf", type: "application/pdf", size: 0 }) !== null);
+// ---- Aturan Kelulusan: minimal kehadiran (CATATAN_PERBAIKAN 2cf; migrasi 20261123020000)
+console.log("\n== Aturan Kelulusan ==");
+const { offeringFieldErrors } = await jiti.import("@/components/governance/programs/programValidation");
+const cohort = (pct) => offeringFieldErrors({ offering_title: "Angkatan Uji", year: 2026, learning_model: "cohort_based", delivery_mode_code: "blended_cohort",
+  delivery_format: "blended", enrolment_access_rule: "approval_required", cohort_payment_responsibility: "institution", completion_min_attendance_pct: pct }, { isNew: false });
+ok("Kehadiran: 75% untuk program angkatan diterima", !("completion_min_attendance_pct" in cohort(75)));
+ok("Kehadiran: 0% (bukan syarat) diterima", !("completion_min_attendance_pct" in cohort(0)));
+ok("Kehadiran: 101% ditandai", "completion_min_attendance_pct" in cohort(101));
+ok("Kehadiran: 7,5% (bukan bilangan bulat) ditandai", "completion_min_attendance_pct" in cohort(7.5));
+ok("Kehadiran: program mandiri dengan minimal > 0 ditandai", "completion_min_attendance_pct" in offeringFieldErrors({ offering_title: "Mandiri", year: 2026, learning_model: "self_paced",
+  delivery_mode_code: "open_self_paced", delivery_format: "fully_online", enrolment_access_rule: "open", self_paced_access_model: "free", completion_min_attendance_pct: 50 }, { isNew: false }));
 console.log(`\n${pass}/${pass + fail} lulus`);
 process.exit(fail ? 1 : 0);

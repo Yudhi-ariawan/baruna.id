@@ -49,6 +49,8 @@ export type OfferingPayload = {
   completion_evaluation_template_id?: string | null;
   /** Documents participants upload when applying ("Wajib disetujui admin" only). */
   required_documents?: string[];
+  /** Aturan Kelulusan: minimal attendance in percent, cohort-based only (migration 20261123020000). */
+  completion_min_attendance_pct?: number | null;
 };
 
 export type ProgramOverview = {
@@ -148,6 +150,8 @@ const ERRORS: Record<string, string> = {
   program_evaluation_template_required: "Evaluasi akhir wajib memilih template evaluasi.",
   program_evaluation_template_invalid: "Template evaluasi tidak ditemukan, tidak aktif, atau konteksnya berbeda. Pilih ulang template.",
   program_evaluation_template_not_applicable: "Template evaluasi hanya dipakai bila evaluasi akhir diwajibkan.",
+  program_attendance_invalid: "Minimal kehadiran harus bilangan bulat 0–100 (%).",
+  program_attendance_not_applicable: "Minimal kehadiran hanya untuk pelatihan berbasis angkatan (pelatihan mandiri tidak punya sesi).",
   program_date_invalid: "Tanggal tidak valid.",
   program_dates_order:
     "Urutan tanggal salah: penutupan tidak boleh sebelum pembukaan, dan pendaftaran harus selesai sebelum program ditutup.",
