@@ -1648,6 +1648,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 **Uji:**
 - PGlite dengan migrasi asli: **14/14**.
 - `npm run test:admin-access` (baru, ke database asli) sebelum migrasi **0/1**: yang gagal hanya cek "jalankan migrasi".
+- **Sesudah migrasi (dijalankan pemilik proyek, 23 Nov): `test:admin-access` 23/23.** Hasil lain:
+  - `test:rbac`: 902 pengecekan, 11 peran, termasuk Admin = 82 izin;
+  - `test:role-requests` 31/31; `test:create-user` 10/10; `test:expert-role-lock` 10/10; `test:auth-log` 14/14;
+  - `test:console-roles` dan `test:console-decisions` lulus.
 - Disesuaikan dengan aturan baru:
   - `test:rbac`: kini juga memeriksa Admin = Super Admin;
   - `test:role-requests`: admin bisa memutuskan;
@@ -2362,7 +2366,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261120020000_cms_form_file_field.sql` (Form Builder CMS: kolom **Unggah PDF** ≤10 MB, bucket privat `cms-form-files`, pemeriksaan berkas saat formulir dikirim, dan RPC pembuka berkas untuk pengirim dan peninjau). Mengganti 3 fungsi dan menambah 1 RPC, tanpa perubahan tabel. Lihat bagian 2ca. Jalankan setelah `20261118010000`. Sebelum dijalankan, formulir dengan kolom PDF ditolak saat draf dikirim; formulir lain tidak terpengaruh. Pengecek: baris 83. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120030000_duplicate_check.sql` (FB-05 cek duplikat: permintaan pelatihan kembar milik sendiri yang masih diproses ditolak; hasil cek disimpan di pengajuan; RPC peringatan dini untuk Request a Training dan Knowledge Hub). Mengganti `training_need_draft_submit` dan menambah 6 fungsi, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261102040000`. Sebelum dijalankan, formulir tetap jalan tanpa peringatan duplikat. Pengecek: baris 84. **Sudah dijalankan di intern-update (20 Nov).**
 - `20261120040000_duplicate_check_links.sql` (peringatan duplikat Knowledge Hub mengenali tautan yang sama dalam bentuk lain: huruf besar, `www`, `/` di akhir, video YouTube/Vimeo yang sama dengan token berbeda). Mengganti `knowledge_resource_similar` dan menambah `_dup_url`, tanpa perubahan tabel. Lihat bagian 2cb. Jalankan setelah `20261120030000`. Pengecek: baris 85. **Sudah dijalankan di intern-update (20 Nov).**
-- `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86.
+- `20261123010000_admin_full_access.sql` (Admin memegang semua izin sesuai Slide 16; memberi, mencabut, atau menyetujui peran Admin/Super Admin dan menonaktifkan pemegangnya hanya oleh Super Admin). Menambah izin peran `admin` dan mengganti 4 fungsi peran, tanpa perubahan tabel. Lihat bagian 2ce. Jalankan setelah `20261021080000`. **Butuh kode branch ini**: tanpa kode ini, layar Users & Access belum mengunci centang Admin/Super Admin untuk admin biasa (database tetap menolak). Pengecek: baris 86. **Sudah dijalankan di intern-update (23 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
