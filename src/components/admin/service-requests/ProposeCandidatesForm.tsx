@@ -15,6 +15,7 @@ import {
   proposeAssignmentCandidates,
   type AdminServiceRequest,
 } from "@/lib/admin/service-requests.functions";
+import { dateProblem, isIsoDate } from "@/lib/experts/portal-services.types";
 import { AvailabilityNotes } from "./AvailabilityNotes";
 import { DateInput } from "./ActivityDatesSection";
 
@@ -36,7 +37,7 @@ export function ProposeCandidatesForm({ request: r, onDone, onCancel }: { reques
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const end = endsOn || startsOn;
-  const datesOk = Boolean(startsOn) && end >= startsOn;
+  const datesOk = isIsoDate(startsOn) && isIsoDate(end) && end >= startsOn;
 
   const ids = picks.map((p) => p.expertId);
   const availability = useQuery({
@@ -59,7 +60,9 @@ export function ProposeCandidatesForm({ request: r, onDone, onCancel }: { reques
 
   const submit = async () => {
     if (inFlight.current) return;
-    if (!datesOk) return toast.error("Isi tanggal kegiatan (mulai dan selesai).");
+    const problem = dateProblem(startsOn, "tanggal mulai kegiatan") ?? dateProblem(end, "tanggal selesai kegiatan");
+    if (problem) return toast.error(problem);
+    if (!datesOk) return toast.error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
     if (startsOn < today()) return toast.error("Tanggal kegiatan tidak boleh sebelum hari ini.");
     if (picks.length === 0) return toast.error("Pilih minimal satu kandidat.");
     if (picks.some((p) => p.reason.trim().length < 10)) return toast.error("Tuliskan alasan untuk setiap kandidat (minimal 10 karakter).");

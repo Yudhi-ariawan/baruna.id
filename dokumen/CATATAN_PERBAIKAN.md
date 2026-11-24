@@ -1711,6 +1711,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:** PGlite dengan migrasi asli **43/43**. Uji ke database asli digabung dengan #4b (bagian 2ch): `test:service-requests` bagian 7 lulus.
 
+**Temuan uji manual (24 Nov):** tahun yang terketik 6 digit (`12/12/262026`) diterima kolom tanggal browser. Periode lalu ditolak server dengan pesan mentah (`path: ["endsOn"]`), sehingga tidak tersimpan.
+- Perbaikan: semua kolom tanggal Penugasan Expert dan Availability kini dibatasi sampai `2099-12-31`.
+- Tanggal diperiksa di layar sebelum dikirim, dengan pesan *"Tanggal selesai tidak valid. Periksa tahunnya (4 digit, mis. 12/12/2026)."* (`isIsoDate` / `dateProblem` di `portal-services.types.ts`).
+
 ---
 
 ## 2ch. Penugasan Expert lanjutan: usulan kandidat dan persetujuan orang kedua (#4b, 23 Nov; Slide 38; Gap Matrix D7, BR-57)

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AVAILABILITY_MODES, saveTrainerAvailability, type TrainerAvailability } from "@/lib/experts/availability.functions";
+import { MAX_FORM_DATE, dateProblem } from "@/lib/experts/portal-services.types";
 
 const STATUS: Array<{ value: TrainerAvailability["status"]; label: string; hint: string }> = [
   { value: "available", label: "Available", hint: "Open to new assignments." },
@@ -25,6 +26,8 @@ export function GeneralAvailabilityForm({ data, onSaved }: { data: TrainerAvaila
 
   const submit = async () => {
     if (inFlight.current) return;
+    const bad = (from && dateProblem(from, "tanggal \"Available from\"")) || (until && dateProblem(until, "tanggal \"Available until\""));
+    if (bad) return toast.error(bad);
     if (from && until && until < from) return toast.error("\"Available until\" tidak boleh sebelum \"Available from\".");
     inFlight.current = true;
     setBusy(true);
@@ -100,7 +103,7 @@ function Input({ label, value, onChange, type = "text", min }: { label: string; 
   return (
     <label className="block text-xs font-semibold text-navy">
       {label}
-      <input type={type} value={value} min={min} onChange={(e) => onChange(e.target.value)} className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-marine/30" />
+      <input type={type} value={value} min={min} max={type === "date" ? MAX_FORM_DATE : undefined} onChange={(e) => onChange(e.target.value)} className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-marine/30" />
     </label>
   );
 }

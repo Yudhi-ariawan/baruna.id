@@ -7,7 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CalendarOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { addUnavailablePeriod, deleteUnavailablePeriod, type TrainerAvailability } from "@/lib/experts/availability.functions";
-import { activityDatesText, serviceRequestStatusText } from "@/lib/experts/portal-services.types";
+import { MAX_FORM_DATE, activityDatesText, dateProblem, serviceRequestStatusText } from "@/lib/experts/portal-services.types";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -37,8 +37,9 @@ export function UnavailablePeriods({ data, onChanged }: { data: TrainerAvailabil
 
   const submit = () =>
     run("add", async () => {
-      if (!startsOn) throw new Error("Isi tanggal mulai.");
       const end = endsOn || startsOn;
+      const problem = dateProblem(startsOn, "tanggal mulai") ?? dateProblem(end, "tanggal selesai");
+      if (problem) throw new Error(problem);
       if (end < startsOn) throw new Error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
       const result = await add({ data: { startsOn, endsOn: end, reason: reason.trim() || undefined } });
       setStartsOn("");
@@ -113,7 +114,7 @@ function DateField({ label, value, onChange, min }: { label: string; value: stri
   return (
     <label className="block text-xs font-semibold text-navy">
       {label}
-      <input type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className="mt-1 block rounded-lg border border-border px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-marine/30" />
+      <input type="date" value={value} min={min} max={MAX_FORM_DATE} onChange={(e) => onChange(e.target.value)} className="mt-1 block rounded-lg border border-border px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-marine/30" />
     </label>
   );
 }

@@ -98,6 +98,22 @@ export type ServiceRequest = {
   events?: ServiceRequestEvent[];
 };
 
+/** Latest date a date field accepts; stops a mistyped year such as 262026 (the browser allows 6 digits). */
+export const MAX_FORM_DATE = "2099-12-31";
+
+/** A real YYYY-MM-DD date with a 4-digit year. */
+export function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value && value <= MAX_FORM_DATE;
+}
+
+/** Friendly message for a date field, or null when it is fine. */
+export function dateProblem(value: string, label: string): string | null {
+  if (!value) return `Isi ${label}.`;
+  return isIsoDate(value) ? null : `${label[0].toUpperCase()}${label.slice(1)} tidak valid. Periksa tahunnya (4 digit, mis. 12/12/2026).`;
+}
+
 /** "12 Des 2026" or "12–14 Des 2026"; null when no date is set. */
 export function activityDatesText(startsOn?: string | null, endsOn?: string | null, locale = "id-ID"): string | null {
   if (!startsOn) return null;

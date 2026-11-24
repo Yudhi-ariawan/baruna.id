@@ -7,7 +7,7 @@ import { CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { setServiceRequestDates, type AdminServiceRequest } from "@/lib/admin/service-requests.functions";
-import { activityDatesText } from "@/lib/experts/portal-services.types";
+import { MAX_FORM_DATE, activityDatesText, dateProblem } from "@/lib/experts/portal-services.types";
 
 const EDITABLE = new Set(["submitted", "under_review", "expert_matching", "expert_contacted", "information_requested", "confirmed", "scheduled"]);
 
@@ -24,8 +24,9 @@ export function ActivityDatesSection({ request: r, canEdit, onChanged }: { reque
 
   const submit = async () => {
     if (inFlight.current) return;
-    if (!startsOn) return toast.error("Isi tanggal mulai.");
     const end = endsOn || startsOn;
+    const problem = dateProblem(startsOn, "tanggal mulai") ?? dateProblem(end, "tanggal selesai");
+    if (problem) return toast.error(problem);
     if (end < startsOn) return toast.error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
     inFlight.current = true;
     setBusy(true);
@@ -73,7 +74,7 @@ export function DateInput({ label, value, onChange, min }: { label: string; valu
   return (
     <label className="block text-[11px] font-semibold text-navy">
       {label}
-      <input type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className="mt-0.5 block rounded-lg border border-border px-2 py-1.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-marine/30" />
+      <input type="date" value={value} min={min} max={MAX_FORM_DATE} onChange={(e) => onChange(e.target.value)} className="mt-0.5 block rounded-lg border border-border px-2 py-1.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-marine/30" />
     </label>
   );
 }
