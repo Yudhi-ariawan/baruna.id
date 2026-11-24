@@ -1711,6 +1711,13 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:** PGlite dengan migrasi asli **59/59**, gabungan 3a dan 3b. Termasuk temuan saat menguji: perbandingan dengan `NULL` sempat membuat draf bisa diklaim tanpa kode. Sudah diperbaiki: `_expert_claimable` tidak pernah mengembalikan NULL, dan ada uji khusus untuknya.
 
+**Sesudah migrasi 90–91 (dijalankan pemilik proyek, 24 Nov):**
+- `test:profile-claim` **37/37** mencakup:
+  - 3a: hak buat/lihat, draf tidak tayang dan tidak terbaca langsung, klik ganda, Duplicate Check, kode klaim hanya untuk pengelola, tautan lama tidak berlaku;
+  - 3b: bukti, pernyataan, dan kode diperiksa database; Match Check; klaim kedua otomatis ditolak; profil yang sama ditautkan dan tayang; pendaftaran biasa ditautkan ke profil tayang tanpa akun tanpa profil ganda.
+- Percobaan pertama gagal karena migrasi 91 belum masuk ke database. Setelah dijalankan ulang, semua lulus.
+- Regresi lulus: `expert-rpc` 64/64, `expert-profile-update` 19/19, `trainer-choice` 5/5, `expert-role-lock` 10/10, `service-requests` 66/66, `service-request-notifications` 18/18, `console-roles`, `console-badges` 8/8, `lifecycle` 7+7, `kh-roles` 20/20.
+
 ---
 
 ## 2ci. Profile Claim: profil expert tanpa akun / Candidate Expert Draft (#3a, 24 Nov; Slide 37 dan 38; Gap Matrix D5)
@@ -2616,8 +2623,8 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261123030000_expert_availability_periods.sql` (Penugasan Expert #4a: tanggal kegiatan di permintaan, periode tidak tersedia expert, cek ketersediaan; *Tugaskan* ditolak bila expert cuti pada tanggal kegiatan). Lihat bagian 2cg. Jalankan setelah `20261120010000`. Pengecek: baris 88. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89. **Sudah dijalankan di intern-update (23 Nov).**
-- `20261124010000_expert_candidate_drafts.sql` (Profile Claim #3a: profil expert tanpa akun / *Candidate Expert Draft*, tautan klaim, daftar Profil Tanpa Akun; Operator/Admin). Lihat bagian 2ci. Pengecek: baris 90.
-- `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91.
+- `20261124010000_expert_candidate_drafts.sql` (Profile Claim #3a: profil expert tanpa akun / *Candidate Expert Draft*, tautan klaim, daftar Profil Tanpa Akun; Operator/Admin). Lihat bagian 2ci. Pengecek: baris 90. **Sudah dijalankan di intern-update (24 Nov).**
+- `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91. **Sudah dijalankan di intern-update (24 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

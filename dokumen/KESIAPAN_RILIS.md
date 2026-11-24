@@ -115,9 +115,9 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - formulir Join terisi data profil itu, ditambah pernyataan klaim dan bukti identitas (wajib);
     - di Verifikasi Expert terlihat label *Klaim profil*, Match Check, dan pilihan tautkan/profil baru;
     - disetujui: akun ditautkan ke profil yang sama (alamat dan riwayat tetap), dan klaim lain otomatis ditolak.
-  - Migrasi `20261124010000` dan `20261124020000` (pengecek baris 90–91) **belum dijalankan**.
-  - Bukti: PGlite 59/59; `tsc`, lint, dan `build` lulus.
-  - Uji ke database asli dan uji manual menunggu migrasi.
+  - Migrasi `20261124010000` dan `20261124020000` (pengecek baris 90–91) sudah dijalankan 24 Nov.
+  - Bukti: PGlite 59/59; `test:profile-claim` **37/37**; regresi `expert-rpc` 64/64, `expert-profile-update` 19/19, `trainer-choice` 5/5, `expert-role-lock` 10/10, `service-requests` 66/66, `service-request-notifications` 18/18, `console-roles`, `console-badges` 8/8, `lifecycle` 7+7, `kh-roles` 20/20; `tsc`, lint, dan `build` lulus.
+  - Belum diuji manual.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
   - **Super Admin** tetap menjadi satu-satunya yang boleh memberi, mencabut, atau menyetujui peran Admin/Super Admin, dan menonaktifkan akun pemegangnya.
