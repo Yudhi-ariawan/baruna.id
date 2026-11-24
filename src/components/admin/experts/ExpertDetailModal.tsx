@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DuplicateCandidatesAlert } from "./DuplicateCandidatesAlert";
+import { ExpertClaimPanel } from "./ExpertClaimPanel";
 import { toast } from "sonner";
 import {
   GraduationCap,
@@ -310,6 +311,8 @@ export function ExpertDetailModal({
             )}
 
             <DuplicateCandidatesAlert candidates={detail.possibleDuplicates ?? []} />
+            {/* Slide 37: Profile Claim / Link ke Profile Existing (#3b). */}
+            <ExpertClaimPanel subjectId={subjectId} viewerCanDecide={Boolean(detail.viewerCanDecide)} />
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
               <TabsList className="flex w-full overflow-x-auto justify-start md:grid md:grid-cols-4 bg-slate-100 p-1 rounded-xl scrollbar-none whitespace-nowrap -mx-1 px-1 sm:mx-0 sm:px-1">
@@ -504,8 +507,8 @@ export function ExpertDetailModal({
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                            {doc.category}
+                          <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${doc.category === "identity" ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-700"}`}>
+                            {doc.category === "identity" ? "Bukti identitas (klaim)" : doc.category}
                           </span>
                           <span className="text-[11px] text-muted-foreground">
                             {formatBytes(doc.size)}

@@ -233,6 +233,23 @@ function ExpertProfile() {
                 </Link>
               </div>
             </div>
+            {/* Slide 37 Profile Claim: a published profile not linked to any account. */}
+            {expert.claimable && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-xs text-amber-950">
+                <p className="font-display text-sm font-bold text-navy">Is this you?</p>
+                <p className="mt-1 leading-relaxed">
+                  This profile was added by the BARUNA team and is not linked to an account yet. Claim it to manage
+                  it yourself; the team verifies your identity first.
+                </p>
+                <Link
+                  to="/experts/claim"
+                  search={{ profile: expert.slug }}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:bg-navy/90"
+                >
+                  Claim this profile <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )}
             <div className="rounded-2xl border border-marine/20 bg-marine/5 p-5">
               <p className="flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-wide text-marine">
                 <Clock3 className="h-4 w-4" /> Public Availability

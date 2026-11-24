@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Timer,
   UserCheck,
+  UserPlus,
   Megaphone,
   CalendarCheck,
   LayoutTemplate,
@@ -72,6 +73,8 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
     menus.modules.read && { label: "Verifikasi Modul", to: "/governance/modules", icon: BookOpen, badge: badges.modules },
     // Slide 38: proposal of candidates and approval by a second person (#4b).
     menus.assignments?.read && { label: "Penugasan Expert", to: "/governance/expert-assignments", icon: Inbox, badge: badges.assignments },
+    // Slide 37/38: profiles made by the team for people without an account (#3a).
+    menus.expertProfiles?.read && { label: "Profil Tanpa Akun", to: "/governance/expert-profiles", icon: UserPlus },
   ]);
   const academy = items([
     // Slide 20-21: Master Course and Course Offering are prepared and approved here.

@@ -305,6 +305,8 @@ export const getPublicExpertBySlug = createServerFn({ method: "GET" })
         }
         mapped.avatarUrl =
           profileAvatar || (await resolveAvatarUrl(expert.avatar_url, supabaseAdmin));
+        // Profile Claim (Slide 37): a published profile without an account.
+        mapped.claimable = Boolean(rawExpertRow) && !ownerUserId;
         return mapped;
       }
     } catch (err) {

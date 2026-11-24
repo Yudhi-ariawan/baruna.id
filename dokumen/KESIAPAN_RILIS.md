@@ -105,6 +105,19 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
+  - **Profil tanpa akun (#3a):**
+    - Operator/Admin membuat profil draf untuk orang yang belum punya akun, dari **Konsol Kurasi → Profil Tanpa Akun** atau dari *Usulkan Kandidat* di Penugasan Expert;
+    - sistem mengecek nama/email ganda dan memberi **tautan klaim**;
+    - profil draf tidak tayang dan tidak bisa ditugaskan.
+  - **Klaim (#3b):**
+    - lewat tautan klaim, atau tombol *Claim this profile* di profil tayang tanpa akun;
+    - formulir Join terisi data profil itu, ditambah pernyataan klaim dan bukti identitas (wajib);
+    - di Verifikasi Expert terlihat label *Klaim profil*, Match Check, dan pilihan tautkan/profil baru;
+    - disetujui: akun ditautkan ke profil yang sama (alamat dan riwayat tetap), dan klaim lain otomatis ditolak.
+  - Migrasi `20261124010000` dan `20261124020000` (pengecek baris 90–91) **belum dijalankan**.
+  - Bukti: PGlite 59/59; `tsc`, lint, dan `build` lulus.
+  - Uji ke database asli dan uji manual menunggu migrasi.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
   - **Super Admin** tetap menjadi satu-satunya yang boleh memberi, mencabut, atau menyetujui peran Admin/Super Admin, dan menonaktifkan akun pemegangnya.

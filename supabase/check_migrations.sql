@@ -357,7 +357,18 @@ WITH checks(no, migration, ok) AS (
       to_regclass('public.expert_assignment_candidates') IS NOT NULL
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'service_request_decide_assignment')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_service_request_transition' AND prosrc LIKE '%direct_assign_disabled%')
-      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'expert_service_requests_status_check' AND pg_get_constraintdef(oid) LIKE '%assignment_review%'))
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'expert_service_requests_status_check' AND pg_get_constraintdef(oid) LIKE '%assignment_review%')),
+  (90, '20261124010000_expert_candidate_drafts',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'experts' AND column_name = 'claim_code')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_expert_candidate_create')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_expert_unlinked_list')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_profile_can_manage')),
+  (91, '20261124020000_expert_profile_claim',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'expert_claim_target')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_expert_set_link_target')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'expert_draft_submit' AND prosrc LIKE '%claim_evidence_required%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_publish_from_subject' AND prosrc LIKE '%link_expert_id%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_claimable' AND prosrc LIKE '%COALESCE%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

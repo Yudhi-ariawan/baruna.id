@@ -60,6 +60,25 @@ import { fieldErrorCls, focusField } from "@/components/baruna/forms/field-error
 import { expertJoinLabels, expertJoinStepErrors, firstExpertStepWithErrors } from "@/components/baruna/experts/join-validation";
 import { CountrySelect } from "@/components/ui/country-select";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { ClaimBanner, ClaimEvidenceSection, CLAIM_STATEMENT_MIN } from "@/components/baruna/experts/claim/ClaimJoinParts";
+import { ClaimSearch, getClaimTarget, type ClaimSearchParams, type ClaimTarget } from "@/lib/experts/claim.functions";
+
+/** Loads the claimed profile into the form; a saved draft keeps what the person already typed. */
+function withClaim(form: ExpertApplicationDraft, t: ClaimTarget, keepTyped: boolean): ExpertApplicationDraft {
+  const pick = (current: string, next: string | null) => (keepTyped && current.trim() ? current : (next ?? current));
+  return {
+    ...form,
+    fullName: pick(form.fullName, t.displayName),
+    title: pick(form.title, t.headline),
+    institution: pick(form.institution, t.institution),
+    country: pick(form.country, t.country),
+    biography: pick(form.biography, t.bio),
+    expertise: keepTyped && form.expertise.length ? form.expertise : t.expertiseAreas.length ? t.expertiseAreas : form.expertise,
+    claimExpertId: t.expertId,
+    claimCode: t.code ?? null,
+    claimProfileName: t.displayName,
+  };
+}
 
 const STEPS = [
   {
@@ -105,6 +124,8 @@ const STEPS = [
 ];
 
 export const Route = createFileRoute("/experts/join")({
+  // Profile Claim (Slide 37): ?code= (claim link) or ?profile= (public profile).
+  validateSearch: (search: Record<string, unknown>): ClaimSearchParams => ClaimSearch.parse(search),
   head: () => ({
     meta: [
       { title: "Join as an Expert — BARUNA Experts" },
@@ -169,6 +190,9 @@ function JoinExpertPage() {
   const saveDraftFn = useServerFn(saveExpertApplicationDraft);
   const submitFn = useServerFn(submitExpertApplication);
   const resubmitRevisionFn = useServerFn(resubmitExpertApplicationRevision);
+  const claimTargetFn = useServerFn(getClaimTarget);
+  const claimSearch = Route.useSearch();
+  const claimParamsRef = useRef(claimSearch);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [form, setForm] = useState<ExpertApplicationDraft>({ ...emptyExpertApplication });
@@ -283,6 +307,19 @@ function JoinExpertPage() {
             country: current.country || "Indonesia",
           }));
         }
+        // Profile Claim: only a new application (a sent one keeps the claim it was sent with).
+        const claimParams = claimParamsRef.current;
+        if ((claimParams.code || claimParams.profile) && !bootstrap.editableDraft?.subjectId) {
+          try {
+            const target = await claimTargetFn({ data: claimParams });
+            if (!active) return;
+            setForm((current) => withClaim(current, target, Boolean(bootstrap.editableDraft)));
+            setNotice(`Anda mengklaim profil "${target.displayName}". Lengkapi data, lalu isi bukti klaim di langkah Dokumen.`);
+          } catch (cause) {
+            if (!active) return;
+            setError(cause instanceof Error ? cause.message : "Profil yang diklaim tidak dapat dimuat.");
+          }
+        }
         setReady(true);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Unable to load your account profile.");
@@ -292,7 +329,7 @@ function JoinExpertPage() {
     return () => {
       active = false;
     };
-  }, [bootstrapFn, navigate]);
+  }, [bootstrapFn, claimTargetFn, navigate]);
 
   const set = <K extends keyof ExpertApplicationDraft>(key: K, value: ExpertApplicationDraft[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -370,6 +407,20 @@ function JoinExpertPage() {
     // click that lands before that, which would otherwise create duplicate drafts.
     if (inFlightRef.current) return;
     if (shouldSubmit && !validate()) return;
+    // Profile Claim evidence (the database checks the same on submit).
+    if (shouldSubmit && !isRevision && form.claimExpertId) {
+      const hasProof = documents.some((d) => d.category === "identity") || Boolean(files.identity);
+      if ((form.claimStatement ?? "").trim().length < CLAIM_STATEMENT_MIN || !hasProof) {
+        setCurrentStep(4);
+        setTimeout(() => focusField("claimStatement"), 60);
+        toast.error(
+          isId
+            ? `Lengkapi bukti klaim: pernyataan minimal ${CLAIM_STATEMENT_MIN} karakter dan satu dokumen identitas/afiliasi.`
+            : `Complete the claim evidence: a statement of at least ${CLAIM_STATEMENT_MIN} characters and one identity/affiliation document.`,
+        );
+        return;
+      }
+    }
     if (form.fullName.trim().length < 2) {
       showStepErrors(1, ["fullName"]);
       toast.error(isId ? "Isi nama lengkap (minimal 2 huruf) sebelum menyimpan draf." : "Enter your full name (2+ characters) before saving a draft.");
@@ -571,6 +622,17 @@ function JoinExpertPage() {
             </div>
           ))}
         </div>
+
+        {form.claimExpertId && (
+          <ClaimBanner
+            profileName={form.claimProfileName || form.fullName}
+            canCancel={!subjectId}
+            isId={isId}
+            onCancel={() =>
+              setForm((f) => ({ ...f, claimExpertId: null, claimCode: null, claimProfileName: null, claimStatement: null }))
+            }
+          />
+        )}
 
         {isProfileUpdate && (
           <div className="mt-6 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50/90 p-4 text-xs text-emerald-900">
@@ -944,6 +1006,17 @@ function JoinExpertPage() {
                     ? "Batas ukuran: dokumen PDF/DOC maks. 10 MB, gambar maks. 2 MB. Berkas disimpan aman di penyimpanan privat dan hanya dapat diakses oleh Anda dan tim verifikator resmi BARUNA. Dokumen dapat dibuka langsung di tab browser dan diganti kapan saja bila verifikator meminta revisi."
                     : "Size limits: PDF/DOC documents max 10 MB, images max 2 MB. Files are stored in a private bucket and are visible only to you and authorized BARUNA reviewers. Documents can be previewed or replaced whenever needed."}
                 </p>
+                {form.claimExpertId && (
+                  <ClaimEvidenceSection
+                    isId={isId}
+                    statement={form.claimStatement ?? ""}
+                    onStatement={(v) => setForm((f) => ({ ...f, claimStatement: v }))}
+                    file={files.identity ?? null}
+                    stored={documents.find((item) => item.category === "identity") ?? null}
+                    onFile={(file) => setFiles((current) => ({ ...current, identity: file ?? undefined }))}
+                    onRemoveStored={() => removeStored("identity")}
+                  />
+                )}
               </SectionCard>
             </div>
           )}

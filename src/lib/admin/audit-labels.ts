@@ -67,6 +67,10 @@ const EVENT_LABEL: Record<string, string> = {
   "expert_availability.period_added": "Periode tidak tersedia expert dicatat",
   "expert_availability.period_deleted": "Periode tidak tersedia expert dihapus",
   "expert.test_account_linked": "Akun uji ditautkan ke expert",
+  // Profile Claim (Slide 37/38; migrations 20261124010000, 20261124020000).
+  "expert.candidate_created": "Profil expert tanpa akun dibuat (draf kandidat)",
+  "expert.candidate_code_reissued": "Tautan klaim profil expert diganti",
+  "expert.candidate_archived": "Profil expert tanpa akun diarsipkan",
   attendance_recorded: "Kehadiran dicatat",
   attendance_session_saved: "Sesi kehadiran disimpan",
   attendance_session_deleted: "Sesi kehadiran dihapus",

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, ClipboardList, FileText, GraduationCap, Inbox, Info, UserCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList, FileText, GraduationCap, Inbox, Info, UserCheck, UserPlus, type LucideIcon } from "lucide-react";
 import { useConsoleAccess } from "@/components/baruna/console/useConsoleAccess";
 import { useCurationBadges } from "@/components/baruna/console/useConsoleBadges";
 import type { ConsoleMenuKey } from "@/lib/governance/console-access.functions";
@@ -24,6 +24,7 @@ const MENUS: Array<{ key: ConsoleMenuKey; label: string; to: string; icon: Lucid
   { key: "experts", label: "Verifikasi Expert", to: "/governance/experts", icon: UserCheck, what: "Pengajuan Join as an Expert (PB-EXP-02)." },
   { key: "modules", label: "Verifikasi Modul", to: "/governance/modules", icon: BookOpen, what: "Modul pelatihan yang diajukan trainer." },
   { key: "assignments", label: "Penugasan Expert", to: "/governance/expert-assignments", icon: Inbox, what: "Usulan kandidat expert dan persetujuannya (Slide 38)." },
+  { key: "expertProfiles", label: "Profil Tanpa Akun", to: "/governance/expert-profiles", icon: UserPlus, what: "Profil expert yang dibuat tim untuk orang tanpa akun, sampai diklaim (Slide 37)." },
   { key: "publications", label: "Verifikasi Publikasi", to: "/governance/publications", icon: FileText, what: "Kontribusi Knowledge Hub." },
   { key: "enrollments", label: "Persetujuan Peserta", to: "/governance/enrollments", icon: GraduationCap, what: "Pendaftaran peserta ke kursus dan program (PB-ACA-03)." },
   { key: "trainingNeeds", label: "Permintaan Pelatihan", to: "/governance/training-needs", icon: ClipboardList, what: "Request a Training dari individu, instansi, atau mitra." },

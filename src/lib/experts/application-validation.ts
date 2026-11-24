@@ -14,7 +14,7 @@ const shortText = (max: number) => z.string().trim().max(max).optional().default
 const LEGACY_BUCKET_LIMIT = 50 * 1024 * 1024;
 
 const DocumentSchema = z.object({
-  category: z.enum(["cv", "photo", "certifications", "supporting"]),
+  category: z.enum(["cv", "photo", "certifications", "supporting", "identity"]),
   path: z.string().min(1).max(512),
   name: z.string().min(1).max(255),
   size: z.number().nonnegative().max(LEGACY_BUCKET_LIMIT),
@@ -44,6 +44,12 @@ export const ExpertPayloadSchema = z
     structuredPublications: z.array(z.record(z.unknown())).max(50).optional(),
     documents: z.array(DocumentSchema).max(8).default([]),
     schemaVersion: z.literal(1).default(1),
+    // Profile Claim (Slide 37): validated again by expert_draft_submit (20261124020000).
+    // null clears a claim the person cancelled (draft payloads are merged, not replaced).
+    claimExpertId: z.string().uuid().nullable().optional(),
+    claimCode: z.string().regex(/^[0-9a-f]{24}$/).nullable().optional(),
+    claimProfileName: z.string().max(160).nullable().optional(),
+    claimStatement: z.string().max(2000).nullable().optional(),
   })
   // Keep legacy keys (cv/photo/... FileMeta, display_name) without failing old drafts.
   .passthrough();
@@ -108,6 +114,11 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   authentication_required: "Sesi login berakhir. Silakan masuk kembali.",
   // Bidang keahlian from Data Master (migration 20261023010000).
   too_many_expertise: "Maksimal 20 bidang keahlian.",
+  // Profile Claim (migration 20261124020000).
+  claim_target_not_available:
+    "Profil yang Anda klaim tidak bisa diklaim lagi: sudah diklaim orang lain, diarsipkan, atau tautannya diganti tim. Hubungi tim BARUNA, atau batalkan klaim dan daftar sebagai profil baru.",
+  claim_statement_required: "Tuliskan pernyataan klaim (minimal 20 karakter): siapa Anda dan mengapa profil itu milik Anda.",
+  claim_evidence_required: "Unggah minimal satu bukti identitas/afiliasi (mis. kartu pegawai, surat tugas) untuk klaim profil.",
 };
 
 /** Maps raw PostgreSQL RPC exception codes to user-facing messages. */

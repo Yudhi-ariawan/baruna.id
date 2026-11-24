@@ -15,6 +15,7 @@
 //   Persetujuan Kelulusan completion_overview (_can_decide_review|operator|reviewer); decide = _can_decide_review
 //   Konten Situs (CMS)    cms_overview (pengelola, reviewer kiriman, pemutus, publisher); decide = _can_decide_review
 //   Penugasan Expert      _service_request_can_view (operator|admin|pemutus); decide = _can_decide_review
+//   Profil Tanpa Akun     _expert_profile_can_view (sama); decide (= membuat/mengarsipkan) = _expert_profile_can_manage
 // ============================================================================
 import type { ConsoleAccess } from "./console-access.functions";
 import { getGovernanceRoles } from "./governance-roles";
@@ -37,7 +38,7 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
   const { assertAdminAccess: canUseEnrollments } = await import("@/lib/admin/enrollments.functions");
 
   const now = new Date().toISOString();
-  const [experts, modulesRead, publicationsRead, enrollments, governanceRoles, decideReview, roleRows, isAdmin, assignmentsView] =
+  const [experts, modulesRead, publicationsRead, enrollments, governanceRoles, decideReview, roleRows, isAdmin, assignmentsView, profilesManage] =
     await Promise.all([
       getExpertGovernanceAccess(context),
       canReadModules(context),
@@ -57,6 +58,9 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
       // Migration 20261123040000; before it is run the menu stays hidden (error -> false).
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (context.supabase as any).rpc("_service_request_can_view", { _user_id: context.userId }),
+      // Migration 20261124010000; before it is run the create button stays hidden.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (context.supabase as any).rpc("_expert_profile_can_manage", { _user_id: context.userId }),
     ]);
 
   if (decideReview.error) throw new Error(`Gagal memeriksa hak keputusan: ${decideReview.error.message}`);
@@ -80,6 +84,11 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
       modules: { read: Boolean(modulesRead), decide: Boolean(modulesRead) && canDecideReview },
       // Slide 38: Operator/Admin propose, Approver/Admin approve someone else's proposal.
       assignments: { read: !assignmentsView.error && Boolean(assignmentsView.data), decide: !assignmentsView.error && Boolean(assignmentsView.data) && canDecideReview },
+      // Slide 37/38: same lane; Operator/Admin create profiles without an account.
+      expertProfiles: {
+        read: !assignmentsView.error && Boolean(assignmentsView.data) && !profilesManage.error,
+        decide: !profilesManage.error && Boolean(profilesManage.data),
+      },
       publications: { read: Boolean(publicationsRead), decide: Boolean(publicationsRead) && canDecideReview },
       enrollments: { read: Boolean(enrollments), decide: Boolean(enrollments) },
       trainingNeeds: { read: trainingRead, decide: trainingDecide },

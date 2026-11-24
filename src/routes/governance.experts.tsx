@@ -311,6 +311,11 @@ function AdminExpertsPage() {
                       <h3 className="font-display text-sm font-bold text-navy truncate">
                         {item.applicantName}
                       </h3>
+                      {item.claimProfileName && (
+                        <span className="mt-0.5 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-800">
+                          Klaim profil: {item.claimProfileName}
+                        </span>
+                      )}
                       {item.jobTitle && (
                         <p className="text-xs text-muted-foreground truncate mt-0.5">
                           {item.jobTitle}
@@ -445,6 +450,9 @@ function AdminExpertsPage() {
                     <tr key={item.subjectId} className="hover:bg-slate-50/60 transition">
                       <td className="px-6 py-4">
                         <div className="font-semibold text-navy">{item.applicantName}</div>
+                        {item.claimProfileName && (
+                          <div className="text-[11px] font-semibold text-violet-800">Klaim profil: {item.claimProfileName}</div>
+                        )}
                         {item.jobTitle && (
                           <div className="text-xs text-muted-foreground">{item.jobTitle}</div>
                         )}

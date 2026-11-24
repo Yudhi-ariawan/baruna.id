@@ -40,7 +40,14 @@ export type AdminExpertItem = {
   liveVersionKept?: boolean;
   /** Summary the expert wrote when opening the update. */
   updateNote?: string | null;
+  /** Profile Claim (Slide 37): name of the existing profile this application claims. */
+  claimProfileName?: string | null;
 };
+
+function claimNameOf(meta: Record<string, unknown>): string | null {
+  const claim = meta.claim as { displayName?: unknown } | undefined;
+  return claim && typeof claim.displayName === "string" ? claim.displayName : null;
+}
 
 export type AdminExpertDetail = AdminExpertItem & {
   /** Whether the current viewer may record decisions / archive / restore. */
@@ -293,6 +300,7 @@ export const listAdminExpertApplications = createServerFn({ method: "GET" })
         isArchived,
         archivedAt: typeof subjMeta.archived_at === "string" ? subjMeta.archived_at : null,
         archiveRationale: typeof subjMeta.archive_rationale === "string" ? subjMeta.archive_rationale : null,
+        claimProfileName: claimNameOf(subjMeta),
       };
     });
 
@@ -482,6 +490,7 @@ export const getAdminExpertDetail = createServerFn({ method: "GET" })
       updateDrafting,
       liveVersionKept: subjMeta.live_version_kept === true,
       updateNote: typeof subjMeta.update_note === "string" ? subjMeta.update_note : null,
+      claimProfileName: claimNameOf(subjMeta),
         decisionsHistory: (decisions ?? []).map((d) => ({
           id: d.id,
           decision: d.decision,

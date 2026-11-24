@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, UserCheck, X } from "lucide-react";
+import { Search, UserCheck, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
@@ -16,6 +16,7 @@ import {
   type AdminServiceRequest,
 } from "@/lib/admin/service-requests.functions";
 import { dateProblem, isIsoDate } from "@/lib/experts/portal-services.types";
+import { CandidateExpertForm } from "../expert-profiles/CandidateExpertForm";
 import { AvailabilityNotes } from "./AvailabilityNotes";
 import { DateInput } from "./ActivityDatesSection";
 
@@ -34,6 +35,7 @@ export function ProposeCandidatesForm({ request: r, onDone, onCancel }: { reques
   );
   const [note, setNote] = useState("");
   const [search, setSearch] = useState("");
+  const [newExpert, setNewExpert] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const end = endsOn || startsOn;
@@ -128,6 +130,20 @@ export function ProposeCandidatesForm({ request: r, onDone, onCancel }: { reques
       )}
 
       <ExpertPicker requestId={r.id} selected={ids} onToggle={toggle} search={search} onSearch={setSearch} />
+
+      {/* Slide 38 "Perlu expert baru? -> Konversi ke Expert Draft" (#3a). */}
+      {newExpert ? (
+        <CandidateExpertForm
+          request={{ id: r.id, requestNumber: r.requestNumber }}
+          initialName={search.trim()}
+          onCreated={() => undefined}
+          onCancel={() => setNewExpert(false)}
+        />
+      ) : (
+        <button type="button" onClick={() => setNewExpert(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-marine hover:underline">
+          <UserPlus className="h-3.5 w-3.5" /> Expert yang dibutuhkan belum terdaftar? Buat profil draf tanpa akun
+        </button>
+      )}
 
       <label className="block text-xs font-semibold text-navy">
         Catatan untuk penyetuju (opsional)

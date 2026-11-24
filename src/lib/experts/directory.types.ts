@@ -24,6 +24,8 @@ export type PublicExpert = {
   availabilityStatus: "available" | "limited" | "unavailable" | null;
   availableModes: string[];
   nextAvailableFrom: string | null;
+  /** Published but not linked to any account yet: its owner may claim it (Slide 37). */
+  claimable?: boolean;
 };
 
 export const TRAINER_LEVEL_LABEL: Record<PublicExpert["trainerLevel"], string> = {

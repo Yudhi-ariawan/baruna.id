@@ -76,6 +76,7 @@ import { Route as EventsSubmitRouteImport } from './routes/events.submit'
 import { Route as ExpertsIndexRouteImport } from './routes/experts.index'
 import { Route as ExpertsSlugRouteImport } from './routes/experts.$slug'
 import { Route as ExpertsBecomeTrainerRouteImport } from './routes/experts.become-trainer'
+import { Route as ExpertsClaimRouteImport } from './routes/experts.claim'
 import { Route as ExpertsContributionsRouteImport } from './routes/experts.contributions'
 import { Route as ExpertsDirectoryRouteImport } from './routes/experts.directory'
 import { Route as ExpertsFaqsRouteImport } from './routes/experts.faqs'
@@ -94,6 +95,7 @@ import { Route as GovernanceAttendanceRouteImport } from './routes/governance.at
 import { Route as GovernanceCompletionsRouteImport } from './routes/governance.completions'
 import { Route as GovernanceEnrollmentsRouteImport } from './routes/governance.enrollments'
 import { Route as GovernanceExpertAssignmentsRouteImport } from './routes/governance.expert-assignments'
+import { Route as GovernanceExpertProfilesRouteImport } from './routes/governance.expert-profiles'
 import { Route as GovernanceExpertsRouteImport } from './routes/governance.experts'
 import { Route as GovernanceLearningProgressRouteImport } from './routes/governance.learning-progress'
 import { Route as GovernanceMasterDataRouteImport } from './routes/governance.master-data'
@@ -490,6 +492,11 @@ const ExpertsBecomeTrainerRoute = ExpertsBecomeTrainerRouteImport.update({
   path: '/become-trainer',
   getParentRoute: () => ExpertsRoute,
 } as any)
+const ExpertsClaimRoute = ExpertsClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
+  getParentRoute: () => ExpertsRoute,
+} as any)
 const ExpertsContributionsRoute = ExpertsContributionsRouteImport.update({
   id: '/contributions',
   path: '/contributions',
@@ -580,6 +587,12 @@ const GovernanceExpertAssignmentsRoute =
   GovernanceExpertAssignmentsRouteImport.update({
     id: '/expert-assignments',
     path: '/expert-assignments',
+    getParentRoute: () => GovernanceRoute,
+  } as any)
+const GovernanceExpertProfilesRoute =
+  GovernanceExpertProfilesRouteImport.update({
+    id: '/expert-profiles',
+    path: '/expert-profiles',
     getParentRoute: () => GovernanceRoute,
   } as any)
 const GovernanceExpertsRoute = GovernanceExpertsRouteImport.update({
@@ -964,6 +977,7 @@ export interface FileRoutesByFullPath {
   '/events/submit': typeof EventsSubmitRoute
   '/experts/$slug': typeof ExpertsSlugRoute
   '/experts/become-trainer': typeof ExpertsBecomeTrainerRoute
+  '/experts/claim': typeof ExpertsClaimRoute
   '/experts/contributions': typeof ExpertsContributionsRoute
   '/experts/directory': typeof ExpertsDirectoryRoute
   '/experts/faqs': typeof ExpertsFaqsRoute
@@ -981,6 +995,7 @@ export interface FileRoutesByFullPath {
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
+  '/governance/expert-profiles': typeof GovernanceExpertProfilesRoute
   '/governance/experts': typeof GovernanceExpertsRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
@@ -1102,6 +1117,7 @@ export interface FileRoutesByTo {
   '/events/submit': typeof EventsSubmitRoute
   '/experts/$slug': typeof ExpertsSlugRoute
   '/experts/become-trainer': typeof ExpertsBecomeTrainerRoute
+  '/experts/claim': typeof ExpertsClaimRoute
   '/experts/contributions': typeof ExpertsContributionsRoute
   '/experts/directory': typeof ExpertsDirectoryRoute
   '/experts/faqs': typeof ExpertsFaqsRoute
@@ -1118,6 +1134,7 @@ export interface FileRoutesByTo {
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
+  '/governance/expert-profiles': typeof GovernanceExpertProfilesRoute
   '/governance/experts': typeof GovernanceExpertsRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
@@ -1248,6 +1265,7 @@ export interface FileRoutesById {
   '/events/submit': typeof EventsSubmitRoute
   '/experts/$slug': typeof ExpertsSlugRoute
   '/experts/become-trainer': typeof ExpertsBecomeTrainerRoute
+  '/experts/claim': typeof ExpertsClaimRoute
   '/experts/contributions': typeof ExpertsContributionsRoute
   '/experts/directory': typeof ExpertsDirectoryRoute
   '/experts/faqs': typeof ExpertsFaqsRoute
@@ -1265,6 +1283,7 @@ export interface FileRoutesById {
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
+  '/governance/expert-profiles': typeof GovernanceExpertProfilesRoute
   '/governance/experts': typeof GovernanceExpertsRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
@@ -1396,6 +1415,7 @@ export interface FileRouteTypes {
     | '/events/submit'
     | '/experts/$slug'
     | '/experts/become-trainer'
+    | '/experts/claim'
     | '/experts/contributions'
     | '/experts/directory'
     | '/experts/faqs'
@@ -1413,6 +1433,7 @@ export interface FileRouteTypes {
     | '/governance/completions'
     | '/governance/enrollments'
     | '/governance/expert-assignments'
+    | '/governance/expert-profiles'
     | '/governance/experts'
     | '/governance/learning-progress'
     | '/governance/master-data'
@@ -1534,6 +1555,7 @@ export interface FileRouteTypes {
     | '/events/submit'
     | '/experts/$slug'
     | '/experts/become-trainer'
+    | '/experts/claim'
     | '/experts/contributions'
     | '/experts/directory'
     | '/experts/faqs'
@@ -1550,6 +1572,7 @@ export interface FileRouteTypes {
     | '/governance/completions'
     | '/governance/enrollments'
     | '/governance/expert-assignments'
+    | '/governance/expert-profiles'
     | '/governance/experts'
     | '/governance/learning-progress'
     | '/governance/master-data'
@@ -1679,6 +1702,7 @@ export interface FileRouteTypes {
     | '/events/submit'
     | '/experts/$slug'
     | '/experts/become-trainer'
+    | '/experts/claim'
     | '/experts/contributions'
     | '/experts/directory'
     | '/experts/faqs'
@@ -1696,6 +1720,7 @@ export interface FileRouteTypes {
     | '/governance/completions'
     | '/governance/enrollments'
     | '/governance/expert-assignments'
+    | '/governance/expert-profiles'
     | '/governance/experts'
     | '/governance/learning-progress'
     | '/governance/master-data'
@@ -2268,6 +2293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExpertsBecomeTrainerRouteImport
       parentRoute: typeof ExpertsRoute
     }
+    '/experts/claim': {
+      id: '/experts/claim'
+      path: '/claim'
+      fullPath: '/experts/claim'
+      preLoaderRoute: typeof ExpertsClaimRouteImport
+      parentRoute: typeof ExpertsRoute
+    }
     '/experts/contributions': {
       id: '/experts/contributions'
       path: '/contributions'
@@ -2392,6 +2424,13 @@ declare module '@tanstack/react-router' {
       path: '/expert-assignments'
       fullPath: '/governance/expert-assignments'
       preLoaderRoute: typeof GovernanceExpertAssignmentsRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
+    '/governance/expert-profiles': {
+      id: '/governance/expert-profiles'
+      path: '/expert-profiles'
+      fullPath: '/governance/expert-profiles'
+      preLoaderRoute: typeof GovernanceExpertProfilesRouteImport
       parentRoute: typeof GovernanceRoute
     }
     '/governance/experts': {
@@ -3024,6 +3063,7 @@ const ExpertsPortalRouteWithChildren = ExpertsPortalRoute._addFileChildren(
 interface ExpertsRouteChildren {
   ExpertsSlugRoute: typeof ExpertsSlugRoute
   ExpertsBecomeTrainerRoute: typeof ExpertsBecomeTrainerRoute
+  ExpertsClaimRoute: typeof ExpertsClaimRoute
   ExpertsContributionsRoute: typeof ExpertsContributionsRoute
   ExpertsDirectoryRoute: typeof ExpertsDirectoryRoute
   ExpertsFaqsRoute: typeof ExpertsFaqsRoute
@@ -3042,6 +3082,7 @@ interface ExpertsRouteChildren {
 const ExpertsRouteChildren: ExpertsRouteChildren = {
   ExpertsSlugRoute: ExpertsSlugRoute,
   ExpertsBecomeTrainerRoute: ExpertsBecomeTrainerRoute,
+  ExpertsClaimRoute: ExpertsClaimRoute,
   ExpertsContributionsRoute: ExpertsContributionsRoute,
   ExpertsDirectoryRoute: ExpertsDirectoryRoute,
   ExpertsFaqsRoute: ExpertsFaqsRoute,
@@ -3065,6 +3106,7 @@ interface GovernanceRouteChildren {
   GovernanceCompletionsRoute: typeof GovernanceCompletionsRoute
   GovernanceEnrollmentsRoute: typeof GovernanceEnrollmentsRoute
   GovernanceExpertAssignmentsRoute: typeof GovernanceExpertAssignmentsRoute
+  GovernanceExpertProfilesRoute: typeof GovernanceExpertProfilesRoute
   GovernanceExpertsRoute: typeof GovernanceExpertsRoute
   GovernanceLearningProgressRoute: typeof GovernanceLearningProgressRoute
   GovernanceMasterDataRoute: typeof GovernanceMasterDataRoute
@@ -3090,6 +3132,7 @@ const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernanceCompletionsRoute: GovernanceCompletionsRoute,
   GovernanceEnrollmentsRoute: GovernanceEnrollmentsRoute,
   GovernanceExpertAssignmentsRoute: GovernanceExpertAssignmentsRoute,
+  GovernanceExpertProfilesRoute: GovernanceExpertProfilesRoute,
   GovernanceExpertsRoute: GovernanceExpertsRoute,
   GovernanceLearningProgressRoute: GovernanceLearningProgressRoute,
   GovernanceMasterDataRoute: GovernanceMasterDataRoute,

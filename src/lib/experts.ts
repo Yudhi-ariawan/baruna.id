@@ -359,6 +359,13 @@ export type ExpertApplication = {
   photo: FileMeta | null;
   certifications: FileMeta | null;
   supporting: FileMeta | null;
+  // Profile Claim (Slide 37, migration 20261124020000): the existing profile this
+  // application claims. Checked again by the database when the application is sent.
+  // null = claim cancelled (draft payloads are merged on save, so the key must be overwritten).
+  claimExpertId?: string | null;
+  claimCode?: string | null;
+  claimProfileName?: string | null;
+  claimStatement?: string | null;
   // Workflow + profile
   status: ExpertStatus;
   available: boolean;

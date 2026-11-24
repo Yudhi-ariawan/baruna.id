@@ -19,7 +19,12 @@ Acuan: `dokumen/CATATAN_PERBAIKAN.md` (bagian 5) dan 51 slide proses bisnis di `
 6. **Profile Claim** dan fitur **Penugasan Expert**.
    - **Penugasan Expert DIBUKA LAGI oleh pemilik proyek (20 Nov)** dengan aturan Slide 38: setiap permintaan ditinjau admin dulu, dan expert baru melihatnya setelah ditugaskan (CATATAN_PERBAIKAN 2bx). Uji manual 10 langkah oleh pemilik proyek lulus (20 Nov), termasuk notifikasi untuk admin, pemohon, dan expert (2bz).
    - Masih ditanyakan ke mentor: perlukah penyetuju terpisah dari admin yang menugaskan, dan perlukah *availability record*, *recommendation record*, serta konversi ke expert draft.
-   - Profile Claim tetap menunggu.
+   - Butir lanjutan (penyetuju terpisah, *availability record*, *recommendation record*) DIPUTUSKAN pemilik proyek dan dibangun 23 Nov (CATATAN_PERBAIKAN 2cg, 2ch).
+   - **Profile Claim DIPUTUSKAN pemilik proyek (24 Nov)** dan dibangun (CATATAN_PERBAIKAN 2ci, 2cj), termasuk konversi ke Expert Draft:
+     - Operator/Admin membuat profil tanpa akun dan mengirim tautan klaim;
+     - bukti klaim selalu wajib (pernyataan dan dokumen identitas);
+     - Approver/Admin memutuskan; klaim lain atas profil yang sama otomatis ditolak; satu orang satu profil.
+     - Mohon mentor mengonfirmasi, dan memberi tahu apakah 11 expert KKP di main memang perlu diklaim pemiliknya.
 7. **Nilai SLA per langkah** (Slide 13). Sudah ada di sistem dengan nilai **sementara** untuk Request a Training: penugasan reviewer 72 jam, review 120 jam, keputusan 72 jam, dihitung dalam jam kalender. Admin bisa mengubahnya di Konsol Kurasi → SLA Alur Kerja tanpa ubah kode (CATATAN_PERBAIKAN 2s). Pertanyaan untuk mentor: nilai resminya berapa, apakah dihitung hari kerja (tanpa akhir pekan/libur), dan apakah jenis lain (expert, modul, publikasi) juga perlu SLA.
 8. **Notifikasi email.** Saat ini notifikasi hanya di dalam BARUNA (lonceng/halaman Notifikasi). Mengirim email butuh layanan email (SMTP/penyedia) dan alamat pengirim resmi.
 9. **Peserta saat modul diperbarui.** Trainer kini bisa memperbarui modul tayangnya (CATATAN_PERBAIKAN 2t), dan setelah disetujui versinya naik. Peserta yang sudah lulus versi lama tetap dianggap lulus, sedangkan peserta yang sedang belajar langsung melihat isi baru. Pertanyaan: apakah peserta yang sudah lulus wajib mengulang kuis versi baru? (Peserta yang sedang belajar sudah diberi tahu otomatis sejak 22 Okt, CATATAN_PERBAIKAN 2x; yang sudah lulus sengaja belum diberi tahu sampai ada keputusan.)

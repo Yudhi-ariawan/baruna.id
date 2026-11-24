@@ -1667,6 +1667,79 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cj. Profile Claim: klaim profil, Match Check, dan penautan (#3b, 24 Nov; Slide 37; Gap Matrix D5)
+
+**Kata slide (37):** pengguna membuka *Join as an Expert / Profile Claim*, mengisi data, mengunggah bukti, lalu mengirim. Sistem menjalankan *Duplicate / Match Check* ("Profil sudah ada? Ya → Link ke Expert Profile Existing"). Verifikator memeriksa identitas, keahlian, dan afiliasi, lalu "Perlu profil baru? Ya → Konversi ke Expert Profile Draft; Tidak → Referral/Link ke Profile Existing". Aturan: *verifikasi identitas dan kompetensi sebelum aktivasi/claim*.
+
+**Keputusan pemilik proyek (24 Nov), menunggu konfirmasi mentor (MENUNGGU_ARAHAN_MENTOR butir 6):**
+- Bukti klaim selalu wajib: pernyataan dan minimal satu dokumen identitas/afiliasi. Email yang sama hanya petunjuk.
+- Yang memutuskan sama dengan Verifikasi Expert: Approver/Admin, bukan pengklaim.
+- Dua orang boleh mengklaim profil yang sama. Yang disetujui lebih dulu dipakai, sisanya otomatis ditolak.
+- Satu orang satu profil: expert aktif tidak bisa mengklaim profil lain.
+
+**Migrasi `20261124020000_expert_profile_claim.sql`** (pengecek baris 91, jalankan setelah `20261124010000`):
+- `expert_claim_target(kode, slug)`: data profil untuk mengisi formulir. Draf hanya lewat kode yang masih berlaku; profil tayang tanpa akun lewat alamatnya.
+- `expert_draft_submit` (dulu hanya meneruskan ke `submit_draft_for_review`): pengajuan yang membawa klaim diperiksa ulang di database:
+  - profil masih tanpa akun, dan kode masih berlaku untuk draf;
+  - pernyataan klaim 20–2.000 karakter;
+  - ada dokumen kategori `identity`.
+- Bila lolos, `review_subjects.metadata` mencatat `claim` (*Profile Claim Record*: profil, pernyataan, Match Check saat dikirim) dan `link_expert_id` (*Link/Match Record*). Pengajuan masuk antrean Verifikasi Expert yang sama.
+- `_expert_claim_match` (*Match Check*): email akun dan email formulir dibanding email kontak profil, kemiripan nama, dan jumlah pengajuan lain yang menunjuk profil yang sama.
+- `admin_expert_claim_info` (Reviewer/Verifier/Approver/Admin): klaim, tautan, Match Check terkini, dan profil tanpa akun yang mirip dengan pendaftar biasa.
+- `admin_expert_set_link_target` (Approver/Admin, bukan pemohon, kunci `updated_at`): sebelum memutuskan, tautkan pengajuan ke profil tanpa akun atau pilih "profil baru". Hanya untuk pengajuan pertama yang masih menunggu.
+- `_expert_publish_from_subject` (sama dengan 20261022050000, ditambah langkah Link/Match) saat **disetujui**:
+  - profil yang ditautkan dipakai, bukan profil baru: alamat, status trainer, riwayat fasilitasi, dan penugasan tetap;
+  - isi profil diperbarui dari pengajuan (versi naik), dan kode klaim dihapus;
+  - klaim lain atas profil itu otomatis **ditolak** dengan alasan "sudah diklaim dan ditautkan ke akun lain";
+  - pendaftaran biasa yang ditunjuk ke profil itu dilepas tautannya dan tetap di antrean;
+  - target yang ternyata sudah dimiliki akun lain ditolak (`link_target_unavailable`), dan persetujuan batal seluruhnya.
+
+**Aplikasi:**
+- Halaman profil publik yang belum punya pemilik menampilkan kotak **"Is this you? Claim this profile"**.
+- `/experts/claim` (dari tautan klaim atau tombol itu): login, tampilkan profilnya, lalu lanjut ke formulir Join yang sudah terisi data profil itu.
+  - Tautan bertahan melewati halaman login (disimpan di `sessionStorage`).
+- Formulir Join:
+  - banner *Klaim profil* dengan tombol "Bukan saya, daftar sebagai profil baru";
+  - di langkah Dokumen: pernyataan klaim dan unggah **Bukti identitas/afiliasi**;
+  - pengiriman ditolak bila keduanya belum ada.
+  - Logika klaim di komponen terpisah (`ClaimJoinParts.tsx`, `claim.functions.ts`); rute Join hanya ditambah sisipan kecil.
+  - Draf yang klaimnya dibatalkan menyimpan `null`, karena payload draf digabung, bukan diganti.
+- Verifikasi Expert:
+  - daftar menampilkan label **"Klaim profil: …"**;
+  - detail menampilkan panel klaim: pernyataan, Match Check (centang hijau/merah), dan pilihan *"Bila disetujui: tautkan ke … / buat profil baru"* untuk Approver/Admin;
+  - dokumen identitas berlabel *Bukti identitas (klaim)*.
+
+**Uji:** PGlite dengan migrasi asli **59/59**, gabungan 3a dan 3b. Termasuk temuan saat menguji: perbandingan dengan `NULL` sempat membuat draf bisa diklaim tanpa kode. Sudah diperbaiki: `_expert_claimable` tidak pernah mengembalikan NULL, dan ada uji khusus untuknya.
+
+---
+
+## 2ci. Profile Claim: profil expert tanpa akun / Candidate Expert Draft (#3a, 24 Nov; Slide 37 dan 38; Gap Matrix D5)
+
+**Sebelumnya:** profil expert tanpa akun hanya bisa dibuat lewat skrip (di main: 11 expert KKP). Di intern-update keempat profil sudah punya pemilik. Slide 38 *"Perlu expert baru? → Konversi ke Expert Draft"* belum ada.
+
+**Keputusan pemilik proyek (24 Nov):** dibuat oleh Operator dan Admin, tanpa persetujuan orang kedua. Alasannya, profil draf tidak tayang dan tidak bisa ditugaskan, dan pemeriksaan sebenarnya ada di verifikasi klaim (2cj).
+
+**Migrasi `20261124010000_expert_candidate_drafts.sql`** (pengecek baris 90):
+- `experts`: kolom `claim_code` (24 heksa, unik), `claim_code_issued_at`, `candidate_note`, dan `candidate_request_id` (permintaan Penugasan Expert asalnya).
+- Status tidak diubah: draf kandidat = `approved` + `private` + `admin_direct` + tanpa pemilik, nilai yang sudah diizinkan `experts_status_canonical_ck`. Akibatnya draf tidak masuk direktori (view hanya `published`+`public`) dan tidak bisa diusulkan untuk penugasan (belum trainer dan tanpa akun).
+- `admin_expert_candidate_create` (Operator/Admin):
+  - nama 3–160 karakter dan alasan 10–1.000 karakter wajib;
+  - bidang keahlian dari Data Master;
+  - email dicek formatnya;
+  - permintaan yang sudah selesai tidak bisa dikaitkan;
+  - **Duplicate Check wajib**: nama atau email yang sama ditolak kecuali dikonfirmasi "orang yang berbeda", dan konfirmasi itu tercatat di audit;
+  - klik ganda tidak membuat dua profil (kunci per nama).
+- `admin_expert_profile_similar` memberi peringatan saat mengetik: email sama, nama sama, atau nama mirip.
+- `admin_expert_candidate_reissue_code` (tautan lama tidak berlaku) dan `admin_expert_candidate_archive` (alasan wajib; ditolak bila ada klaim yang menunggu). Keduanya memakai kunci `updated_at`.
+- `admin_expert_unlinked_list`: draf kandidat, profil tayang tanpa akun, dan arsip. Kode klaim hanya diberikan ke Operator/Admin.
+- Jejak audit `expert.candidate_created`, `candidate_code_reissued`, dan `candidate_archived` di Jejak Audit.
+
+**Aplikasi:**
+- **Konsol Kurasi → Profil Tanpa Akun** (menu baru, grup Expert; Operator, Admin, Approver). Isinya: daftar, tombol *Buat profil tanpa akun*, salin tautan klaim, buat tautan baru, dan arsipkan.
+- Penugasan Expert → *Usulkan Kandidat*: tautan **"Expert yang dibutuhkan belum terdaftar? Buat profil draf tanpa akun"** dengan nomor permintaan terisi (Slide 38).
+
+---
+
 ## 2cg. Penugasan Expert lanjutan: ketersediaan expert dan tanggal kegiatan (#4a, 23 Nov; Slide 38; Gap Matrix D7)
 
 **Kata slide (38):** sebelum penugasan, tim *"Cek Availability Expert"*; kegiatan punya tanggal.
@@ -2543,6 +2616,8 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261123020000_completion_attendance_rule.sql` (Aturan Kelulusan: minimal kehadiran per Course Offering; peserta yang kurang kehadiran masuk antrean, tetapi hanya bisa diberi Remedial). Menambah kolom `course_offerings.completion_min_attendance_pct` (bawaan 0) dan `attendance_summary`, serta mengganti 6 fungsi kelulusan dan Program Academy. Lihat bagian 2cf. Jalankan setelah `20261116030000` dan `20261110020000`. Pengecek: baris 87. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261123030000_expert_availability_periods.sql` (Penugasan Expert #4a: tanggal kegiatan di permintaan, periode tidak tersedia expert, cek ketersediaan; *Tugaskan* ditolak bila expert cuti pada tanggal kegiatan). Lihat bagian 2cg. Jalankan setelah `20261120010000`. Pengecek: baris 88. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89. **Sudah dijalankan di intern-update (23 Nov).**
+- `20261124010000_expert_candidate_drafts.sql` (Profile Claim #3a: profil expert tanpa akun / *Candidate Expert Draft*, tautan klaim, daftar Profil Tanpa Akun; Operator/Admin). Lihat bagian 2ci. Pengecek: baris 90.
+- `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

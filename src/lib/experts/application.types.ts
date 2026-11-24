@@ -2,7 +2,8 @@ import type { ExpertApplicationDraft } from "@/lib/experts";
 
 export const EXPERT_APPLICATION_BUCKET = "expert-applications";
 
-export type ExpertDocumentCategory = "cv" | "photo" | "certifications" | "supporting";
+// "identity": proof of identity/affiliation required for a Profile Claim (Slide 37).
+export type ExpertDocumentCategory = "cv" | "photo" | "certifications" | "supporting" | "identity";
 
 export type ExpertApplicationDocument = {
   category: ExpertDocumentCategory;
