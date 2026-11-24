@@ -1779,6 +1779,7 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - `test:service-request-notifications` **18/18**: penyetuju, pengusul (disetujui/dikembalikan), operator, expert baru diberi tahu setelah disetujui.
 - Regresi lulus: `console-roles`, `console-badges` 8/8, `console-decisions`, `expert-rpc` 64/64, `expert-role-lock` 10/10, `lifecycle` 7+7, `kh-roles` 20/20, `admin-access` 23/23, `rbac`, `participant-rpc` 30/30, `live-notifications` 14/14, `role-requests` 31/31.
 - `tsc`, lint, dan `build` lulus.
+- **Uji manual pemilik proyek (24 Nov): 9/9 langkah sesuai** (#4a dan #4b bersama, 4 akun). Cuti memblokir usulan, ubah tanggal membuka usulan, expert tidak melihat permintaan sebelum disetujui, kembalikan lalu setujui beserta notifikasinya, riwayat pemohon tanpa langkah internal, dan tombol Tolak/Batalkan mengikuti peran. Satu temuan (tahun 6 digit) sudah diperbaiki, lihat 2cg.
 
 **Belum:** konversi pemohon menjadi Expert Draft (bersama #3 Profile Claim); kalender visual ketersediaan.
 

@@ -97,7 +97,14 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - menu baru **Konsol Kurasi → Penugasan Expert** untuk Operator dan Approver.
   - Migrasi `20261123030000` dan `20261123040000` (pengecek baris 88–89) sudah dijalankan 23 Nov.
   - Bukti: PGlite 43/43 dan 46/46; `test:service-requests` **66/66**; `test:service-request-notifications` **18/18**; regresi konsol, expert, peran, dan notifikasi lulus; `tsc`, lint, dan `build` lulus.
-  - Belum diuji manual.
+  - Sudah diuji manual oleh pemilik proyek (24 Nov), 9 langkah dengan 4 akun (Pemohon, Trainer, Operator, Approver), semuanya sesuai:
+    - trainer menyimpan status *Limited* + Online dan mencatat cuti 10–12 Des 2026;
+    - permintaan Speaker dengan tanggal 11 Des: kandidat bertanda merah dan usulan ditolak; setelah tanggal diubah ke 15 Des, usulan terkirim dan berstatus *Menunggu Persetujuan*;
+    - trainer belum melihat permintaan sebelum disetujui;
+    - Approver menerima notifikasi, mengembalikan usulan (Operator diberi tahu), lalu menyetujui usulan berikutnya; trainer menerima notifikasi dengan tanggal 15 Dec 2026;
+    - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
+    - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
+  - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
 - **Admin sesuai Slide 16, Super Admin sebagai pengaman (23 Nov, CATATAN_PERBAIKAN 2ce):**
   - **Admin** kini penuh di semua menu: menyetujui, menayangkan, memberi peran, dan memutuskan Permintaan Peran.
   - **Super Admin** tetap menjadi satu-satunya yang boleh memberi, mencabut, atau menyetujui peran Admin/Super Admin, dan menonaktifkan akun pemegangnya.
