@@ -123,7 +123,11 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - `test:tna` **58/58**, termasuk langkah 9 uji manual (TNA "Tidak layak" dikembalikan, diperbaiki, disetujui) yang diotomatiskan;
     - regresi lulus: `training-requests` 34/34, `duplicate-check` 22/22, `review-lockdown` 13/13, `training-categories` 12/12, `academy-programs` 21/21, `lifecycle` 7+7, `kh-roles` 20/20, `console-roles`, `console-decisions`, `console-badges` 8/8, `live-notifications` 14/14, `service-request-notifications` 18/18;
     - `tsc`, lint, dan `build` lulus.
-  - Uji manual langkah 1–8 sesuai (26 Nov); langkah 9 diuji otomatis; langkah 10 (program baru) belum diuji manual.
+  - **Lulus uji manual (26 Nov):**
+    - langkah 1–8 dan 10 sesuai;
+    - langkah 10: program baru → draf Master Course → disetujui → pemohon melihat "programme has been approved";
+    - langkah 9 (TNA "Tidak layak" dikembalikan, diperbaiki, disetujui) diuji otomatis;
+    - temuan bug lama *Assign reviewer* dan nama reviewer sudah diperbaiki.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
   - **Profil tanpa akun (#3a):**
     - Operator/Admin membuat profil draf untuk orang yang belum punya akun, dari **Konsol Kurasi → Profil Tanpa Akun** atau dari *Usulkan Kandidat* di Penugasan Expert;

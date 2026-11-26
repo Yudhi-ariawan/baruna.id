@@ -1810,6 +1810,22 @@ Dicek 26 Nov: database intern-update berisi 0 permintaan pelatihan, jadi tidak a
   - jejak audit lengkap.
 - **`test:tna` 58/58**, data uji tersisa 0.
 
+**Uji manual langkah 10 (26 Nov): sesuai.** Langkahnya:
+- permintaan D "Rehabilitasi Mangrove Berbasis Masyarakat" direview;
+- TNA "Program baru" disusun Operator dan disetujui Approver;
+- draf Master Course dibuat atas nama Operator, berisi judul, deskripsi dari TNA, bahasa, dan template;
+- draf tidak bisa dikirim sebelum kode course dan modul dilengkapi;
+- Operator melengkapi lalu mengirim; Approver menyetujui (*Setujui & aktifkan*);
+- tindak lanjut TNA menjadi "Master Course disetujui", "Master Course aktif: … (rehabilitasi-mangrove)", dan "Belum ada Course Offering tayang…";
+- pemohon melihat *"The programme has been approved. You will be able to enrol once a schedule (course offering) is published."*
+
+Penayangan Course Offering tidak diuji manual karena offering yang tayang akan terlihat semua pengguna di database bersama. Tautan program untuk pemohon sudah dibuktikan di langkah 8 dan oleh `test:tna`.
+
+**Data uji manual yang tersisa di database intern-update:**
+- permintaan A, B, dan D;
+- TNA "Budidaya rumput laut untuk penyuluh" dan "Rehabilitasi mangrove";
+- Master Course aktif `rehabilitasi-mangrove` (tanpa offering, tidak tampil di katalog).
+
 ---
 
 ## 2cj. Profile Claim: klaim profil, Match Check, dan penautan (#3b, 24 Nov; Slide 37; Gap Matrix D5)
