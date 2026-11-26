@@ -322,11 +322,14 @@ export const assignReviewer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertGovRoleOrTrainingOperator(context);
+    // assign_reviewer has four parameters and no defaults: PostgREST only finds it when
+    // every argument is sent (null when empty).
     const args: Record<string, unknown> = {
       _subject_id: data.subjectId,
       _reviewer_id: data.reviewerId,
+      _due_at: data.dueAt ?? null,
+      _template_version_id: null,
     };
-    if (data.dueAt) args._due_at = data.dueAt;
     const { data: id, error } = await context.supabase.rpc(
       "assign_reviewer",
       args as never,
@@ -348,11 +351,13 @@ export const reassignReviewer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertGovRoleOrTrainingOperator(context);
+    // Same as assign_reviewer: all four arguments (no defaults in the database).
     const args: Record<string, unknown> = {
       _assignment_id: data.assignmentId,
       _new_reviewer_id: data.newReviewerId,
+      _due_at: data.dueAt ?? null,
+      _template_version_id: null,
     };
-    if (data.dueAt) args._due_at = data.dueAt;
     const { data: id, error } = await context.supabase.rpc(
       "reassign_reviewer",
       args as never,

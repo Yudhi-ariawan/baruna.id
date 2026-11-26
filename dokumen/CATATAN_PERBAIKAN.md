@@ -1781,6 +1781,14 @@ Dicek 26 Nov: database intern-update berisi 0 permintaan pelatihan, jadi tidak a
   - tidak layak: ditutup dengan alasan.
 - Regresi sesudah migrasi lulus: `training-requests` 34/34, `duplicate-check` 22/22, `review-lockdown` 13/13, `training-categories` 12/12, `academy-programs` 21/21, `lifecycle` 7+7, `kh-roles` 20/20, `console-roles`, `console-decisions`, `console-badges` 8/8, `live-notifications` 14/14, `service-request-notifications` 18/18.
   - `live-notifications` sempat 13/14 karena server dev belum memuat modul `my-learning.functions.ts` (balasan HTML). File itu tidak berubah, dan setelah modul dimuat hasilnya 14/14.
+
+**Temuan uji manual (26 Nov, langkah 3):**
+- **Tombol *Assign* reviewer gagal:** "Could not find the function public.assign_reviewer(_due_at, _reviewer_id, _subject_id)". Ini **bug lama**, bukan dari migrasi TNA.
+  - `assign_reviewer` dan `reassign_reviewer` di database punya 4 parameter tanpa nilai bawaan.
+  - Server function `assignReviewer` dan `reassignReviewer` hanya mengirim 2–3 argumen, sehingga PostgREST tidak menemukan fungsinya.
+  - Uji otomatis selalu memanggil RPC dengan keempat argumen, jadi bug ini tidak tertangkap, dan tombolnya belum pernah dicoba manual.
+  - Perbaikan tanpa migrasi: keempat argumen selalu dikirim (`_due_at` dan `_template_version_id` = `null` bila kosong).
+- **Daftar reviewer di panel penugasan** dulu hanya menampilkan potongan ID akun. Sekarang menampilkan nama akun beserta potongan ID-nya.
 - Uji yang disesuaikan:
   - `test:training-requests`: jalur "disetujui" menjadi "Setujui langsung ditolak, lalu ditutup";
   - `test:console-decisions`: keputusan Permintaan Pelatihan diuji dengan `reject`;
