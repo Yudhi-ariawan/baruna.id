@@ -8,11 +8,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getGovernanceRoles } from "./governance-roles";
+import { canOperateTrainingNeeds, getGovernanceRoles } from "./governance-roles";
 
 
 const Recommendation = z.enum(["approve", "reject", "request_changes"]);
-const Decision = z.enum(["approve", "reject", "return_for_revision"]);
+// Approval of a training request goes through its TNA (Slide 25, migration
+// 20261126010000); here only "tutup" (reject) and "kembalikan" remain.
+const Decision = z.enum(["reject", "return_for_revision"]);
 
 async function assertRole(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -260,10 +262,12 @@ export const listSubmittedRecommendations = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
-// Final decision on a Request a Training submission (Slide 12). Expert, module
-// and Knowledge Hub submissions are decided through their own verification
-// RPCs; finalize_decision / return_for_revision refuse those kinds in the
-// database (migration 20261020070000), and this function refuses them first.
+// Close or return a Request a Training submission (Slide 12/25). Approval happens
+// through the TNA recommendation (tna.functions.ts). Expert, module and Knowledge Hub
+// submissions are decided through their own verification RPCs; finalize_decision /
+// return_for_revision refuse those kinds in the database (migration 20261020070000),
+// and this function refuses them first. An Operator may only return a request during
+// its completeness check (return_for_revision checks that, migration 20261126010000).
 export const recordFinalDecision = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d) =>
@@ -277,7 +281,9 @@ export const recordFinalDecision = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     // Rights first (same rule as the console menu), then the submission.
-    if (!(await assertRole(context, "admin")) && !(await assertRole(context, "management"))) {
+    const decider = (await assertRole(context, "admin")) || (await assertRole(context, "management"));
+    const operator = !decider && data.decision === "return_for_revision" && (await canOperateTrainingNeeds(context.supabase, context.userId));
+    if (!decider && !operator) {
       throw new Error("forbidden: hanya Approver atau Administrator yang dapat memutuskan permintaan pelatihan.");
     }
     const { data: subject, error: subjectError } = await context.supabase

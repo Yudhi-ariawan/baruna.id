@@ -8,7 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { hasGovernanceRole } from "./governance-roles";
+import { canOperateTrainingNeeds, hasGovernanceRole } from "./governance-roles";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SupabaseCtx = any;
@@ -189,6 +189,21 @@ async function assertGovRole(context: { supabase: SupabaseCtx; userId: string })
   }
 }
 
+/**
+ * Admin/Approver, or an Operator for Request a Training only (Slide 25, migration
+ * 20261126010000). Returns true when the caller is that Operator, so reads can be
+ * limited to training requests (RLS limits them as well, and the RPCs check again).
+ */
+async function assertGovRoleOrTrainingOperator(context: { supabase: SupabaseCtx; userId: string }): Promise<boolean> {
+  try {
+    await assertGovRole(context);
+    return false;
+  } catch (cause) {
+    if (await canOperateTrainingNeeds(context.supabase, context.userId)) return true;
+    throw cause;
+  }
+}
+
 
 const SubjectStatus = z.enum([
   "pending",
@@ -211,7 +226,8 @@ export const listReviewSubjects = createServerFn({ method: "GET" })
       .parse(d ?? {}),
   )
   .handler(async ({ data, context }) => {
-    await assertGovRole(context);
+    const operatorOnly = await assertGovRoleOrTrainingOperator(context);
+    if (operatorOnly && data.kind && data.kind !== "training_need") throw new Error("forbidden");
     let query = context.supabase
       .from("review_subjects")
       .select(
@@ -219,7 +235,8 @@ export const listReviewSubjects = createServerFn({ method: "GET" })
       )
       .order("updated_at", { ascending: false })
       .limit(200);
-    if (data.kind) query = query.eq("kind", data.kind);
+    if (operatorOnly) query = query.eq("kind", "training_need");
+    else if (data.kind) query = query.eq("kind", data.kind);
     if (data.status) query = query.eq("current_status", data.status);
     if (data.search && data.search.trim()) {
       query = query.ilike("title", `%${data.search.trim()}%`);
@@ -233,7 +250,8 @@ export const getReviewSubjectFull = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertGovRole(context);
+    // Operators: RLS returns only training requests (migration 20261126010000).
+    await assertGovRoleOrTrainingOperator(context);
     const { data: subject, error } = await context.supabase
       .from("review_subjects")
       .select(
@@ -303,7 +321,7 @@ export const assignReviewer = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertGovRole(context);
+    await assertGovRoleOrTrainingOperator(context);
     const args: Record<string, unknown> = {
       _subject_id: data.subjectId,
       _reviewer_id: data.reviewerId,
@@ -329,7 +347,7 @@ export const reassignReviewer = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertGovRole(context);
+    await assertGovRoleOrTrainingOperator(context);
     const args: Record<string, unknown> = {
       _assignment_id: data.assignmentId,
       _new_reviewer_id: data.newReviewerId,
@@ -347,7 +365,7 @@ export const cancelAssignment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d) => z.object({ assignmentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertGovRole(context);
+    await assertGovRoleOrTrainingOperator(context);
     const { error } = await context.supabase.rpc("cancel_assignment", {
       _assignment_id: data.assignmentId,
     });
@@ -376,7 +394,7 @@ export const setRequiredRecommendations = createServerFn({ method: "POST" })
 export const listReviewers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertGovRole(context);
+    await assertGovRoleOrTrainingOperator(context);
     // Other users' role rows are not readable under RLS; admin/management only.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as SupabaseCtx)

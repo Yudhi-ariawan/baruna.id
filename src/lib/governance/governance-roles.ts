@@ -26,6 +26,16 @@ export async function hasGovernanceRole(
   return Boolean(data);
 }
 
+/**
+ * Operator/Admin lane of Request a Training (Slide 25: cek kelengkapan, tugaskan
+ * reviewer, susun TNA), read with the database rule public._tn_can_operate
+ * (migration 20261126010000). Before that migration is run: false.
+ */
+export async function canOperateTrainingNeeds(client: RpcClient, userId: string): Promise<boolean> {
+  const { data, error } = await client.rpc("_tn_can_operate", { _user_id: userId });
+  return !error && Boolean(data);
+}
+
 /** The caller's governance roles, in GOVERNANCE_ROLES order. */
 export async function getGovernanceRoles(context: {
   supabase: RpcClient;

@@ -151,17 +151,19 @@ try {
   r = await approver.c.rpc("return_for_revision", { _subject_id: sid, _rationale: "x" });
   check(/subject_not_open/.test(r.error?.message ?? ""), `pengajuan yang ditarik tidak bisa dikembalikan (${r.error?.message ?? "TIDAK DITOLAK"})`);
 
-  console.log("\n== jalur disetujui");
+  console.log("\n== jalur ditutup (persetujuan lewat TNA, migrasi 20261126010000; lihat test:tna)");
   const sid2 = await submitRequest(requester, `TDD Pelatihan Budidaya ${stamp}`);
   r = await admin.c.rpc("assign_reviewer", { _subject_id: sid2, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
   const asg2 = r.data;
   r = await recommend(reviewer, sid2, asg2, "approve");
   r = await approver.c.rpc("finalize_decision", { _subject_id: sid2, _decision: "approve", _rationale: "Sesuai kebutuhan" });
-  check(!r.error && (await statusOf(sid2)) === "approved", `approver menyetujui (${r.error?.message ?? "ok"})`);
+  check(/use_tna_for_approval/.test(r.error?.message ?? ""), `Setujui langsung ditolak, harus lewat TNA (${r.error?.message ?? "TIDAK DITOLAK"})`);
+  r = await approver.c.rpc("finalize_decision", { _subject_id: sid2, _decision: "reject", _rationale: "Di luar cakupan BARUNA" });
+  check(!r.error && (await statusOf(sid2)) === "rejected", `approver menutup permintaan dengan alasan (${r.error?.message ?? "ok"})`);
   h = await historyOf(requester.c, sid2);
-  check(h.map((x) => x.to_status).join(">") === "pending>under_review>decision_pending>approved", `riwayat lengkap: ${h.map((x) => x.to_status).join(" > ")}`);
+  check(h.map((x) => x.to_status).join(">") === "pending>under_review>decision_pending>rejected", `riwayat lengkap: ${h.map((x) => x.to_status).join(" > ")}`);
   r = await requester.c.rpc("training_need_withdraw", { _subject_id: sid2, _reason: null });
-  check(/not_withdrawable/.test(r.error?.message ?? ""), `yang sudah disetujui tidak bisa ditarik (${r.error?.message ?? "TIDAK DITOLAK"})`);
+  check(/not_withdrawable/.test(r.error?.message ?? ""), `yang sudah diputuskan tidak bisa ditarik (${r.error?.message ?? "TIDAK DITOLAK"})`);
 } catch (e) {
   failed++;
   console.log("  FAIL", e.message);

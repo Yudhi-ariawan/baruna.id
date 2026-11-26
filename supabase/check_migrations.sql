@@ -368,7 +368,18 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_expert_set_link_target')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'expert_draft_submit' AND prosrc LIKE '%claim_evidence_required%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_publish_from_subject' AND prosrc LIKE '%link_expert_id%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_claimable' AND prosrc LIKE '%COALESCE%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_expert_claimable' AND prosrc LIKE '%COALESCE%')),
+  (92, '20261126010000_training_need_analysis',
+      to_regclass('public.training_need_analyses') IS NOT NULL
+      AND to_regclass('public.training_need_analysis_requests') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'tna_decide')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'finalize_decision' AND prosrc LIKE '%use_tna_for_approval%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'return_for_revision' AND prosrc LIKE '%tn_operator_pending_only%')
+      AND EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'review_subjects' AND policyname = 'review_subjects_tn_operator_read')),
+  (93, '20261126020000_training_need_conversion',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'academy_program_drafts' AND column_name = 'source_tna_id')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_tna_apply_outcome' AND prosrc LIKE '%academy_program_drafts%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'my_training_request_outcome'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

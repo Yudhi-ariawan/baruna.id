@@ -10,7 +10,8 @@
 //   Verifikasi Modul      assertAdminOrReviewer (modules.functions) + _can_decide_review
 //   Verifikasi Publikasi  assertAdminOrReviewer (publications.functions) + _can_decide_review
 //   Persetujuan Peserta   assertAdminAccess (enrollments.functions) = _is_enrollment_admin
-//   Permintaan Pelatihan  has_role(admin|management|qa_reviewer); decide = admin|management
+//   Permintaan Pelatihan  has_role(admin|management|qa_reviewer) or _tn_can_operate (operator|admin);
+//                         decide = admin|management; operate = _tn_can_operate (cek kelengkapan, reviewer, TNA)
 //   Program Academy       _program_can_manage (super_admin|admin|operator|approver); decide = _can_decide_review
 //   Persetujuan Kelulusan completion_overview (_can_decide_review|operator|reviewer); decide = _can_decide_review
 //   Konten Situs (CMS)    cms_overview (pengelola, reviewer kiriman, pemutus, publisher); decide = _can_decide_review
@@ -18,7 +19,7 @@
 //   Profil Tanpa Akun     _expert_profile_can_view (sama); decide (= membuat/mengarsipkan) = _expert_profile_can_manage
 // ============================================================================
 import type { ConsoleAccess } from "./console-access.functions";
-import { getGovernanceRoles } from "./governance-roles";
+import { canOperateTrainingNeeds, getGovernanceRoles } from "./governance-roles";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = { supabase: any; userId: string };
@@ -38,7 +39,7 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
   const { assertAdminAccess: canUseEnrollments } = await import("@/lib/admin/enrollments.functions");
 
   const now = new Date().toISOString();
-  const [experts, modulesRead, publicationsRead, enrollments, governanceRoles, decideReview, roleRows, isAdmin, assignmentsView, profilesManage] =
+  const [experts, modulesRead, publicationsRead, enrollments, governanceRoles, decideReview, roleRows, isAdmin, assignmentsView, profilesManage, trainingOperate] =
     await Promise.all([
       getExpertGovernanceAccess(context),
       canReadModules(context),
@@ -61,11 +62,13 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
       // Migration 20261124010000; before it is run the create button stays hidden.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (context.supabase as any).rpc("_expert_profile_can_manage", { _user_id: context.userId }),
+      // Migration 20261126010000; before it is run Operators keep no access here (false).
+      canOperateTrainingNeeds(context.supabase, context.userId),
     ]);
 
   if (decideReview.error) throw new Error(`Gagal memeriksa hak keputusan: ${decideReview.error.message}`);
   const canDecideReview = Boolean(decideReview.data);
-  const trainingRead = governanceRoles.length > 0;
+  const trainingRead = governanceRoles.length > 0 || trainingOperate;
   const trainingDecide = governanceRoles.includes("admin") || governanceRoles.includes("management");
 
   const roles = Array.from(
@@ -91,7 +94,7 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
       },
       publications: { read: Boolean(publicationsRead), decide: Boolean(publicationsRead) && canDecideReview },
       enrollments: { read: Boolean(enrollments), decide: Boolean(enrollments) },
-      trainingNeeds: { read: trainingRead, decide: trainingDecide },
+      trainingNeeds: { read: trainingRead, decide: trainingDecide, operate: trainingOperate },
       // Same role list as public._program_can_manage (migration 20261104010000).
       programs: {
         read: roles.some((r) => PROGRAM_MANAGER_ROLES.includes(r)),

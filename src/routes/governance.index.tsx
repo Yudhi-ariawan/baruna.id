@@ -98,7 +98,9 @@ function ConsoleHome() {
                   {decide
                     ? "Baca & putuskan"
                     : menu.key === "trainingNeeds"
-                      ? "Rekomendasi bila ditugaskan"
+                      ? access.menus.trainingNeeds.operate
+                        ? "Cek kelengkapan & susun TNA"
+                        : "Rekomendasi bila ditugaskan"
                       : "Baca saja"}
                 </span>
               </div>

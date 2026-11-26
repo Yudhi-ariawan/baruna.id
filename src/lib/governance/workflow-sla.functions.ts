@@ -10,7 +10,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getGovernanceRoles, hasGovernanceRole } from "./governance-roles";
+import { canOperateTrainingNeeds, getGovernanceRoles, hasGovernanceRole } from "./governance-roles";
 import {
   computeStage,
   indexSlaPolicies,
@@ -22,8 +22,9 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 
+// Operators read Request a Training too (RLS limits them to that kind, migration 20261126010000).
 async function assertConsoleReader(context: { supabase: Db; userId: string }) {
-  if ((await getGovernanceRoles(context)).length === 0) {
+  if ((await getGovernanceRoles(context)).length === 0 && !(await canOperateTrainingNeeds(context.supabase, context.userId))) {
     throw new Error("forbidden: hanya peran kurasi yang dapat membuka data ini.");
   }
 }

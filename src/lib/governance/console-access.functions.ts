@@ -28,6 +28,11 @@ export type ConsoleMenuAccess = {
   read: boolean;
   /** May take the final decision (approve/reject/archive/...); the server still checks. */
   decide: boolean;
+  /**
+   * Operational steps of the menu where they differ from deciding (Request a Training:
+   * completeness check, assigning reviewers, preparing a TNA; Slide 25).
+   */
+  operate?: boolean;
 };
 
 export type ConsoleAccess = {

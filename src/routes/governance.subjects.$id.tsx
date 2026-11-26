@@ -9,6 +9,7 @@ import { useConsoleAccess } from "@/components/baruna/console/useConsoleAccess";
 import { StatusHistoryPanel } from "@/components/governance/WorkflowStatus";
 import { VersionHistory } from "@/components/governance/VersionHistory";
 import { TrainingDuplicateCheckPanel } from "@/components/governance/TrainingDuplicateCheckPanel";
+import { RequestTnaSection } from "@/components/governance/tna/RequestTnaSection";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 
 export const Route = createFileRoute("/governance/subjects/$id")({
@@ -25,6 +26,7 @@ function SubjectDetail() {
     void q.refetch();
     void queryClient.invalidateQueries({ queryKey: ["governance", "status-history", id] });
     void queryClient.invalidateQueries({ queryKey: ["governance", "training-needs"] });
+    void queryClient.invalidateQueries({ queryKey: ["governance", "tna"] });
   };
   const q = useQuery({
     queryKey: ["governance", "subjects", "detail", id],
@@ -40,6 +42,11 @@ function SubjectDetail() {
   // menu and decision RPC; only Request a Training uses this generic flow.
   const isTrainingNeed = subject.kind === "training_need";
   const canDecide = Boolean(access.data?.menus.trainingNeeds.decide);
+  // Operator lane (Slide 25): completeness check while the request is still 'pending'.
+  const canOperate = Boolean(access.data?.menus.trainingNeeds.operate);
+  const isOpen = ["pending", "under_review", "decision_pending"].includes(subject.current_status);
+  const decisionMode: "decider" | "operator" | null =
+    !isOpen ? null : canDecide ? "decider" : canOperate && subject.current_status === "pending" ? "operator" : null;
   const adminVerificationRoute =
     subject.kind === "expert"
       ? ("/governance/experts" as const)
@@ -95,9 +102,14 @@ function SubjectDetail() {
       </Section>
 
       {isTrainingNeed ? (
-        <Section title="Cek duplikat (Slide 25)">
-          <TrainingDuplicateCheckPanel subjectId={subject.id} />
-        </Section>
+        <>
+          <Section title="Cek duplikat (Slide 25)">
+            <TrainingDuplicateCheckPanel subjectId={subject.id} />
+          </Section>
+          <Section title="Training Needs Analysis (TNA)">
+            <RequestTnaSection subject={subject} />
+          </Section>
+        </>
       ) : null}
 
       {subject.kind === "module" || subject.kind === "knowledge_resource" || subject.kind === "expert" ? (
@@ -132,9 +144,9 @@ function SubjectDetail() {
         />
       </Section>
 
-      {canDecide ? (
-        <Section title="Keputusan akhir">
-          <TrainingNeedDecisionPanel subjectId={subject.id} onDecided={refresh} />
+      {decisionMode ? (
+        <Section title={decisionMode === "operator" ? "Cek kelengkapan" : "Tutup atau kembalikan"}>
+          <TrainingNeedDecisionPanel subjectId={subject.id} onDecided={refresh} mode={decisionMode} />
         </Section>
       ) : null}
         </>

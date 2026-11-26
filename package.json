@@ -26,6 +26,7 @@
     "test:expert-profile-update": "node --env-file-if-exists=.env scripts/test-expert-profile-update.mjs",
     "test:service-requests": "node --env-file-if-exists=.env scripts/test-service-requests.mjs",
     "test:profile-claim": "node --env-file-if-exists=.env scripts/test-profile-claim.mjs",
+    "test:tna": "node --env-file-if-exists=.env scripts/test-tna.mjs",
     "test:service-request-notifications": "node --env-file-if-exists=.env scripts/test-service-request-notifications.mjs",
     "test:duplicate-check": "node --env-file-if-exists=.env scripts/test-duplicate-check.mjs",
     "test:admin-access": "node --env-file-if-exists=.env scripts/test-admin-access.mjs",

@@ -9,6 +9,7 @@ import { formatDateTime, localToDetail } from "@/components/baruna/academy/train
 import { RequestTimeline } from "@/components/baruna/academy/training-requests/RequestTimeline";
 import { RequestDetails, RequesterCards } from "@/components/baruna/academy/training-requests/RequestContent";
 import { WithdrawPanel } from "@/components/baruna/academy/training-requests/WithdrawPanel";
+import { OutcomeCard } from "@/components/baruna/academy/training-requests/OutcomeCard";
 import { getMyTrainingRequest } from "@/lib/training-requests/my-requests.functions";
 import { useRequest } from "@/lib/trainingRequests";
 import { usePresentationMode } from "@/lib/demoMode";
@@ -110,6 +111,10 @@ function TrainingRequestDetailPage() {
           <StageBadge stage={request.stage.key} />
         </div>
       </div>
+
+      {!presentation && (request.stage.key === "approved" || request.stage.key === "rejected") ? (
+        <OutcomeCard requestId={request.id} />
+      ) : null}
 
       {request.canRevise ? (
         <div className="mt-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-5">

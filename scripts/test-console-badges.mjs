@@ -63,12 +63,15 @@ async function persona(label, role) {
 const count = async (q) => (await q).count ?? 0;
 const head = (t) => svc.from(t).select("id", { count: "exact", head: true });
 const review = (kind) => head("review_subjects").eq("kind", kind).in("current_status", ["pending", "under_review", "decision_pending"]);
-async function expected() {
+// `forUser`: a decider (Approver/Admin) also counts TNAs of someone else waiting for approval
+// (Slide 25, migration 20261126010000; 0 before it is run).
+async function expected(forUser) {
+  const tna = await svc.from("training_need_analyses").select("id", { count: "exact", head: true }).eq("status", "submitted").neq("submitted_by", forUser);
   return {
     experts: await count(review("expert")),
     modules: await count(review("module")),
     publications: await count(review("knowledge_resource")),
-    trainingNeeds: await count(review("training_need")),
+    trainingNeeds: await count(review("training_need")) + (tna.error ? 0 : (tna.count ?? 0)),
     enrollments: await count(head("course_enrollment_applications").eq("status", "pending")),
     completions: await count(head("course_completions").eq("status", "pending_review")),
     programs: await count(head("academy_program_drafts").eq("status", "submitted")),
@@ -87,7 +90,7 @@ try {
   const user = await persona("user", null);
 
   console.log("1. Angka sama dengan antrean");
-  const exp = await expected();
+  const exp = await expected(superA.id);
   let r = await getFn(superA.token, "getConsoleBadges");
   check(r.data && Object.keys(exp).every((k) => r.data[k] === exp[k]), `super admin: kesembilan antrean cocok (${JSON.stringify(r.data ?? r.error).slice(0, 160)} vs ${JSON.stringify(exp)})`);
 

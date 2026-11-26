@@ -55,7 +55,10 @@ try {
     const token = s.session.access_token;
     console.log(`\n== ${persona}`);
     for (const kind of ["module", "publication", "expert", "training"]) {
-      const text = await post(token, FILES[kind], { subjectId: FAKE, decision: "approve", rationale: "uji hak keputusan" });
+      // Request a Training is approved through its TNA (migration 20261126010000); its
+      // console decision function now only closes or returns, so it is tested with "reject".
+      const decision = kind === "training" ? "reject" : "approve";
+      const text = await post(token, FILES[kind], { subjectId: FAKE, decision, rationale: "uji hak keputusan" });
       const refused = isRoleRefusal(text);
       const ok = expect[kind] ? !refused : refused;
       if (!ok) failures++;

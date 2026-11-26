@@ -183,7 +183,63 @@ export async function buildReviewerAssignmentNotifications(userId: string): Prom
   });
 }
 
-/** Request a Training items waiting for admin / approver, and steps past their SLA. */
+/**
+ * Training Needs Analysis (Slide 25, migration 20261126010000): TNAs waiting for this
+ * decider's approval (made by someone else), and the author's TNAs that were
+ * returned or approved. Before the migration the table is missing and nothing shows.
+ */
+export async function buildTnaNotifications(userId: string, canDecide: boolean): Promise<WorkflowNotif[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as Db;
+  type Row = {
+    id: string;
+    title: string;
+    status: string;
+    created_by: string | null;
+    submitted_by: string | null;
+    decided_by: string | null;
+    submitted_at: string | null;
+    decided_at: string | null;
+    decision_note: string | null;
+    recommendation: string | null;
+  };
+  const cols = "id, title, status, created_by, submitted_by, decided_by, submitted_at, decided_at, decision_note, recommendation";
+  const [waiting, mine] = await Promise.all([
+    canDecide
+      ? db.from("training_need_analyses").select(cols).eq("status", "submitted").order("submitted_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [], error: null }),
+    db.from("training_need_analyses").select(cols).eq("created_by", userId).in("status", ["returned", "approved"])
+      .order("decided_at", { ascending: false }).limit(100),
+  ]);
+  const base = (t: Row) => ({
+    subjectId: `tna-${t.id}`,
+    subjectKind: "training_need" as const,
+    subjectTitle: t.title,
+    targetUrl: `/governance/tna/${t.id}`,
+    actorName: "Sistem BARUNA",
+  });
+  const out: WorkflowNotif[] = [];
+  for (const t of ((waiting.error ? [] : waiting.data) ?? []) as Row[]) {
+    if (t.created_by === userId || t.submitted_by === userId || !t.submitted_at) continue;
+    out.push({ ...base(t), id: `tna-submit-${t.id}-${t.submitted_at}`, type: "revision_requested",
+      title: `TNA menunggu persetujuan: "${t.title}"`, body: "Periksa analisis dan rekomendasinya, lalu setujui atau kembalikan.", createdAt: t.submitted_at });
+  }
+  for (const t of ((mine.error ? [] : mine.data) ?? []) as Row[]) {
+    if (!t.decided_at || t.decided_by === userId) continue;
+    out.push(t.status === "returned"
+      ? { ...base(t), id: `tna-return-${t.id}-${t.decided_at}`, type: "revision_requested",
+          title: `TNA dikembalikan: "${t.title}"`, body: t.decision_note ?? "Perbarui TNA lalu ajukan lagi.", createdAt: t.decided_at }
+      : { ...base(t), id: `tna-approved-${t.id}`, type: "approved",
+          title: `Rekomendasi TNA disetujui: "${t.title}"`,
+          body: t.recommendation === "new_master_course"
+            ? "Draf Master Course sudah dibuat atas nama Anda. Lengkapi kode dan modulnya di Program Academy."
+            : "Pemohon sudah diberi tahu hasilnya.",
+          createdAt: t.decided_at });
+  }
+  return out;
+}
+
+/** Request a Training items waiting for Operator / Admin / Approver, and steps past their SLA. */
 export async function buildTrainingNeedStaffNotifications(userId: string): Promise<WorkflowNotif[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as Db;
@@ -200,7 +256,7 @@ export async function buildTrainingNeedStaffNotifications(userId: string): Promi
   if (!list.length) return [];
   const ids = list.map((s) => s.id);
 
-  const [history, revisions, drafts, policies] = await Promise.all([
+  const [history, revisions, drafts, policies, inTna] = await Promise.all([
     db
       .from("review_subject_status_history")
       .select("id, subject_id, from_status, to_status, changed_at, is_backfill")
@@ -208,7 +264,10 @@ export async function buildTrainingNeedStaffNotifications(userId: string): Promi
     db.from("review_subject_revisions").select("subject_id, revision, submitted_at").in("subject_id", ids),
     db.from("review_drafts").select("linked_subject_id").in("linked_subject_id", ids).eq("status", "draft"),
     loadPolicies(db),
+    // Requests already grouped in a TNA are followed through the TNA (migration 20261126010000).
+    db.from("training_need_analysis_requests").select("subject_id").in("subject_id", ids).is("released_at", null),
   ]);
+  const grouped = new Set(((inTna.error ? [] : inTna.data) ?? []).map((r: { subject_id: string }) => r.subject_id));
   const active = indexSlaPolicies(policies);
   const openDraft = new Set(((drafts.data ?? []) as Array<{ linked_subject_id: string }>).map((d) => d.linked_subject_id));
   const latestRev = new Map<string, { revision: number; submitted_at: string }>();
@@ -250,13 +309,13 @@ export async function buildTrainingNeedStaffNotifications(userId: string): Promi
         body: "Cek kelengkapan lalu tugaskan reviewer.",
         createdAt: stage.since,
       });
-    } else if (stage.key === "decision_pending") {
+    } else if (stage.key === "decision_pending" && !grouped.has(s.id)) {
       out.push({
         ...base,
         id: `tn-decide-${s.id}-${stage.since}`,
         type: "revision_requested",
-        title: `Permintaan pelatihan menunggu keputusan: "${s.title}"`,
-        body: "Rekomendasi reviewer sudah lengkap. Mohon berikan keputusan akhir.",
+        title: `Review substansi selesai: "${s.title}"`,
+        body: "Kelompokkan ke TNA bersama permintaan serupa dan beri rekomendasi (Slide 25).",
         createdAt: stage.since,
       });
     }

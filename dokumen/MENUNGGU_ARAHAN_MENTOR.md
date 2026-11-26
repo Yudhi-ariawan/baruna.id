@@ -25,6 +25,11 @@ Acuan: `dokumen/CATATAN_PERBAIKAN.md` (bagian 5) dan 51 slide proses bisnis di `
      - bukti klaim selalu wajib (pernyataan dan dokumen identitas);
      - Approver/Admin memutuskan; klaim lain atas profil yang sama otomatis ditolak; satu orang satu profil.
      - Mohon mentor mengonfirmasi, dan memberi tahu apakah 11 expert KKP di main memang perlu diklaim pemiliknya.
+   - **TNA, rekomendasi, dan konversi Request a Training (Slide 25) DIPUTUSKAN pemilik proyek (26 Nov)** dan dibangun (CATATAN_PERBAIKAN 2ck, 2cl):
+     - Operator cek kelengkapan, menugaskan reviewer, lalu menyusun TNA dari satu atau beberapa permintaan serupa setelah review substansi;
+     - Approver/Admin **lain** menyetujui rekomendasinya; persetujuan permintaan hanya lewat TNA;
+     - program baru menjadi draf Master Course atas nama penyusun TNA, lalu disetujui lewat alur Master Course biasa.
+     - Mohon mentor mengonfirmasi pembagian peran ini, dan apakah TNA perlu isian lain (misalnya anggaran atau metode pelatihan yang disarankan).
 7. **Nilai SLA per langkah** (Slide 13). Sudah ada di sistem dengan nilai **sementara** untuk Request a Training: penugasan reviewer 72 jam, review 120 jam, keputusan 72 jam, dihitung dalam jam kalender. Admin bisa mengubahnya di Konsol Kurasi → SLA Alur Kerja tanpa ubah kode (CATATAN_PERBAIKAN 2s). Pertanyaan untuk mentor: nilai resminya berapa, apakah dihitung hari kerja (tanpa akhir pekan/libur), dan apakah jenis lain (expert, modul, publikasi) juga perlu SLA.
 8. **Notifikasi email.** Saat ini notifikasi hanya di dalam BARUNA (lonceng/halaman Notifikasi). Mengirim email butuh layanan email (SMTP/penyedia) dan alamat pengirim resmi.
 9. **Peserta saat modul diperbarui.** Trainer kini bisa memperbarui modul tayangnya (CATATAN_PERBAIKAN 2t), dan setelah disetujui versinya naik. Peserta yang sudah lulus versi lama tetap dianggap lulus, sedangkan peserta yang sedang belajar langsung melihat isi baru. Pertanyaan: apakah peserta yang sudah lulus wajib mengulang kuis versi baru? (Peserta yang sedang belajar sudah diberi tahu otomatis sejak 22 Okt, CATATAN_PERBAIKAN 2x; yang sudah lulus sengaja belum diberi tahu sampai ada keputusan.)

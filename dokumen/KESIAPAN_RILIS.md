@@ -105,6 +105,25 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Request a Training: TNA, rekomendasi, dan tindak lanjut (26 Nov, Slide 25, FB-10, CATATAN_PERBAIKAN 2ck dan 2cl):**
+  - **Cek kelengkapan (Operator):** Operator kini membuka Permintaan Pelatihan, bisa *Minta Perbaikan ke Pemohon* sebelum review, dan menugaskan reviewer.
+  - **TNA (#2a):**
+    - setelah review substansi selesai, Operator mengelompokkan permintaan serupa ke satu **TNA**;
+    - isinya: ringkasan, kesenjangan kompetensi, sasaran dan perkiraan peserta, serta prioritas;
+    - rekomendasinya: program yang ada, program baru, atau tidak layak, ditambah alasan yang dibaca pemohon.
+  - **Persetujuan:**
+    - **Approver/Admin lain** menyetujui atau mengembalikan TNA, dan semua permintaan di dalamnya diputuskan bersama;
+    - *Setujui* langsung per permintaan ditutup, sedangkan *Tutup* dan *Kembalikan* tetap ada.
+  - **Tindak lanjut (#2b):**
+    - pemohon melihat kartu *BARUNA recommendation* berisi tautan program;
+    - untuk program baru, sistem membuat draf Master Course atas nama penyusun TNA, yang dilengkapi dan disetujui orang lain di Program Academy.
+  - Migrasi `20261126010000` dan `20261126020000` (pengecek baris 92–93) **belum dijalankan**.
+  - Bukti:
+    - PGlite 58/58;
+    - `test:tna` menunggu migrasi;
+    - `test:training-requests`, `test:console-decisions`, `test:console-roles`, dan `test:console-badges` disesuaikan;
+    - `tsc`, lint, dan `build` lulus.
+  - Belum diuji manual.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
   - **Profil tanpa akun (#3a):**
     - Operator/Admin membuat profil draf untuk orang yang belum punya akun, dari **Konsol Kurasi → Profil Tanpa Akun** atau dari *Usulkan Kandidat* di Penugasan Expert;

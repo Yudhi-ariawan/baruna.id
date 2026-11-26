@@ -43,7 +43,7 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
       experts: () => review("expert"),
       modules: () => review("module"),
       publications: () => review("knowledge_resource"),
-      trainingNeeds: () => review("training_need"),
+      trainingNeeds: () => trainingNeedWork(access.menus.trainingNeeds?.decide ?? false),
       enrollments: () => head("course_enrollment_applications").eq("status", "pending"),
       completions: () => head("course_completions").eq("status", "pending_review"),
       programs: () => head("academy_program_drafts").eq("status", "submitted"),
@@ -56,6 +56,18 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
     // Penugasan Expert (Slide 38): operational steps for those who operate, plus
     // proposals of someone else waiting for a decider.
     const assignmentWork = (canDecide: boolean) => serviceRequestWork(context.userId, canDecide);
+    // Request a Training (Slide 25): open requests, plus for deciders the TNAs of someone
+    // else waiting for approval (the TNA count is left out before migration 20261126010000).
+    const trainingNeedWork = async (canDecide: boolean) => {
+      const [open, tna] = await Promise.all([
+        review("training_need"),
+        canDecide
+          ? head("training_need_analyses").eq("status", "submitted").neq("submitted_by", context.userId)
+          : Promise.resolve({ count: 0, error: null }),
+      ]);
+      if (open.error) return { count: null, error: open.error };
+      return { count: (open.count ?? 0) + (tna.error ? 0 : (tna.count ?? 0)), error: null };
+    };
     const cmsWork = async () => {
       const [drafts, subs] = await Promise.all([
         head("cms_drafts").eq("status", "submitted"),

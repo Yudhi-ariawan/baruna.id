@@ -153,6 +153,7 @@ import { Route as GovernanceProgramsIndexRouteImport } from './routes/governance
 import { Route as GovernanceProgramsDraftIdRouteImport } from './routes/governance.programs.$draftId'
 import { Route as GovernanceSubjectIdRouteImport } from './routes/governance.subject.$id'
 import { Route as GovernanceSubjectsIdRouteImport } from './routes/governance.subjects.$id'
+import { Route as GovernanceTnaIdRouteImport } from './routes/governance.tna.$id'
 import { Route as KnowledgeHubResourceIdRouteImport } from './routes/knowledge-hub_.resource.$id'
 import { Route as GovernanceCmsFormsFormIdRouteImport } from './routes/governance.cms.forms.$formId'
 
@@ -901,6 +902,11 @@ const GovernanceSubjectsIdRoute = GovernanceSubjectsIdRouteImport.update({
   path: '/subjects/$id',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceTnaIdRoute = GovernanceTnaIdRouteImport.update({
+  id: '/tna/$id',
+  path: '/tna/$id',
+  getParentRoute: () => GovernanceRoute,
+} as any)
 const KnowledgeHubResourceIdRoute = KnowledgeHubResourceIdRouteImport.update({
   id: '/knowledge-hub_/resource/$id',
   path: '/knowledge-hub/resource/$id',
@@ -1047,6 +1053,7 @@ export interface FileRoutesByFullPath {
   '/governance/programs/$draftId': typeof GovernanceProgramsDraftIdRoute
   '/governance/subject/$id': typeof GovernanceSubjectIdRoute
   '/governance/subjects/$id': typeof GovernanceSubjectsIdRoute
+  '/governance/tna/$id': typeof GovernanceTnaIdRoute
   '/knowledge-hub/resource/$id': typeof KnowledgeHubResourceIdRoute
   '/academy/alumni/': typeof AcademyAlumniIndexRoute
   '/academy/applications/': typeof AcademyApplicationsIndexRoute
@@ -1186,6 +1193,7 @@ export interface FileRoutesByTo {
   '/governance/programs/$draftId': typeof GovernanceProgramsDraftIdRoute
   '/governance/subject/$id': typeof GovernanceSubjectIdRoute
   '/governance/subjects/$id': typeof GovernanceSubjectsIdRoute
+  '/governance/tna/$id': typeof GovernanceTnaIdRoute
   '/knowledge-hub/resource/$id': typeof KnowledgeHubResourceIdRoute
   '/academy/alumni': typeof AcademyAlumniIndexRoute
   '/academy/applications': typeof AcademyApplicationsIndexRoute
@@ -1335,6 +1343,7 @@ export interface FileRoutesById {
   '/governance/programs/$draftId': typeof GovernanceProgramsDraftIdRoute
   '/governance/subject/$id': typeof GovernanceSubjectIdRoute
   '/governance/subjects/$id': typeof GovernanceSubjectsIdRoute
+  '/governance/tna/$id': typeof GovernanceTnaIdRoute
   '/knowledge-hub_/resource/$id': typeof KnowledgeHubResourceIdRoute
   '/academy/alumni/': typeof AcademyAlumniIndexRoute
   '/academy/applications/': typeof AcademyApplicationsIndexRoute
@@ -1485,6 +1494,7 @@ export interface FileRouteTypes {
     | '/governance/programs/$draftId'
     | '/governance/subject/$id'
     | '/governance/subjects/$id'
+    | '/governance/tna/$id'
     | '/knowledge-hub/resource/$id'
     | '/academy/alumni/'
     | '/academy/applications/'
@@ -1624,6 +1634,7 @@ export interface FileRouteTypes {
     | '/governance/programs/$draftId'
     | '/governance/subject/$id'
     | '/governance/subjects/$id'
+    | '/governance/tna/$id'
     | '/knowledge-hub/resource/$id'
     | '/academy/alumni'
     | '/academy/applications'
@@ -1772,6 +1783,7 @@ export interface FileRouteTypes {
     | '/governance/programs/$draftId'
     | '/governance/subject/$id'
     | '/governance/subjects/$id'
+    | '/governance/tna/$id'
     | '/knowledge-hub_/resource/$id'
     | '/academy/alumni/'
     | '/academy/applications/'
@@ -2832,6 +2844,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernanceSubjectsIdRouteImport
       parentRoute: typeof GovernanceRoute
     }
+    '/governance/tna/$id': {
+      id: '/governance/tna/$id'
+      path: '/tna/$id'
+      fullPath: '/governance/tna/$id'
+      preLoaderRoute: typeof GovernanceTnaIdRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
     '/knowledge-hub_/resource/$id': {
       id: '/knowledge-hub_/resource/$id'
       path: '/knowledge-hub/resource/$id'
@@ -3122,6 +3141,7 @@ interface GovernanceRouteChildren {
   GovernanceProgramsDraftIdRoute: typeof GovernanceProgramsDraftIdRoute
   GovernanceSubjectIdRoute: typeof GovernanceSubjectIdRoute
   GovernanceSubjectsIdRoute: typeof GovernanceSubjectsIdRoute
+  GovernanceTnaIdRoute: typeof GovernanceTnaIdRoute
   GovernanceCmsIndexRoute: typeof GovernanceCmsIndexRoute
   GovernanceProgramsIndexRoute: typeof GovernanceProgramsIndexRoute
   GovernanceCmsFormsFormIdRoute: typeof GovernanceCmsFormsFormIdRoute
@@ -3148,6 +3168,7 @@ const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernanceProgramsDraftIdRoute: GovernanceProgramsDraftIdRoute,
   GovernanceSubjectIdRoute: GovernanceSubjectIdRoute,
   GovernanceSubjectsIdRoute: GovernanceSubjectsIdRoute,
+  GovernanceTnaIdRoute: GovernanceTnaIdRoute,
   GovernanceCmsIndexRoute: GovernanceCmsIndexRoute,
   GovernanceProgramsIndexRoute: GovernanceProgramsIndexRoute,
   GovernanceCmsFormsFormIdRoute: GovernanceCmsFormsFormIdRoute,

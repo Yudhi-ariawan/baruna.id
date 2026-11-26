@@ -54,7 +54,8 @@ const EXPECT = {
   reviewer: { experts: R(true, false), modules: R(true, false), publications: R(true, false), enrollments: R(false, false), trainingNeeds: R(true, false), programs: R(false, false), completions: R(true, false), console: true },
   verifier: { experts: R(true, false), modules: R(true, false), publications: R(true, false), enrollments: R(false, false), trainingNeeds: R(false, false), programs: R(false, false), completions: R(false, false), console: true },
   approver: { experts: R(true, true), modules: R(true, true), publications: R(true, true), enrollments: R(true, true), trainingNeeds: R(true, true), programs: R(true, true), completions: R(true, true), console: true },
-  operator: { experts: R(false, false), modules: R(false, false), publications: R(false, false), enrollments: R(true, true), trainingNeeds: R(false, false), programs: R(true, false), completions: R(true, false), console: true },
+  // Request a Training (Slide 25, migration 20261126010000): Operators read and operate (completeness, reviewer, TNA); Approver/Admin decide.
+  operator: { experts: R(false, false), modules: R(false, false), publications: R(false, false), enrollments: R(true, true), trainingNeeds: R(true, false), programs: R(true, false), completions: R(true, false), console: true },
   publisher: { experts: R(false, false), modules: R(false, false), publications: R(false, false), enrollments: R(false, false), trainingNeeds: R(false, false), programs: R(false, false), completions: R(false, false), console: true },
   admin: { experts: R(true, true), modules: R(true, true), publications: R(true, true), enrollments: R(true, true), trainingNeeds: R(true, true), programs: R(true, true), completions: R(true, true), console: true },
 };

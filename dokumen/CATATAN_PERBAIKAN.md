@@ -1667,6 +1667,117 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cl. Request a Training: tindak lanjut rekomendasi TNA (#2b, 26 Nov; Slide 25; Gap Matrix B20, FB-10)
+
+**Kata slide (25) sesudah Approval Rekomendasi:** "Perlu program baru? Ya → Conversion ke Master Course Draft; Tidak → Referral/Link ke Course Offering existing → Notifikasi ke pengguna". Output: *Link/Referral Record, Candidate Master Course Draft, Master Course Record*.
+
+**Keputusan pemilik proyek (26 Nov, "ikuti usulan"):** program baru menjadi draf Master Course di Program Academy atas nama penyusun TNA. Kode dan modulnya dilengkapi di sana, lalu disetujui orang lain lewat alur Master Course yang sudah ada (PB-ACA-01, Slide 20). Draf tidak pernah langsung aktif.
+
+**Migrasi `20261126020000_training_need_conversion.sql`** (pengecek baris 93, jalankan setelah `20261126010000`):
+- Kolom `academy_program_drafts.source_tna_id` (satu draf per TNA) dan `training_need_analyses.result_program_draft_id`.
+- `_tna_apply_outcome` (dipanggil `tna_decide` saat disetujui) untuk rekomendasi **program baru**:
+  - membuat draf `master_course` berisi judul usulan, deskripsi dari ringkasan, kesenjangan, dan sasaran peserta, bahasa `en`, template `knowledge_course`, dan modul kosong;
+  - pemilik draf adalah penyusun TNA bila ia masih boleh mengelola program, selain itu penyetuju;
+  - permintaan di TNA menyimpan `metadata.tna.programDraftId`.
+- Rujukan ke Course Offering yang ada (*Referral*) sudah tercatat di #2a: `recommended_offering_id` di TNA dan `metadata.tna` di setiap permintaan.
+- `tna_outcome` (konsol): tautan offering, atau tahap draf (disusun, diajukan, disetujui, berhenti), Master Course yang jadi, dan offering tayang dari course itu.
+- `my_training_request_outcome` (hanya pemohon sendiri): tautan program yang direkomendasikan, atau "program baru sedang disiapkan" beserta tahapnya. Begitu Master Course disetujui dan offering-nya tayang, tautan offering itu muncul. Data internal draf tidak dikirim.
+
+**Aplikasi:**
+- Halaman TNA bagian **Tindak lanjut**: offering yang dirujuk, atau draf Master Course dengan tahapnya dan tombol **Buka draf di Program Academy**.
+- Halaman pemohon (*My Training Requests → detail*): kartu **BARUNA recommendation** dengan tombol menuju program, atau keterangan tahap program baru.
+- Notifikasi penyusun saat disetujui: "Draf Master Course sudah dibuat atas nama Anda".
+
+**Uji:** lihat 2ck (PGlite dan `test:tna` mencakup 2a dan 2b).
+
+---
+
+## 2ck. Request a Training: TNA, rekomendasi, dan persetujuan rekomendasi (#2a, 26 Nov; Slide 25; Gap Matrix B20, FB-10)
+
+**Sebelumnya:** alur berhenti di keputusan. Approver menekan *Setujui* atau *Tolak*, lalu tidak ada analisis, tidak ada rekomendasi program, dan pemohon tidak diarahkan ke mana pun. Halaman konsol menulis "belum tersedia, menunggu arahan". Operator tidak punya hak apa pun di Permintaan Pelatihan, padahal Slide 25 menaruh cek kelengkapan dan persiapan TNA di jalur Operator. Tabel `training_needs` rancangan Juli (0 baris, ISS-30) tidak dipakai.
+
+**Keputusan pemilik proyek (26 Nov, "ikuti usulan"):**
+1. Operator (dan Admin) menyusun TNA dari satu atau beberapa permintaan serupa (*Kelompokkan kebutuhan*, *Candidate Training Need*).
+2. Review substansi oleh reviewer tetap wajib: TNA baru bisa diajukan bila semua permintaannya selesai direview.
+3. Approver/Admin **lain** menyetujui atau mengembalikan TNA: bukan penyusun atau pengaju TNA, bukan pemohon, dan bukan reviewer permintaan di dalamnya.
+4. Permintaan pelatihan hanya disetujui lewat TNA. *Tolak* (tutup dengan alasan) dan *Kembalikan untuk revisi* tetap bisa per permintaan.
+5. Operator boleh *Minta Perbaikan* saat cek kelengkapan (sebelum reviewer ditugaskan) dan menugaskan reviewer.
+
+Dicek 26 Nov: database intern-update berisi 0 permintaan pelatihan, jadi tidak ada data yang berubah.
+
+**Migrasi `20261126010000_training_need_analysis.sql`** (pengecek baris 92):
+- **Peran:** `_tn_can_operate` (operator, admin, super_admin) dan `_tn_can_view` (ditambah pemutus).
+- **Operator membaca permintaan pelatihan** lewat policy baru di `review_subjects`, `review_assignments`, `review_records` terkirim, dan `review_decisions`, serta `can_read_review_subject` (revisi, riwayat status). Hanya jenis `training_need`. Pemeriksaan jenis lewat fungsi `SECURITY DEFINER` `_is_training_need_subject`, agar policy tidak saling memanggil tanpa henti.
+- **Alur lama:**
+  - `assign_reviewer`, `reassign_reviewer`, dan `cancel_assignment`: Operator boleh untuk permintaan pelatihan;
+  - `return_for_revision`: Operator boleh saat `pending` (`tn_operator_pending_only`), dan `enforce_review_decision_rules` menerima keputusan itu;
+  - `finalize_decision`: `approve` untuk permintaan pelatihan ditolak (`use_tna_for_approval`);
+  - Tolak dan Kembalikan ditolak selama permintaan ada di TNA yang menunggu persetujuan (`request_in_tna_review`).
+- **Label SLA** langkah keputusan menjadi "Operator: susun TNA; Approver/Admin lain: setujui rekomendasi", hanya bila labelnya masih teks bawaan.
+- **Tabel `training_need_analyses`** (TNA record dan Recommendation record): ringkasan, kesenjangan kompetensi, sasaran, perkiraan peserta, prioritas, dan rekomendasi (`existing_offering` / `new_master_course` / `close`) beserta offering, judul usulan, dan alasan untuk pemohon. Status: draf, diajukan, dikembalikan, disetujui, ditarik.
+  - CHECK memastikan TNA yang diajukan atau disetujui lengkap, dan offering/judul hanya terisi untuk rekomendasinya.
+- **Tabel `training_need_analysis_requests`** (kelompok permintaan): satu permintaan hanya di satu TNA aktif (indeks unik parsial). Saat TNA ditarik, permintaannya dilepas.
+- RLS: hanya dibaca jalur Operator/Admin/pemutus; menulis hanya lewat RPC.
+- **RPC:**
+  - `tna_list`, `tna_get` (termasuk `problem`, yaitu hal pertama yang belum lengkap, dan hak tombol), `tna_candidate_requests` (permintaan terbuka yang belum di TNA lain, judul mirip di atas), `tna_offering_options` (offering tayang yang tidak diturunkan Publisher), dan `tna_for_request`.
+  - `tna_create`: klik ganda dan dua perangkat menghasilkan TNA yang sama (kunci per pengguna, 10 menit). Kunci per permintaan mencegah dua Operator mengambil permintaan yang sama.
+  - `tna_save` / `tna_set_requests` / `tna_submit`: hanya penyusun, saat draf atau dikembalikan, dengan kunci `updated_at`. Pengajuan ditolak bila ada permintaan yang belum selesai direview, menunggu revisi pemohon, atau tidak direkomendasikan reviewer (kecuali rekomendasinya "tidak layak").
+  - `tna_withdraw`: penyusun atau pemutus, alasan wajib.
+  - `tna_decide`:
+    - **Kembalikan** wajib berisi catatan;
+    - **Setujui** memeriksa ulang setiap permintaan (`tna_request_changed` bila ada yang ditarik atau dikembalikan sejak diajukan), lalu setiap permintaan mendapat `review_decisions` (approve, atau reject bila "tidak layak") dengan alasan untuk pemohon yang menyebut nomor TNA dan programnya;
+    - `review_subjects.metadata.tna` menyimpan rujukannya.
+- Notifikasi dan halaman *My Training Requests* pemohon langsung menampilkan keputusan itu karena memakai `review_decisions`.
+- Jejak audit: `tna_created`, `tna_request_linked`/`unlinked`, `tna_submitted`, `tna_returned`, `tna_approved`, `tna_withdrawn`, dan keputusan per permintaan.
+
+**Aplikasi:**
+- **Konsol Kurasi → Permintaan Pelatihan:**
+  - catatan "belum tersedia" diganti ringkasan alur Slide 25;
+  - bagian baru **Training Needs Analysis (TNA)**: daftar, tombol *Buat TNA*, dan jumlah yang menunggu persetujuan;
+  - Operator melihat semua permintaan.
+- **Halaman permintaan:**
+  - bagian **TNA**: tautan ke TNA-nya atau *Buat TNA dari permintaan ini*;
+  - Operator mendapat **Cek kelengkapan → Minta Perbaikan ke Pemohon** saat `pending`;
+  - Approver/Admin mendapat **Tutup permintaan** dan **Kembalikan untuk Revisi**; tombol *Setujui* dihapus.
+- **Halaman TNA baru** (`/governance/tna/$id`):
+  1. permintaan yang dikelompokkan, dengan tambah/keluarkan dan status review;
+  2. formulir analisis dan rekomendasi;
+  3. persetujuan oleh orang lain, atau tindak lanjut (2cl).
+- Halaman TNA juga memberi peringatan bila belum bisa diajukan. Bila TNA dikembalikan, catatannya tampil; TNA juga bisa ditarik.
+- **Notifikasi:**
+  - Operator kini ikut menerima "Permintaan pelatihan baru", juga "Review substansi selesai" untuk permintaan yang belum masuk TNA;
+  - pemutus menerima "TNA menunggu persetujuan";
+  - penyusun menerima "TNA dikembalikan/disetujui".
+- **Lencana menu** Permintaan Pelatihan menghitung TNA orang lain yang menunggu persetujuan.
+- **Beranda konsol:** Operator melihat "Cek kelengkapan & susun TNA".
+- Server function lama (`listReviewSubjects`, `getReviewSubjectFull`, penugasan reviewer, `listReviewers`, riwayat status/SLA, `recordFinalDecision`) menerima Operator hanya untuk permintaan pelatihan. RLS dan RPC memeriksa lagi.
+
+**Uji:**
+- PGlite dengan migrasi asli **58/58** (2a dan 2b):
+  - Operator di alur lama;
+  - kelompok dan klik ganda;
+  - isian dan offering yang diturunkan;
+  - halaman lama (`tna_stale`) dan penyusun lain;
+  - review dulu;
+  - Tolak/Kembalikan dikunci selama diajukan;
+  - pemutus yang ikut mereview;
+  - dikembalikan lalu diajukan lagi;
+  - disetujui untuk semua permintaan;
+  - permintaan ditarik sesudah diajukan;
+  - TNA ditarik lalu permintaan dipakai lagi;
+  - tidak layak;
+  - program baru (draf, isi, tautan, hasil untuk pemohon);
+  - migrasi dijalankan ulang, termasuk 2a sesudah 2b.
+- `npm run test:tna` (baru, ke database asli dengan RLS per peran) menunggu migrasi 92–93.
+- Uji yang disesuaikan:
+  - `test:training-requests`: jalur "disetujui" menjadi "Setujui langsung ditolak, lalu ditutup";
+  - `test:console-decisions`: keputusan Permintaan Pelatihan diuji dengan `reject`;
+  - `test:console-roles`: Operator kini membaca menu ini;
+  - `test:console-badges`: lencana pemutus termasuk TNA.
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2cj. Profile Claim: klaim profil, Match Check, dan penautan (#3b, 24 Nov; Slide 37; Gap Matrix D5)
 
 **Kata slide (37):** pengguna membuka *Join as an Expert / Profile Claim*, mengisi data, mengunggah bukti, lalu mengirim. Sistem menjalankan *Duplicate / Match Check* ("Profil sudah ada? Ya → Link ke Expert Profile Existing"). Verifikator memeriksa identitas, keahlian, dan afiliasi, lalu "Perlu profil baru? Ya → Konversi ke Expert Profile Draft; Tidak → Referral/Link ke Profile Existing". Aturan: *verifikasi identitas dan kompetensi sebelum aktivasi/claim*.
@@ -2061,7 +2172,7 @@ Celah ini tercatat sebagai ISS-16, Gap Matrix A14 dan C5, dan BR-09.
 
 **Belum (lanjutan Slide 25 dan 31):**
 - Tombol "tautkan ke course offering/resource yang sudah ada" sebagai keputusan resmi; sekarang kurator melihat kandidatnya.
-- *Candidate Training Need*, *TNA record*, dan *Recommendation record*: masih menunggu arahan (MENUNGGU butir TNA).
+- *Candidate Training Need*, *TNA record*, dan *Recommendation record*: **dikerjakan 26 Nov** (bagian 2ck dan 2cl). Rujukan ke Course Offering yang ada kini menjadi keputusan resmi lewat rekomendasi TNA.
 
 ---
 
@@ -2625,6 +2736,8 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261124010000_expert_candidate_drafts.sql` (Profile Claim #3a: profil expert tanpa akun / *Candidate Expert Draft*, tautan klaim, daftar Profil Tanpa Akun; Operator/Admin). Lihat bagian 2ci. Pengecek: baris 90. **Sudah dijalankan di intern-update (24 Nov).**
 - `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91. **Sudah dijalankan di intern-update (24 Nov).**
+- `20261126010000_training_need_analysis.sql` (Request a Training #2a: TNA berkelompok, rekomendasi, persetujuan Approver/Admin lain; Operator membaca permintaan, cek kelengkapan, menugaskan reviewer; *Setujui* langsung ditutup). Tabel baru `training_need_analyses` dan `training_need_analysis_requests`, policy baca Operator, dan pengganti `finalize_decision`, `return_for_revision`, `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `can_read_review_subject`, `enforce_review_decision_rules`. Lihat bagian 2ck. Jalankan setelah `20261021110000` dan `20261120030000`, **bersamaan dengan kode branch ini**: sesudah migrasi, tombol *Setujui* versi lama ditolak database. Pengecek: baris 92.
+- `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

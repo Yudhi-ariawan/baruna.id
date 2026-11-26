@@ -2,10 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { EXPERT_OWNER_COLUMN } from "@/lib/experts/ownership";
-import { hasGovernanceRole } from "@/lib/governance/governance-roles";
+import { canOperateTrainingNeeds, hasGovernanceRole } from "@/lib/governance/governance-roles";
 import {
   buildReviewerAssignmentNotifications,
   buildStatusStepNotifications,
+  buildTnaNotifications,
   buildTrainingNeedStaffNotifications,
   submitterUrl,
 } from "./workflow-notifications.server";
@@ -456,10 +457,24 @@ export const listMyNotifications = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<InAppNotification[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Request a Training staff items go to whoever may assign and decide (admin / approver).
-    const isTrainingNeedStaff = async () =>
-      (await hasGovernanceRole(context.supabase, context.userId, "admin")) ||
-      (await hasGovernanceRole(context.supabase, context.userId, "management"));
+    // Request a Training staff items go to whoever may assign reviewers and prepare or
+    // approve a TNA (Operator / Admin / Approver; Slide 25, migration 20261126010000).
+    const trainingNeedLane = async () => {
+      const decider =
+        (await hasGovernanceRole(context.supabase, context.userId, "admin")) ||
+        (await hasGovernanceRole(context.supabase, context.userId, "management"));
+      const operator = await canOperateTrainingNeeds(context.supabase, context.userId);
+      return decider || operator ? { decider } : null;
+    };
+    const buildTrainingNeedLane = async () => {
+      const lane = await trainingNeedLane();
+      if (!lane) return [] as RawNotif[];
+      const [staff, tna] = await Promise.all([
+        buildTrainingNeedStaffNotifications(context.userId),
+        buildTnaNotifications(context.userId, lane.decider).catch(() => [] as RawNotif[]),
+      ]);
+      return [...staff, ...tna];
+    };
 
     // Penugasan Expert items go to the lane that runs that console (same rules as its RPCs,
     // migration 20261123040000): Operator/Admin operate, Approver/Admin decide.
@@ -484,9 +499,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       buildTrainerApplicationNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildStatusStepNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildReviewerAssignmentNotifications(context.userId).catch(() => [] as RawNotif[]),
-      isTrainingNeedStaff()
-        .then((yes) => (yes ? buildTrainingNeedStaffNotifications(context.userId) : []))
-        .catch(() => [] as RawNotif[]),
+      buildTrainingNeedLane().catch(() => [] as RawNotif[]),
       buildModuleUpdateNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildCompletionNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildEnrollmentDecisionNotifications(context.userId).catch(() => [] as RawNotif[]),
