@@ -1826,6 +1826,24 @@ Penayangan Course Offering tidak diuji manual karena offering yang tayang akan t
 - TNA "Budidaya rumput laut untuk penyuluh" dan "Rehabilitasi mangrove";
 - Master Course aktif `rehabilitasi-mangrove` (tanpa offering, tidak tampil di katalog).
 
+**Audit bom waktu sesudah TNA (26 Nov):**
+- **Fungsi bersama yang ditimpa migrasi 92:** `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `return_for_revision`, `finalize_decision`, trigger `enforce_review_decision_rules`, dan `can_read_review_subject`.
+  - Semuanya dibandingkan baris per baris dengan versi sebelumnya. Perubahannya **hanya menambah** aturan TNA/Operator; tidak ada aturan lama yang hilang.
+  - Kenaikan hak Operator hanya berlaku untuk `training_need`; jenis kurasi lain (Expert, Modul, Knowledge Hub) tetap memakai aturan lama.
+  - Tulis langsung ke `review_decisions` dan tabel TNA tetap dicabut, jadi hanya lewat RPC.
+- **Tanda tangan argumen RPC:** 635 pemanggilan `.rpc()` di `src/` dan `scripts/` dicocokkan dengan definisi fungsi terakhir di migrasi. Tidak ada argumen asing atau argumen wajib yang hilang, jadi bug sejenis *Assign reviewer* tidak ada lagi.
+- **Bug lama ditemukan dan diperbaiki:** tombol *Reassign* dan *Cancel* di panel penugasan reviewer tidak pernah muncul.
+  - Penyebabnya, tampilan mencari status `assigned`/`in_review`, padahal database memakai `active`/`recused`/`completed`/`cancelled`.
+  - Akibatnya, bila reviewer berhalangan, pengajuan macet di "Sedang direview" dan tidak bisa dialihkan dari layar. Ini berlaku untuk semua jenis kurasi yang memakai panel ini.
+  - Sekarang tombol muncul untuk penugasan `active`, dan nama reviewer ikut ditampilkan.
+  - `test:tna` ditambah uji ganti/batalkan reviewer: **64/64**.
+- **Pengecek migrasi diperketat:** baris 92 kini juga memeriksa isi kelima fungsi bersama lainnya. Bila migrasi lain kelak menimpanya dari salinan lama, baris 92 menjadi "BELUM DIJALANKAN".
+- **Catatan untuk merge ke `main`:**
+  - Migrasi 92–93 harus dijalankan di database `main` **sebelum** kode ini dipakai di sana.
+  - Tanpa migrasi itu, bagian TNA di konsol gagal dimuat, dan permintaan pelatihan tidak bisa disetujui karena tombol *Setujui* langsung sudah dihapus.
+- **Masih tersimpan per perangkat (fitur lama, bukan TNA):** tanda "sudah dibaca" pada notifikasi lonceng tersimpan di localStorage. Isi notifikasinya dari database.
+- `audit:bom-waktu` (tsc, `test:lifecycle` 7+7, `test:kh-roles` 20/20, build) exit 0; sesudah perbaikan, tsc, lint, dan build diulang dan lulus.
+
 ---
 
 ## 2cj. Profile Claim: klaim profil, Match Check, dan penautan (#3b, 24 Nov; Slide 37; Gap Matrix D5)

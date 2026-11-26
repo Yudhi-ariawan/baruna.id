@@ -173,11 +173,14 @@ export function AssignmentPanel({
           <p className="text-xs text-muted-foreground">No reviewers assigned.</p>
         ) : (
           assignments.map((a) => {
-            const active = a.status === "assigned" || a.status === "in_review";
+            // review_assignments.status is one of active | recused | completed | cancelled.
+            const active = a.status === "active";
+            const reviewerName = reviewerOptions.find((r) => r.user_id === a.reviewer_id)?.display_name;
             return (
               <div key={a.id} className="rounded border border-border p-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
+                    {reviewerName ? <span className="font-semibold">{reviewerName} </span> : null}
                     <span className="font-mono">{a.reviewer_id.slice(0, 8)}…</span> ·{" "}
                     <strong>{a.status}</strong>
                     {a.due_at ? ` · due ${new Date(a.due_at).toLocaleDateString()}` : ""}

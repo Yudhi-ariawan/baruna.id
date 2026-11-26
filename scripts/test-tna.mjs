@@ -246,6 +246,30 @@ try {
   check(!r.error && r.data.length === 0, "9h pemohon tidak bisa membaca isi TNA maupun catatan internal Approver");
   const { data: audit3 } = await svc.from("governance_audit_log").select("event_type").eq("entity_id", T3);
   check(["tna_created", "tna_submitted", "tna_returned", "tna_approved"].every((e) => audit3?.some((a) => a.event_type === e)), "jejak audit TNA kedua lengkap");
+
+  // Reviewer unavailable: the Operator reassigns or cancels (AssignmentPanel shows the
+  // buttons for status 'active'; the server functions send all four RPC arguments).
+  console.log("\n== Ganti / batalkan reviewer");
+  const reviewer2 = await persona("reviewer2", "reviewer");
+  const S5 = await submitRequest(requester, `TDD Ganti reviewer ${stamp}`);
+  r = await operator.c.rpc("assign_reviewer", { _subject_id: S5, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
+  const A1 = r.data;
+  const { data: a1 } = await operator.c.from("review_assignments").select("status").eq("id", A1 ?? "00000000-0000-4000-8000-000000000000").maybeSingle();
+  check(!r.error && a1?.status === "active", `penugasan baru berstatus "active" (yang dipakai tombol Reassign/Cancel) (${msg(r)})`);
+  r = await operator.c.rpc("reassign_reviewer", { _assignment_id: A1, _new_reviewer_id: reviewer2.id, _due_at: null, _template_version_id: null });
+  const A2 = r.data;
+  const { data: after } = await svc.from("review_assignments").select("id, reviewer_id, status").eq("subject_id", S5);
+  check(!r.error && after?.find((a) => a.id === A1)?.status === "cancelled" && after?.find((a) => a.id === A2)?.reviewer_id === reviewer2.id,
+    `Operator mengganti reviewer: yang lama dibatalkan, yang baru aktif (${msg(r)})`);
+  r = await reviewer.c.from("review_records").insert({ subject_id: S5, reviewer_id: reviewer.id, assignment_id: A1, recommendation: "approve", rationale: "x", criteria: {}, status: "draft" });
+  check(Boolean(r.error), "reviewer lama tidak bisa lagi mengisi rekomendasi");
+  r = await requester.c.rpc("cancel_assignment", { _assignment_id: A2 });
+  check(/forbidden/.test(msg(r)), `pemohon tidak bisa membatalkan penugasan (${msg(r)})`);
+  r = await operator.c.rpc("cancel_assignment", { _assignment_id: A2 });
+  const { data: a2 } = await svc.from("review_assignments").select("status").eq("id", A2).single();
+  check(!r.error && a2?.status === "cancelled", `Operator membatalkan penugasan (${msg(r)})`);
+  r = await operator.c.rpc("assign_reviewer", { _subject_id: S5, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
+  check(!r.error, `setelah dibatalkan, reviewer bisa ditugaskan lagi (${msg(r)})`);
 } catch (e) {
   failed++;
   console.log("  FAIL", e.message);

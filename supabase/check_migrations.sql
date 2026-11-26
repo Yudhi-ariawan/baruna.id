@@ -375,6 +375,13 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'tna_decide')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'finalize_decision' AND prosrc LIKE '%use_tna_for_approval%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'return_for_revision' AND prosrc LIKE '%tn_operator_pending_only%')
+      -- Shared functions replaced by this migration: a later migration that rewrites them
+      -- from an older copy would silently drop the TNA rules, so their bodies are checked too.
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'assign_reviewer' AND prosrc LIKE '%_tn_require_assigner%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'reassign_reviewer' AND prosrc LIKE '%_tn_require_assigner%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cancel_assignment' AND prosrc LIKE '%_tn_require_assigner%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'enforce_review_decision_rules' AND prosrc LIKE '%_is_training_need_subject%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'can_read_review_subject' AND prosrc LIKE '%training_need%')
       AND EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'review_subjects' AND policyname = 'review_subjects_tn_operator_read')),
   (93, '20261126020000_training_need_conversion',
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'academy_program_drafts' AND column_name = 'source_tna_id')
