@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 18 November 2026, mencakup pekerjaan sampai 18 November)
+# Kesiapan Rilis BARUNA (diperbarui 26 November 2026, mencakup pekerjaan sampai 26 November)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -124,11 +124,28 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - audit bom waktu 26 Nov: fungsi bersama hanya ditambah aturan, 635 pemanggilan RPC cocok, tombol Reassign/Cancel reviewer yang tidak pernah muncul diperbaiki (CATATAN 2ck);
     - regresi lulus: `training-requests` 34/34, `duplicate-check` 22/22, `review-lockdown` 13/13, `training-categories` 12/12, `academy-programs` 21/21, `lifecycle` 7+7, `kh-roles` 20/20, `console-roles`, `console-decisions`, `console-badges` 8/8, `live-notifications` 14/14, `service-request-notifications` 18/18;
     - `tsc`, lint, dan `build` lulus.
-  - **Lulus uji manual (26 Nov):**
-    - langkah 1–8 dan 10 sesuai;
-    - langkah 10: program baru → draf Master Course → disetujui → pemohon melihat "programme has been approved";
-    - langkah 9 (TNA "Tidak layak" dikembalikan, diperbaiki, disetujui) diuji otomatis;
-    - temuan bug lama *Assign reviewer* dan nama reviewer sudah diperbaiki.
+  - Sudah diuji manual oleh pemilik proyek (26 Nov) dengan 4 akun (Pemohon, Operator, Reviewer, Approver), dan semuanya sesuai:
+    - langkah 1–8: pengajuan, cek kelengkapan dan Minta Perbaikan, penugasan reviewer, rekomendasi, tombol *Setujui* langsung hilang untuk Approver, TNA disusun dan diajukan Operator, disetujui Approver, pemohon melihat kartu *BARUNA recommendation* berisi tautan program;
+    - langkah 10: program baru → draf Master Course atas nama Operator → dilengkapi dan disetujui → pemohon melihat "The programme has been approved";
+    - langkah 9 (TNA "Tidak layak" dikembalikan, diperbaiki, disetujui) diuji otomatis di `test:tna`.
+  - Temuan saat uji: tombol *Assign* reviewer gagal dan pilihan reviewer hanya menampilkan potongan ID. Keduanya bug lama dan sudah diperbaiki (lihat butir *Penugasan reviewer di Konsol Kurasi* di bawah).
+- **Penugasan reviewer di Konsol Kurasi diperbaiki, dan audit bom waktu (26 Nov, temuan uji manual TNA dan audit, CATATAN_PERBAIKAN 2ck):**
+  - Berlaku untuk semua pengajuan yang memakai panel penugasan reviewer, bukan hanya Permintaan Pelatihan.
+  - **Tombol *Assign* gagal** dengan pesan "Could not find the function public.assign_reviewer…".
+    - Penyebabnya, aplikasi hanya mengirim 2–3 dari 4 isian yang diminta database. Uji otomatis selalu mengirim keempatnya, sehingga bug ini tidak tertangkap.
+    - Sekarang keempat isian selalu dikirim, untuk Assign maupun ganti reviewer (`f79db89`). Pemilik proyek sudah mencoba Assign lagi dan berhasil.
+  - **Pilihan reviewer** dulu hanya menampilkan potongan ID akun. Sekarang menampilkan nama akun (`7da39ba`).
+  - **Tombol *Reassign* dan *Cancel* tidak pernah muncul.**
+    - Tampilan mencari status `assigned`/`in_review`, padahal database memakai `active`. Akibatnya, reviewer yang berhalangan tidak bisa dialihkan dan pengajuan macet di "Sedang direview".
+    - Sekarang tombol muncul dan nama reviewer ditampilkan (`131c630`). `test:tna` menguji ganti reviewer, batalkan, dan tugaskan ulang (64/64).
+    - Tombol ini belum dicoba langsung di browser.
+  - **Audit bom waktu:**
+    - tujuh fungsi database bersama yang diubah migrasi TNA dibandingkan dengan versi sebelumnya, dan semuanya hanya menambah aturan;
+    - 635 pemanggilan fungsi database di aplikasi cocok dengan definisinya;
+    - pengecek migrasi baris 92 kini memeriksa isi fungsi bersama itu, sehingga akan memberi tanda bila migrasi lain kelak menimpanya dari salinan lama;
+    - data TNA dan Program Academy dipastikan tersimpan di database (bukan di browser), jadi sama di semua perangkat;
+    - `audit:bom-waktu` exit 0.
+  - **Catatan merge ke `main`:** migrasi 92–93 harus dijalankan dulu di database `main`. Tanpa migrasi itu, permintaan pelatihan tidak bisa disetujui karena tombol *Setujui* langsung sudah dihapus.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
   - **Profil tanpa akun (#3a):**
     - Operator/Admin membuat profil draf untuk orang yang belum punya akun, dari **Konsol Kurasi → Profil Tanpa Akun** atau dari *Usulkan Kandidat* di Penugasan Expert;
