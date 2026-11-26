@@ -141,7 +141,7 @@ export function AssignmentPanel({
               <option value="">Select…</option>
               {reviewerOptions.map((r) => (
                 <option key={r.user_id} value={r.user_id}>
-                  {r.user_id.slice(0, 8)}…
+                  {r.display_name ? `${r.display_name} (${r.user_id.slice(0, 8)}…)` : `${r.user_id.slice(0, 8)}…`}
                 </option>
               ))}
             </select>
@@ -219,7 +219,7 @@ export function AssignmentPanel({
                         .filter((r) => r.user_id !== a.reviewer_id)
                         .map((r) => (
                           <option key={r.user_id} value={r.user_id}>
-                            {r.user_id.slice(0, 8)}…
+                            {r.display_name ? `${r.display_name} (${r.user_id.slice(0, 8)}…)` : `${r.user_id.slice(0, 8)}…`}
                           </option>
                         ))}
                     </select>

@@ -413,11 +413,20 @@ export const listReviewers = createServerFn({ method: "GET" })
       if (!firstSeen.has(row.user_id)) firstSeen.set(row.user_id, row.created_at);
     }
     // has_role also applies the validity window and an active profile.
-    const reviewers: { user_id: string; role: string; created_at: string }[] = [];
+    const reviewers: { user_id: string; role: string; created_at: string; display_name: string | null }[] = [];
     for (const [userId, createdAt] of firstSeen) {
       if (await hasGovernanceRole(supabaseAdmin as SupabaseCtx, userId, "qa_reviewer")) {
-        reviewers.push({ user_id: userId, role: "qa_reviewer", created_at: createdAt });
+        reviewers.push({ user_id: userId, role: "qa_reviewer", created_at: createdAt, display_name: null });
       }
+    }
+    // Names, so the person assigning can tell the reviewers apart (only the display name).
+    if (reviewers.length) {
+      const { data: profiles } = await (supabaseAdmin as SupabaseCtx)
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", reviewers.map((r) => r.user_id));
+      const names = new Map(((profiles ?? []) as { id: string; display_name: string | null }[]).map((p) => [p.id, p.display_name]));
+      for (const r of reviewers) r.display_name = names.get(r.user_id) ?? null;
     }
     return reviewers;
   });
