@@ -1,13 +1,17 @@
-// "Laporan per Minggu" tab on the temporary /kesiapanrilis page: the sidebar and tables
-// follow dokumen/roadmap/RENCANA_HARIAN_KURIKULUM.md (months, topic weeks, spare days,
-// "Hari | Kerjakan" tables), and every dated item of KESIAPAN_RILIS.md is listed in the
-// week of its date, so progress can be reported per day or per week.
+// "Laporan per Minggu" tab on the temporary /kesiapanrilis page. Each week is shown like a
+// row of the curriculum's "Materi Pembelajaran" table (Topik Materi, Deskripsi, Output)
+// with its evidence: the roadmap status, the output documents, and every dated item of
+// KESIAPAN_RILIS.md in the week of its date. The sidebar and dates follow
+// dokumen/roadmap/RENCANA_HARIAN_KURIKULUM.md; the curriculum text comes from
+// dokumen/roadmap/KURIKULUM_MATERI.md (copied from the signed curriculum PDF).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardCopy, Check } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Check, Table2 } from "lucide-react";
 import type { BoardColumnKey } from "@/lib/release/readiness-board";
+import type { CurriculumDoc } from "@/lib/release/curriculum-outputs";
 import { weekOfDate, weekReportText, type ReportItem, type RoadmapReport, type RoadmapWeek } from "@/lib/release/roadmap-weeks";
 import { ReleaseMarkdown } from "./ReleaseMarkdown";
 import { CodeText } from "./CatatanNotes";
+import { CurriculumOverviewTable, RoadmapStatusBadge, WeekTopicTable } from "./CurriculumWeekTable";
 
 const STATUS: Record<BoardColumnKey, { label: string; cls: string }> = {
   manual: { label: "Sudah diuji manual", cls: "bg-emerald-100 text-emerald-900" },
@@ -26,21 +30,28 @@ function ItemsTable({ items, showDate = true }: { items: ReportItem[]; showDate?
   if (!items.length) return <p className="text-sm text-muted-foreground">Belum ada pekerjaan kesiapan rilis bertanggal di minggu ini.</p>;
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full text-left text-xs">
+      <table className="w-full min-w-[640px] text-left text-xs">
         <thead className="bg-muted/60 text-[11px] uppercase text-muted-foreground">
-          <tr>{showDate ? <th className="px-3 py-2">Tanggal</th> : null}<th className="px-3 py-2">Pekerjaan</th><th className="px-3 py-2">Status</th></tr>
+          <tr>
+            {showDate ? <th className="px-3 py-2">Tanggal</th> : null}
+            <th className="px-3 py-2">Pekerjaan</th>
+            <th className="px-3 py-2">Bukti</th>
+            <th className="px-3 py-2">Status</th>
+          </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {items.map(({ card, status }) => (
             <tr key={card.id} className="align-top">
               {showDate ? <td className="whitespace-nowrap px-3 py-2 font-semibold text-navy">{card.date ? fmtDay(card.date) : "–"}</td> : null}
               <td className="px-3 py-2">
-                <details>
-                  <summary className="cursor-pointer font-semibold text-navy">{card.title}</summary>
-                  {card.meta ? <p className="mt-1 text-[11px] text-muted-foreground"><CodeText text={card.meta} /></p> : null}
-                  {card.body ? <div className="mt-2 text-xs"><ReleaseMarkdown>{card.body}</ReleaseMarkdown></div> : null}
-                </details>
+                {card.body ? (
+                  <details>
+                    <summary className="cursor-pointer font-semibold text-navy">{card.title}</summary>
+                    <div className="mt-2 text-xs"><ReleaseMarkdown>{card.body}</ReleaseMarkdown></div>
+                  </details>
+                ) : <span className="font-semibold text-navy">{card.title}</span>}
               </td>
+              <td className="px-3 py-2 text-[11px] text-muted-foreground">{card.meta ? <CodeText text={card.meta} /> : "–"}</td>
               <td className="px-3 py-2"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATUS[status].cls}`}>{STATUS[status].label}</span></td>
             </tr>
           ))}
@@ -50,7 +61,9 @@ function ItemsTable({ items, showDate = true }: { items: ReportItem[]; showDate?
   );
 }
 
-export function RoadmapWeeksView({ report }: { report: RoadmapReport | null }) {
+type Props = { report: RoadmapReport | null; docs: CurriculumDoc[]; onOpenDoc: (key: string) => void };
+
+export function RoadmapWeeksView({ report, docs, onOpenDoc }: Props) {
   const weeks = useMemo(() => report?.months.flatMap((m) => m.weeks) ?? [], [report]);
   const nowWeek = useMemo(() => (report ? weekOfDate(report.months, today()) : null), [report]);
   const [current, setCurrent] = useState<string>(nowWeek?.id ?? OVERVIEW);
@@ -65,31 +78,33 @@ export function RoadmapWeeksView({ report }: { report: RoadmapReport | null }) {
       </p>
     );
   }
+  const now = today();
   const order = [OVERVIEW, ...weeks.map((w) => w.id), UNDATED];
   const idx = order.indexOf(current);
   const go = (id: string) => { setCurrent(id); setCopied(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const week: RoadmapWeek | undefined = weeks.find((w) => w.id === current);
   const month = week ? report.months.find((m) => m.month === week.month) : undefined;
   const items = week ? report.items[week.id] ?? [] : [];
+  const topic = week ? report.topics[week.code] : undefined;
   const copy = async () => {
     if (!week) return;
     try {
-      await navigator.clipboard.writeText(weekReportText(week, items, (s) => STATUS[s].label));
+      await navigator.clipboard.writeText(weekReportText(week, items, (s) => STATUS[s].label, topic));
       setCopied(true);
     } catch { setCopied(false); }
   };
   const label = (w: RoadmapWeek) => (w.kind === "cadangan" ? `Hari cadangan · ${w.rangeText}` : `${w.code} ${w.title}`);
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
       {/* Phone/tablet: dropdown */}
       <label className="block lg:hidden">
         <span className="mb-1 block text-xs font-semibold text-navy">Pilih minggu</span>
         <select value={current} onChange={(e) => go(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
-          <option value={OVERVIEW}>Kalender ringkas</option>
+          <option value={OVERVIEW}>Tabel kurikulum (semua minggu)</option>
           {report.months.map((m) => (
             <optgroup key={m.month} label={`${m.title} (${m.rangeText})`}>
-              {m.weeks.map((w) => <option key={w.id} value={w.id}>{label(w)}{w.kind === "topic" ? ` · ${w.rangeText}` : ""}{w.id === nowWeek?.id ? " · minggu ini" : ""}</option>)}
+              {m.weeks.map((w) => <option key={w.id} value={w.id}>{w.kind === "topic" ? `Minggu ke-${w.weekNo} · ` : ""}{label(w)}{w.id === nowWeek?.id ? " · minggu ini" : ""}</option>)}
             </optgroup>
           ))}
           <option value={UNDATED}>Tanpa tanggal ({report.undated.length})</option>
@@ -100,7 +115,7 @@ export function RoadmapWeeksView({ report }: { report: RoadmapReport | null }) {
       <nav aria-label="Minggu roadmap" className="hidden self-start overscroll-contain rounded-2xl border border-border bg-card px-3 pb-3 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
         <button type="button" onClick={() => go(OVERVIEW)} ref={current === OVERVIEW ? activeRef : undefined}
           className={`mt-3 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold ${current === OVERVIEW ? "bg-marine text-white" : "text-navy hover:bg-muted"}`}>
-          <CalendarRange className="h-3.5 w-3.5" /> Kalender ringkas
+          <Table2 className="h-3.5 w-3.5" /> Tabel kurikulum (semua minggu)
         </button>
         {report.months.map((m) => (
           <div key={m.month} className="mt-3">
@@ -116,12 +131,16 @@ export function RoadmapWeeksView({ report }: { report: RoadmapReport | null }) {
                     <button type="button" onClick={() => go(w.id)} ref={on ? activeRef : undefined} aria-current={on ? "page" : undefined}
                       className={`w-full rounded-lg px-2 py-1.5 text-left text-xs ${on ? "bg-marine text-white" : "text-navy hover:bg-muted"}`}>
                       <span className="flex items-start justify-between gap-2">
-                        <span className={w.kind === "cadangan" ? "italic" : "font-semibold"}>{w.status ? `${w.status} ` : ""}{label(w)}</span>
-                        {n ? <span className={`shrink-0 rounded-full px-1.5 text-[10px] font-bold ${on ? "bg-white/25" : "bg-marine/10 text-marine"}`}>{n}</span> : null}
+                        <span className={w.kind === "cadangan" ? "italic" : "font-semibold"}>
+                          {w.kind === "topic" ? `Minggu ke-${w.weekNo}` : "Hari cadangan"}
+                        </span>
+                        {n ? <span className={`shrink-0 rounded-full px-1.5 text-[10px] font-bold ${on ? "bg-white/25" : "bg-marine/10 text-marine"}`} title="Jumlah bukti pekerjaan">{n}</span> : null}
                       </span>
-                      <span className={`block text-[11px] ${on ? "text-white/80" : "text-muted-foreground"}`}>
-                        {w.kind === "topic" ? `${w.rangeText} · Minggu ke-${w.weekNo}` : "Mengejar yang tertinggal dan rekap bulan"}
-                        {w.id === nowWeek?.id ? " · minggu ini" : ""}
+                      <span className={`block text-[11px] ${on ? "text-white/90" : "text-navy/80"}`}>
+                        {w.kind === "topic" ? `${w.status ? `${w.status} ` : ""}${w.code} ${w.title}` : "Mengejar yang tertinggal dan rekap bulan"}
+                      </span>
+                      <span className={`block text-[11px] ${on ? "text-white/75" : "text-muted-foreground"}`}>
+                        {w.rangeText}{w.id === nowWeek?.id ? " · minggu ini" : ""}
                       </span>
                     </button>
                   </li>
@@ -138,10 +157,23 @@ export function RoadmapWeeksView({ report }: { report: RoadmapReport | null }) {
 
       <div className="min-w-0 space-y-4">
         {current === OVERVIEW ? (
-          <article className="rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-8">
-            <h2 className="mb-3 font-display text-xl font-bold text-navy">{report.title}: Kalender ringkas</h2>
-            <ReleaseMarkdown>{report.calendar}</ReleaseMarkdown>
-            <p className="mt-4 text-xs text-muted-foreground">Pilih minggu di daftar samping untuk melihat rencana roadmap dan pekerjaan kesiapan rilis pada tanggal-tanggalnya.</p>
+          <article className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6">
+            <div>
+              <h2 className="font-display text-xl font-bold text-navy">Materi Pembelajaran per Minggu</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Topik Materi, Deskripsi, dan Output mengikuti tabel kurikulum magang. Kolom Bukti berisi status di roadmap, dokumen output,
+                dan jumlah pekerjaan yang tercatat pada minggu itu. Klik baris untuk melihat buktinya.
+              </p>
+            </div>
+            {Object.keys(report.topics).length ? (
+              <CurriculumOverviewTable report={report} docs={docs} today={now} nowWeekId={nowWeek?.id ?? null} onSelect={go} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Tabel kurikulum (dokumen/roadmap/KURIKULUM_MATERI.md) tidak ada di server ini.</p>
+            )}
+            <details className="rounded-xl bg-muted/40 p-3 text-xs">
+              <summary className="cursor-pointer font-semibold text-navy">Kalender ringkas di roadmap</summary>
+              <div className="mt-2"><ReleaseMarkdown>{report.calendar}</ReleaseMarkdown></div>
+            </details>
           </article>
         ) : current === UNDATED ? (
           <article className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-8">
@@ -151,30 +183,46 @@ export function RoadmapWeeksView({ report }: { report: RoadmapReport | null }) {
           </article>
         ) : week ? (
           <>
-            <article className="rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-8">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {month?.title} · {week.kind === "topic" ? `Minggu ke-${week.weekNo} dari 24` : "Hari cadangan"}{week.id === nowWeek?.id ? " · minggu ini" : ""}
-              </p>
-              <h2 className="mt-1 font-display text-xl font-bold text-navy">
-                {week.status ? `${week.status} ` : ""}{week.kind === "topic" ? `${week.code} ${week.title}` : `Hari cadangan Bulan ${week.month}`}
-              </h2>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-navy"><CalendarDays className="h-4 w-4 text-marine" /> {fmtDay(week.start)}{week.end !== week.start ? ` – ${fmtDay(week.end)}` : ""}</p>
-              {week.markdown ? <div className="mt-4"><ReleaseMarkdown key={week.id}>{week.markdown}</ReleaseMarkdown></div> : null}
+            <article className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {month?.title} · {week.kind === "topic" ? `Minggu ke-${week.weekNo} dari 24` : "Hari cadangan"}{week.id === nowWeek?.id ? " · minggu ini" : ""}
+                </p>
+                <h2 className="mt-1 flex flex-wrap items-center gap-2 font-display text-xl font-bold text-navy">
+                  {week.kind === "topic" ? `${week.code} ${topic?.title ?? week.title}` : `Hari cadangan Bulan ${week.month}`}
+                  {week.kind === "topic" ? <RoadmapStatusBadge week={week} today={now} /> : null}
+                </h2>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-navy"><CalendarDays className="h-4 w-4 text-marine" /> {fmtDay(week.start)}{week.end !== week.start ? ` – ${fmtDay(week.end)}` : ""}</p>
+              </div>
+              {week.kind === "topic" ? (
+                <WeekTopicTable week={week} topic={topic} items={items} docs={docs} today={now} onOpenDoc={onOpenDoc} />
+              ) : week.markdown ? (
+                <ReleaseMarkdown key={week.id}>{week.markdown}</ReleaseMarkdown>
+              ) : null}
+              {week.kind === "topic" && week.markdown ? (
+                <details className="rounded-xl bg-muted/40 p-3 text-xs">
+                  <summary className="cursor-pointer font-semibold text-navy">Rencana harian di roadmap</summary>
+                  <div className="mt-2"><ReleaseMarkdown key={week.id}>{week.markdown}</ReleaseMarkdown></div>
+                </details>
+              ) : null}
               {month?.intro ? (
-                <details className="mt-4 rounded-xl bg-muted/40 p-3 text-xs">
+                <details className="rounded-xl bg-muted/40 p-3 text-xs">
                   <summary className="cursor-pointer font-semibold text-navy">Catatan {month.title.split(":")[0]} di roadmap</summary>
                   <div className="mt-2"><ReleaseMarkdown>{month.intro}</ReleaseMarkdown></div>
                 </details>
               ) : null}
             </article>
-            <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-8">
+            <section id="bukti-pekerjaan" className="scroll-mt-4 space-y-3 rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-bold text-navy">Pekerjaan kesiapan rilis minggu ini ({items.length})</h3>
+                <h3 className="font-display text-lg font-bold text-navy">Bukti pekerjaan minggu ini ({items.length})</h3>
                 <button type="button" onClick={() => void copy()} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-navy hover:bg-muted">
                   {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <ClipboardCopy className="h-3.5 w-3.5" />} {copied ? "Tersalin" : "Salin untuk laporan"}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">Dari KESIAPAN_RILIS.md, menurut tanggal pada tiap butir. Tanggal di akhir pekan ikut minggu sebelumnya.</p>
+              <p className="text-xs text-muted-foreground">
+                Dari KESIAPAN_RILIS.md menurut tanggal tiap butir (tanggal di akhir pekan ikut minggu sebelumnya). Kolom Bukti berisi kode Catatan Perbaikan
+                dan hasil uji; klik kode untuk membaca isinya. Klik judul pekerjaan untuk rinciannya.
+              </p>
               <ItemsTable items={items} />
             </section>
           </>

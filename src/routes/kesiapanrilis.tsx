@@ -33,6 +33,8 @@ function ReleaseReadinessPage() {
   const [password, setPassword] = useState("");
   const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes } | null>(null);
   const [view, setView] = useState<View>("weeks");
+  // Output document opened from the weekly report ("bulan-1/ERD"), shown in the outputs tab.
+  const [focusDoc, setFocusDoc] = useState<string | null>(null);
   const login = useMutation({
     mutationFn: () => fetchFn({ data: { username: username.trim(), password } }),
     onSuccess: (res) => { setDoc(res); setPassword(""); },
@@ -70,11 +72,12 @@ function ReleaseReadinessPage() {
           </span>
         </p>
         {view === "weeks" ? (
-          <RoadmapWeeksView report={doc.roadmap} />
+          <RoadmapWeeksView report={doc.roadmap} docs={doc.outputs}
+            onOpenDoc={(key) => { setFocusDoc(key); setView("outputs"); window.scrollTo({ top: 0 }); }} />
         ) : view === "board" ? (
           <ReadinessBoardView board={doc.board} />
         ) : view === "outputs" ? (
-          <CurriculumOutputsView docs={doc.outputs} />
+          <CurriculumOutputsView docs={doc.outputs} focusKey={focusDoc} />
         ) : (
           <article className="mx-auto max-w-4xl rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-8">
             <ReleaseMarkdown>{doc.markdown}</ReleaseMarkdown>

@@ -11,6 +11,7 @@
 //   * a cadangan week also shows any other "##" section that names its dates
 //     (e.g. "Posisi sekarang ... hari cadangan 18–20 Nov").
 import type { BoardCard, BoardColumnKey, ReadinessBoard } from "./readiness-board";
+import { parseCurriculumTopics, type CurriculumTopic } from "./curriculum-topics";
 
 export type RoadmapWeek = {
   id: string;
@@ -26,6 +27,10 @@ export type RoadmapWeek = {
   start: string;
   end: string;
   status: string | null;
+  /** What the roadmap says is done for the topic ("✅ login, profil, …" or the note after the status). */
+  statusNote: string | null;
+  /** What the roadmap says is still open ("Sisa" column), if any. */
+  remaining: string | null;
   markdown: string;
 };
 export type RoadmapMonth = { month: number; title: string; rangeText: string; intro: string; weeks: RoadmapWeek[] };
@@ -39,6 +44,8 @@ export type RoadmapReport = {
   undated: ReportItem[];
   /** The roadmap's "Kalender ringkas" section, as written. */
   calendar: string;
+  /** Curriculum topics (Topik Materi, Deskripsi, Output) per code "N.k"; empty without the file. */
+  topics: Record<string, CurriculumTopic>;
 };
 
 const MONTHS: Record<string, number> = {
@@ -109,21 +116,24 @@ export function parseRoadmap(md: string): { title: string; months: RoadmapMonth[
     const monthTitle = sec ? sec.heading.replace(/\s*\(.*$/, "") : `Bulan ${month}`;
     const intro = sec ? trimBody(sec.body.filter((l) => !/^\|/.test(l)).join("\n").split("\n### ")[0].split("\n")) : "";
     const weeks: RoadmapWeek[] = [];
-    const add = (code: string, kind: RoadmapWeek["kind"], rangeText: string, t: string, status: string | null, markdown: string) => {
+    const add = (code: string, kind: RoadmapWeek["kind"], rangeText: string, t: string, status: string | null, markdown: string,
+      statusNote: string | null = null, remaining: string | null = null) => {
       const r = rangeParts(rangeText);
       if (!r || r[0].m == null || r[1].m == null) return;
       weeks.push({
         id: `w-${code}`, month, code, kind, weekNo: kind === "topic" ? ++weekNo : null, title: t,
         rangeText: clean(rangeText), start: iso(r[0].y ?? yearOf(r[0].m), r[0].m, r[0].d), end: iso(r[1].y ?? yearOf(r[1].m), r[1].m, r[1].d),
-        status, markdown,
+        status, statusNote, remaining, markdown,
       });
     };
     for (let k = 1; k <= 4; k++) {
       const code = `${month}.${k}`;
       const head = h3.find((s) => s.heading.startsWith(`${code} `));
       if (head) {
+        // "3.1 Dynamic CMS (Sen 23 – Jum 27 Nov), status 🟡 (inti selesai 18 Nov)"
+        const note = /status\s+[✅🟡⬜⏳]\s*\((.+)\)\s*$/u.exec(head.heading)?.[1] ?? null;
         add(code, "topic", cells[1 + k], head.heading.slice(code.length + 1).replace(/\s*\(.*$/, "").trim(),
-          STATUS.exec(head.heading)?.[0] ?? null, `#### ${head.heading}\n\n${trimBody(head.body)}`);
+          STATUS.exec(head.heading)?.[0] ?? null, `#### ${head.heading}\n\n${trimBody(head.body)}`, note);
         continue;
       }
       // Months 1-2: the topic is a row of the month table.
@@ -133,8 +143,12 @@ export function parseRoadmap(md: string): { title: string; months: RoadmapMonth[
       let headerIdx = rowIdx;
       while (headerIdx > 0 && /^\|/.test(tableLines[headerIdx - 1])) headerIdx--;
       const rowCells = tableLines[rowIdx].split("|").slice(1, -1).map((c) => c.trim());
+      const headCells = tableLines[headerIdx].split("|").slice(1, -1).map((c) => c.trim().toLowerCase());
+      const cell = (name: string) => { const i = headCells.indexOf(name); return i >= 0 ? rowCells[i] || null : null; };
+      const statusCell = cell("status");
       add(code, "topic", cells[1 + k], rowCells[1] ?? `Topik ${code}`, STATUS.exec(rowCells.slice(2).join(" "))?.[0] ?? null,
-        [tableLines[headerIdx], tableLines[headerIdx + 1], tableLines[rowIdx]].join("\n"));
+        [tableLines[headerIdx], tableLines[headerIdx + 1], tableLines[rowIdx]].join("\n"),
+        statusCell && statusCell.replace(STATUS, "").trim() ? statusCell.replace(/^[✅🟡⬜⏳]\s*/u, "") : null, cell("sisa"));
     }
     const cad = clean(cells[6] ?? "");
     if (cad && cad !== "–" && cad !== "-") {
@@ -149,7 +163,7 @@ export function parseRoadmap(md: string): { title: string; months: RoadmapMonth[
 
 /** Places every dated readiness card in the roadmap week of its date (a date between two
  *  weeks, e.g. a weekend, belongs to the week before it). */
-export function buildRoadmapReport(roadmapMd: string, board: ReadinessBoard): RoadmapReport {
+export function buildRoadmapReport(roadmapMd: string, board: ReadinessBoard, curriculumMd = ""): RoadmapReport {
   const { title, months } = parseRoadmap(roadmapMd);
   const weeks = months.flatMap((m) => m.weeks).sort((a, b) => a.start.localeCompare(b.start));
   const items: Record<string, ReportItem[]> = Object.fromEntries(weeks.map((w) => [w.id, []]));
@@ -163,17 +177,18 @@ export function buildRoadmapReport(roadmapMd: string, board: ReadinessBoard): Ro
   }
   for (const id of Object.keys(items)) items[id].sort((a, b) => a.card.date!.localeCompare(b.card.date!));
   const cal = sections(roadmapMd, "##").find((s) => /^Kalender/i.test(s.heading));
-  return { title, months, items, undated, calendar: cal ? trimBody(cal.body) : "" };
+  return { title, months, items, undated, calendar: cal ? trimBody(cal.body) : "", topics: curriculumMd ? parseCurriculumTopics(curriculumMd) : {} };
 }
 
 /** Plain text of one week for a report message (Maganghub / supervisor). */
-export function weekReportText(week: RoadmapWeek, items: ReportItem[], label: (s: BoardColumnKey) => string): string {
+export function weekReportText(week: RoadmapWeek, items: ReportItem[], label: (s: BoardColumnKey) => string, topic?: CurriculumTopic): string {
   const head = week.kind === "cadangan"
     ? `Hari cadangan Bulan ${week.month} (${week.rangeText})`
-    : `Minggu ke-${week.weekNo} (${week.rangeText}) — Topik ${week.code} ${week.title}`;
+    : `Minggu ke-${week.weekNo} (${week.rangeText}) — Topik ${week.code} ${topic?.title ?? week.title}`;
   const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
-  const lines = items.map((i) => `- ${fmt(i.card.date!)}: ${i.card.title} — ${label(i.status)}`);
-  return [head, ...(lines.length ? lines : ["- (belum ada pekerjaan kesiapan rilis bertanggal di minggu ini)"])].join("\n");
+  const lines = items.map((i) => `- ${fmt(i.card.date!)}: ${i.card.title}${i.card.meta ? ` (${i.card.meta})` : ""} — ${label(i.status)}`);
+  const about = topic ? [`Output: ${topic.output}`, ...(week.statusNote ? [`Status: ${week.statusNote}`] : []), ...(week.remaining ? [`Sisa: ${week.remaining}`] : [])] : [];
+  return [head, ...about, "Bukti pekerjaan:", ...(lines.length ? lines : ["- (belum ada pekerjaan kesiapan rilis bertanggal di minggu ini)"])].join("\n");
 }
 
 /** The week that contains a date, or the last one that started before it. */

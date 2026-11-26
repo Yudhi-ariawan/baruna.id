@@ -43,8 +43,14 @@ export const getReleaseReadiness = createServerFn({ method: "POST" })
       () => Promise<string>
     >;
     const roadmapLoad = Object.values(roadmapLoaders)[0];
+    // Curriculum table of the signed PDF (Topik Materi, Deskripsi, Output), also private.
+    const curriculumLoaders = import.meta.glob("../../../dokumen/roadmap/KURIKULUM_MATERI.md", { query: "?raw", import: "default" }) as Record<
+      string,
+      () => Promise<string>
+    >;
+    const curriculumLoad = Object.values(curriculumLoaders)[0];
     const board = parseReadiness(markdown);
-    const roadmap = roadmapLoad ? buildRoadmapReport(await roadmapLoad(), board) : null;
+    const roadmap = roadmapLoad ? buildRoadmapReport(await roadmapLoad(), board, curriculumLoad ? await curriculumLoad() : "") : null;
     // Sections of CATATAN_PERBAIKAN.md, so evidence codes ("2z", "2bj–2bm") can be opened on the page.
     const { default: catatan } = await import("../../../dokumen/CATATAN_PERBAIKAN.md?raw");
     return { markdown, board, outputs: toCurriculumDocs(files), roadmap, notes: parseCatatanNotes(catatan) };

@@ -3,10 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { MONTH_TITLES, type CurriculumDoc } from "@/lib/release/curriculum-outputs";
+import { docKey } from "@/lib/release/curriculum-topics";
 import { ReleaseMarkdown } from "./ReleaseMarkdown";
 
-export function CurriculumOutputsView({ docs }: { docs: CurriculumDoc[] }) {
-  const [current, setCurrent] = useState(0);
+/** `focusKey` ("bulan-1/ERD") opens that document, e.g. when it is chosen in the weekly report. */
+export function CurriculumOutputsView({ docs, focusKey = null }: { docs: CurriculumDoc[]; focusKey?: string | null }) {
+  const [current, setCurrent] = useState(() => Math.max(0, docs.findIndex((d) => docKey(d.month, d.slug) === focusKey)));
+  useEffect(() => {
+    const i = docs.findIndex((d) => docKey(d.month, d.slug) === focusKey);
+    if (i >= 0) setCurrent(i);
+  }, [docs, focusKey]);
   const months = useMemo(() => [...new Set(docs.map((d) => d.month))], [docs]);
   // Keeps the open document visible in the side list (the list scrolls on its own).
   const activeRef = useRef<HTMLButtonElement | null>(null);
