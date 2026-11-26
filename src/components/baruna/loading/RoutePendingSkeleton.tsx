@@ -5,13 +5,19 @@
 // The router can also render this for the root route itself (during server render),
 // where the app providers (language, viewer) are not mounted yet. The Navbar needs
 // them, so it is only drawn when they exist; otherwise a plain skeleton is shown.
+//
+// Inside the Konsol Kurasi and Portal Admin (ConsoleShell) a child page loads within the
+// console's own sidebar and header, so only the content skeleton is drawn there.
 import { useContext } from "react";
 import { Navbar } from "@/components/baruna/Navbar";
 import { HomeExperienceContext } from "@/components/baruna/home-experience";
 import { PageSkeleton } from "./Skeletons";
+import { InsideConsoleContext } from "./console-context";
 
 export function RoutePendingSkeleton({ label = "Memuat halaman…", withStats = false }: { label?: string; withStats?: boolean }) {
   const hasProviders = useContext(HomeExperienceContext) !== null;
+  const insideConsole = useContext(InsideConsoleContext);
+  if (insideConsole) return <PageSkeleton label={label} withStats={withStats} />;
   return (
     <div className="min-h-screen bg-background">
       {hasProviders ? <Navbar /> : null}

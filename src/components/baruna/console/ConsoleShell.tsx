@@ -3,6 +3,7 @@ import { ChevronRight, ExternalLink, LogOut, Menu, ShieldAlert, ShieldCheck, Use
 import { useEffect, useState, type ReactNode } from "react";
 import type { ConsoleUser } from "./useConsoleSession";
 import { LoadingSkeleton } from "./LoadingSkeleton";
+import { InsideConsoleContext } from "@/components/baruna/loading/console-context";
 
 export interface ConsoleNavItem {
   label: string;
@@ -207,7 +208,10 @@ export function ConsoleShell({
 
         {/* Page Content Body */}
         <main className="flex-1 p-4 sm:p-8">
-          <div className="mx-auto max-w-7xl">{children}</div>
+          <div className="mx-auto max-w-7xl">
+            {/* Child pages that are still loading show the content skeleton only, not the public Navbar. */}
+            <InsideConsoleContext.Provider value={true}>{children}</InsideConsoleContext.Provider>
+          </div>
         </main>
       </div>
     </div>

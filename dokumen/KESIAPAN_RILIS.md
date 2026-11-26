@@ -201,6 +201,7 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Saat data dimuat, semua halaman kini menampilkan bentuk abu-abu berkilau seperti di dashboard admin, menggantikan teks "Loading…/Memuat…" di sekitar 50 tempat. Contohnya dashboard peserta, profil, Trainer Portal, permintaan expert, Knowledge Hub, dropdown formulir, dan pemeriksaan sesi.
   - Perpindahan halaman yang lambat juga menampilkan skeleton dengan Navbar.
   - Bukti: build lulus; 9 halaman utama merespons 200; skeleton terlihat di browser saat data ditahan 4 detik dan hilang setelah data datang.
+  - **Perbaikan 26 Nov (temuan pemilik proyek di Pemantauan Progres):** di Konsol Kurasi dan Portal Admin, skeleton ini ikut menggambar Navbar situs publik di dalam area konten, sehingga logo menumpuk menu. Sekarang di dalam konsol hanya kerangka isinya yang tampil; halaman publik tetap memakai Navbar. Bukti: `tsc`, lint, dan build lulus.
   - Belum diuji manual.
 - **Penugasan Expert dibuka lagi (20 Nov, Slide 38, CATATAN_PERBAIKAN 2bx):**
   - Sekarang: pengguna mengirim permintaan expert lagi, dan admin memeriksa, meminta info, mencocokkan, lalu menugaskan di Portal Admin → **Penugasan Expert** (menu ini kembali, dengan lencana).
