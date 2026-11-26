@@ -1768,7 +1768,19 @@ Dicek 26 Nov: database intern-update berisi 0 permintaan pelatihan, jadi tidak a
   - tidak layak;
   - program baru (draf, isi, tautan, hasil untuk pemohon);
   - migrasi dijalankan ulang, termasuk 2a sesudah 2b.
-- `npm run test:tna` (baru, ke database asli dengan RLS per peran) menunggu migrasi 92–93.
+- `npm run test:tna` (baru, ke database asli dengan RLS per peran) sebelum migrasi **0/1**: yang gagal hanya cek "jalankan migrasi".
+- **Sesudah migrasi 92–93 (dijalankan pemilik proyek, 26 Nov): `test:tna` 40/40.** Yang diuji:
+  - Operator membaca permintaan pelatihan lewat RLS (bukan jenis lain), Minta Perbaikan saat cek kelengkapan, menugaskan reviewer, tidak bisa Minta Perbaikan setelah review;
+  - Setujui langsung ditolak;
+  - TNA berkelompok, dua klik bersamaan, permintaan tidak bisa diambil Operator lain, pemohon tidak membaca tabel TNA;
+  - review dulu, halaman lama, penyusun lain;
+  - Tolak dikunci selama diajukan;
+  - dikembalikan lalu diajukan lagi, dua klik Setujui bersamaan (hanya satu diproses), kedua permintaan disetujui;
+  - alasan dan tautan program untuk pemohon (pemohon lain tidak bisa membaca), jejak audit lengkap;
+  - program baru: draf milik Operator, masih draf, terbuka di Program Academy, pemohon melihat "sedang disiapkan" tanpa data internal draf;
+  - tidak layak: ditutup dengan alasan.
+- Regresi sesudah migrasi lulus: `training-requests` 34/34, `duplicate-check` 22/22, `review-lockdown` 13/13, `training-categories` 12/12, `academy-programs` 21/21, `lifecycle` 7+7, `kh-roles` 20/20, `console-roles`, `console-decisions`, `console-badges` 8/8, `live-notifications` 14/14, `service-request-notifications` 18/18.
+  - `live-notifications` sempat 13/14 karena server dev belum memuat modul `my-learning.functions.ts` (balasan HTML). File itu tidak berubah, dan setelah modul dimuat hasilnya 14/14.
 - Uji yang disesuaikan:
   - `test:training-requests`: jalur "disetujui" menjadi "Setujui langsung ditolak, lalu ditutup";
   - `test:console-decisions`: keputusan Permintaan Pelatihan diuji dengan `reject`;
@@ -2736,8 +2748,8 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261123040000_expert_assignment_approval.sql` (Penugasan Expert #4b: Operator/Admin mengusulkan 1–3 kandidat, Approver/Admin lain menyetujui; status `assignment_review`; tugaskan langsung ditutup). Lihat bagian 2ch. **Jalankan setelah `20261123030000`**, bersamaan dengan kode branch ini: sesudah migrasi, tombol *Tugaskan Expert* versi lama akan ditolak database. Pengecek: baris 89. **Sudah dijalankan di intern-update (23 Nov).**
 - `20261124010000_expert_candidate_drafts.sql` (Profile Claim #3a: profil expert tanpa akun / *Candidate Expert Draft*, tautan klaim, daftar Profil Tanpa Akun; Operator/Admin). Lihat bagian 2ci. Pengecek: baris 90. **Sudah dijalankan di intern-update (24 Nov).**
 - `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91. **Sudah dijalankan di intern-update (24 Nov).**
-- `20261126010000_training_need_analysis.sql` (Request a Training #2a: TNA berkelompok, rekomendasi, persetujuan Approver/Admin lain; Operator membaca permintaan, cek kelengkapan, menugaskan reviewer; *Setujui* langsung ditutup). Tabel baru `training_need_analyses` dan `training_need_analysis_requests`, policy baca Operator, dan pengganti `finalize_decision`, `return_for_revision`, `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `can_read_review_subject`, `enforce_review_decision_rules`. Lihat bagian 2ck. Jalankan setelah `20261021110000` dan `20261120030000`, **bersamaan dengan kode branch ini**: sesudah migrasi, tombol *Setujui* versi lama ditolak database. Pengecek: baris 92.
-- `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93.
+- `20261126010000_training_need_analysis.sql` (Request a Training #2a: TNA berkelompok, rekomendasi, persetujuan Approver/Admin lain; Operator membaca permintaan, cek kelengkapan, menugaskan reviewer; *Setujui* langsung ditutup). Tabel baru `training_need_analyses` dan `training_need_analysis_requests`, policy baca Operator, dan pengganti `finalize_decision`, `return_for_revision`, `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `can_read_review_subject`, `enforce_review_decision_rules`. Lihat bagian 2ck. Jalankan setelah `20261021110000` dan `20261120030000`, **bersamaan dengan kode branch ini**: sesudah migrasi, tombol *Setujui* versi lama ditolak database. Pengecek: baris 92. **Sudah dijalankan di intern-update (26 Nov).**
+- `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93. **Sudah dijalankan di intern-update (26 Nov).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

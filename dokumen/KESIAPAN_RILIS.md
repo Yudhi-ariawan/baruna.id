@@ -117,11 +117,11 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - **Tindak lanjut (#2b):**
     - pemohon melihat kartu *BARUNA recommendation* berisi tautan program;
     - untuk program baru, sistem membuat draf Master Course atas nama penyusun TNA, yang dilengkapi dan disetujui orang lain di Program Academy.
-  - Migrasi `20261126010000` dan `20261126020000` (pengecek baris 92–93) **belum dijalankan**.
+  - Migrasi `20261126010000` dan `20261126020000` (pengecek baris 92–93) sudah dijalankan 26 Nov.
   - Bukti:
     - PGlite 58/58;
-    - `test:tna` menunggu migrasi;
-    - `test:training-requests`, `test:console-decisions`, `test:console-roles`, dan `test:console-badges` disesuaikan;
+    - `test:tna` **40/40**;
+    - regresi lulus: `training-requests` 34/34, `duplicate-check` 22/22, `review-lockdown` 13/13, `training-categories` 12/12, `academy-programs` 21/21, `lifecycle` 7+7, `kh-roles` 20/20, `console-roles`, `console-decisions`, `console-badges` 8/8, `live-notifications` 14/14, `service-request-notifications` 18/18;
     - `tsc`, lint, dan `build` lulus.
   - Belum diuji manual.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
