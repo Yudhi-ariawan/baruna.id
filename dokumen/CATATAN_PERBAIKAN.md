@@ -1796,6 +1796,20 @@ Dicek 26 Nov: database intern-update berisi 0 permintaan pelatihan, jadi tidak a
   - `test:console-badges`: lencana pemutus termasuk TNA.
 - `tsc`, lint, dan `build` lulus.
 
+**Uji manual langkah 1–8 (26 Nov):** sesuai, yaitu pengajuan, cek kelengkapan, Minta Perbaikan, penugasan reviewer, rekomendasi, tombol Setujui hilang untuk Approver, TNA disusun dan diajukan, disetujui, pemohon melihat *BARUNA recommendation*.
+
+**Langkah 9 (TNA "Tidak layak": dikembalikan, diperbaiki, disetujui) diotomatiskan di `test:tna`:**
+- Bagian "Tidak layak" diperluas mengikuti 9a–9h:
+  - permintaan yang sudah disetujui lewat TNA tidak muncul lagi di pilihan;
+  - TNA terkunci selama diajukan;
+  - Kembalikan tanpa catatan atau dengan catatan < 10 karakter ditolak dan TNA tidak berubah;
+  - permintaan belum diputuskan selama TNA dikembalikan;
+  - Operator melihat catatan pengembalian dan bisa mengubah kolom lagi;
+  - setelah diajukan ulang dan disetujui, permintaan ditutup dan tindak lanjutnya tanpa program;
+  - pemohon membaca alasan versi perbaikan (bukan versi lama), kartu rekomendasi disembunyikan, dan pemohon tidak bisa membaca isi TNA atau catatan Approver;
+  - jejak audit lengkap.
+- **`test:tna` 58/58**, data uji tersisa 0.
+
 ---
 
 ## 2cj. Profile Claim: klaim profil, Match Check, dan penautan (#3b, 24 Nov; Slide 37; Gap Matrix D5)

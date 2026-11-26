@@ -62,11 +62,11 @@ async function submitRequest(user, topic) {
 }
 const statusOf = async (id) => (await svc.from("review_subjects").select("current_status").eq("id", id).single()).data?.current_status;
 const updatedAt = async (id) => (await svc.from("training_need_analyses").select("updated_at").eq("id", id).single()).data?.updated_at;
-async function reviewDone(op, reviewer, sid) {
+async function reviewDone(op, reviewer, sid, recommendation = "approve") {
   const a = await op.c.rpc("assign_reviewer", { _subject_id: sid, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
   if (a.error) throw new Error(`assign: ${a.error.message}`);
   const { data: rec, error } = await reviewer.c.from("review_records").insert({ subject_id: sid, reviewer_id: reviewer.id, assignment_id: a.data,
-    recommendation: "approve", rationale: "Uji otomatis", criteria: {}, status: "draft" }).select("id").single();
+    recommendation, rationale: "Uji otomatis", criteria: {}, status: "draft" }).select("id").single();
   if (error) throw new Error(`record: ${error.message}`);
   const s = await reviewer.c.rpc("submit_review_recommendation", { _record_id: rec.id });
   if (s.error) throw new Error(`submit rec: ${s.error.message}`);
@@ -188,17 +188,64 @@ try {
   r = await operator.c.rpc("tna_outcome", { _id: T2 });
   check(r.data?.program?.draftId === draftId && r.data.program.stage === "preparing", "konsol melihat tahap draf");
 
-  console.log("\n== Tidak layak");
-  const S4 = await submitRequest(requester2, `TDD Pengemasan ikan asap ${stamp}`);
-  await reviewDone(operator, reviewer, S4);
-  r = await operator.c.rpc("tna_create", { _title: `TDD Ikan Asap ${stamp}`, _subject_ids: [S4] });
+  // Mirrors manual test step 9 (9a-9h): a "close" TNA is returned, revised, resubmitted, approved.
+  console.log("\n== Tidak layak (langkah 9 uji manual)");
+  const S4 = await submitRequest(requester2, `TDD Pelatihan Drone Pemantauan Laut ${stamp}`);
+  check((await statusOf(S4)) === "pending", "9a pemohon mengirim permintaan C");
+  await reviewDone(operator, reviewer, S4, "reject");
+  check((await statusOf(S4)) === "decision_pending", "9b-9c Operator menugaskan reviewer, reviewer merekomendasikan reject");
+  r = await operator.c.rpc("tna_candidate_requests", { _analysis_id: null, _search: "rumput laut" });
+  const candIds = (r.data ?? []).map((x) => x.id);
+  check(!r.error && candIds.includes(S4) && !candIds.includes(S1) && !candIds.includes(S2),
+    `9d permintaan yang sudah disetujui lewat TNA tidak muncul lagi di pilihan (${msg(r)})`);
+  r = await operator.c.rpc("tna_create", { _title: `TDD Drone pemantauan laut ${stamp}`, _subject_ids: [S4] });
   const T3 = r.data;
-  await operator.c.rpc("tna_save", { _id: T3, _fields: fields({ recommendation: "close", recommendationNote: "Kebutuhan sudah dipenuhi program pemerintah daerah setempat." }), _expected_updated_at: await updatedAt(T3) });
-  await operator.c.rpc("tna_submit", { _id: T3, _expected_updated_at: await updatedAt(T3) });
+  check(!r.error && Boolean(T3), `9d Operator membuat TNA kedua (${msg(r)})`);
+  const closeNote1 = "Pelatihan drone di luar cakupan program BARUNA saat ini.";
+  r = await operator.c.rpc("tna_save", { _id: T3, _fields: fields({ summary: "Satu instansi meminta pelatihan penggunaan drone untuk pemantauan laut.",
+    competencyGap: "Belum ada kebutuhan kompetensi yang terukur dan peserta belum teridentifikasi.", targetParticipants: "Staf pengawasan",
+    participantEstimate: 10, priority: "low", recommendation: "close", recommendationNote: closeNote1 }), _expected_updated_at: await updatedAt(T3) });
+  check(!r.error, `9d rekomendasi "Tidak layak" disimpan (${msg(r)})`);
+  r = await operator.c.rpc("tna_submit", { _id: T3, _expected_updated_at: await updatedAt(T3) });
+  r = await approver.c.rpc("tna_get", { _id: T3 });
+  check(r.data?.status === "submitted" && r.data.canEdit === false, `9d TNA menunggu persetujuan dan terkunci (${r.data?.status ?? msg(r)})`);
+
+  const before = await updatedAt(T3);
+  r = await approver.c.rpc("tna_decide", { _id: T3, _decision: "return", _note: "", _expected_updated_at: before });
+  const r2 = await approver.c.rpc("tna_decide", { _id: T3, _decision: "return", _note: "pendek", _expected_updated_at: before });
+  check(/tna_return_note_required/.test(msg(r)) && /tna_return_note_required/.test(msg(r2)), `9e Kembalikan tanpa catatan / < 10 karakter ditolak (${msg(r)})`);
+  check((await updatedAt(T3)) === before, "9e TNA tidak berubah setelah penolakan itu");
+  const returnNote = "Tambahkan saran program alternatif untuk pemohon.";
+  r = await approver.c.rpc("tna_decide", { _id: T3, _decision: "return", _note: returnNote, _expected_updated_at: before });
+  check(!r.error, `9e Approver mengembalikan TNA dengan catatan (${msg(r)})`);
+  check((await statusOf(S4)) === "decision_pending", "9e permintaan C belum diputuskan selama TNA dikembalikan");
+
+  r = await operator.c.rpc("tna_get", { _id: T3 });
+  check(r.data?.status === "returned" && r.data.decisionNote === returnNote && r.data.canEdit === true,
+    `9f Operator melihat catatan pengembalian dan kolom bisa diubah lagi (${r.data?.status ?? msg(r)})`);
+  const closeNote2 = "Pelatihan drone di luar cakupan BARUNA saat ini. Silakan ikuti program pemantauan perikanan yang tersedia.";
+  r = await operator.c.rpc("tna_save", { _id: T3, _fields: { recommendationNote: closeNote2 }, _expected_updated_at: await updatedAt(T3) });
+  check(!r.error, `9f alasan rekomendasi diperbaiki (${msg(r)})`);
+  r = await operator.c.rpc("tna_submit", { _id: T3, _expected_updated_at: await updatedAt(T3) });
+  check(!r.error, `9f Operator mengajukan lagi (${msg(r)})`);
+
   r = await approver.c.rpc("tna_decide", { _id: T3, _decision: "approve", _note: null, _expected_updated_at: await updatedAt(T3) });
-  check(!r.error && (await statusOf(S4)) === "rejected", `rekomendasi tidak layak: permintaan ditutup dengan alasan (${msg(r)})`);
+  check(!r.error && (await statusOf(S4)) === "rejected", `9g disetujui: permintaan C ditutup (${msg(r)})`);
+  r = await approver.c.rpc("tna_get", { _id: T3 });
+  check(r.data?.status === "approved", "9g status TNA Disetujui");
+  r = await approver.c.rpc("tna_outcome", { _id: T3 });
+  check(r.data?.recommendation === "close" && !r.data.program && !r.data.offering, `9g tindak lanjut: hanya penutupan, tanpa program (${msg(r)})`);
+
   r = await requester2.c.from("review_decisions").select("rationale").eq("subject_id", S4).eq("decision", "reject");
-  check(/will not be followed up/.test(r.data?.[0]?.rationale ?? ""), "pemohon membaca alasan penutupan");
+  const rationale = r.data?.[0]?.rationale ?? "";
+  check(/will not be followed up/.test(rationale) && rationale.includes(closeNote2) && !rationale.includes(closeNote1),
+    "9h pemohon membaca alasan penutupan versi perbaikan (bukan versi lama)");
+  r = await requester2.c.rpc("my_training_request_outcome", { _subject_id: S4 });
+  check(!r.error && r.data?.recommendation === "close", `9h hasil "close": kotak BARUNA recommendation disembunyikan (${JSON.stringify(r.data ?? r.error).slice(0, 80)})`);
+  r = await requester2.c.from("training_need_analyses").select("id, decision_note");
+  check(!r.error && r.data.length === 0, "9h pemohon tidak bisa membaca isi TNA maupun catatan internal Approver");
+  const { data: audit3 } = await svc.from("governance_audit_log").select("event_type").eq("entity_id", T3);
+  check(["tna_created", "tna_submitted", "tna_returned", "tna_approved"].every((e) => audit3?.some((a) => a.event_type === e)), "jejak audit TNA kedua lengkap");
 } catch (e) {
   failed++;
   console.log("  FAIL", e.message);
