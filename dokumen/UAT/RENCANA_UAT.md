@@ -106,6 +106,7 @@ Setiap penguji memakai **akun uji sesuai perannya**. Akunnya dibagikan terpisah,
 | T2 | Sertifikat masih berlabel CONTOH | UAT-B08 | Menunggu keputusan template/nomor/TTE; skenario menguji alurnya saja |
 | T3 | Target SLA baru ada untuk Permintaan Pelatihan, dan nilainya sementara | UAT-F05, F03 | Menunggu nilai resmi dari mentor |
 | T4 | Email notifikasi ditunda | semua yang menyebut notifikasi | UAT memakai notifikasi lonceng |
+| T5 | **Konfirmasi email saat mendaftar tidak aktif**, dan proyek ini belum pernah mengirim email autentikasi. Dicek 1 Des: dari 26 akun dengan email asli, tidak ada yang pernah dikirimi email konfirmasi atau reset | UAT-A01, A03 | Mentor memutuskan apakah konfirmasi email wajib di produksi. Pengiriman email ke alamat asli perlu dibuktikan, dan untuk produksi perlu SMTP resmi |
 
 ## 9. Template Berita Acara UAT
 
