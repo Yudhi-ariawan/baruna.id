@@ -1701,6 +1701,8 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:** PGlite 17/17 (data lama, menjalankan ulang migrasi, hak, penugasan, tulis langsung ditolak, penarikan, TNA). `tsc`, lint, dan `build` lulus. Migrasi dijalankan 1 Des, lalu `test:tna` **77/77** dan `test:training-requests` 34/34. Regresi: `review-lockdown` 13/13, `duplicate-check` 22/22, `lifecycle` 7+7, `kh-roles` 20/20. Di database, "Uji Ganti Reviewer" kini *under_review* dan kedua penugasannya (reviewer lama dan pengganti) *cancelled*.
 
+**Uji manual pemilik proyek (1 Des), bersama perbaikan 2cm:** Assign, Reassign, dan Cancel di Konsol Kurasi berjalan; permintaan yang sudah disetujui hanya menampilkan riwayat `completed` tanpa tombol; permintaan uji ditarik pemohon dan statusnya *withdrawn*. Skeleton di Konsol Kurasi juga dicek: tidak lagi menampilkan header situs publik.
+
 ---
 
 ## 2cm. Penugasan reviewer ditutup saat pengajuan selesai (1 Des; temuan cek tombol Reassign/Cancel)

@@ -150,7 +150,7 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - migrasi `20261201010000` (pengecek baris 94) menutupnya otomatis lewat trigger, merapikan 3 data lama, dan menolak penugasan ke permintaan yang sudah selesai;
     - di layar, panel penugasan permintaan yang sudah selesai hanya menampilkan riwayat;
     - migrasi dijalankan 1 Des. Bukti: PGlite 13/13, `test:tna` **69/69**, regresi `training-requests` 34/34, `review-lockdown` 13/13, `duplicate-check` 22/22, `lifecycle` 7+7, `kh-roles` 20/20, serta `tsc`, lint, dan build lulus;
-    - uji manual tombol Reassign/Cancel di browser belum dilakukan.
+    - Sudah diuji manual oleh pemilik proyek (1 Des): permintaan baru "Uji Ganti Reviewer" ditugaskan, reviewer diganti (Reassign), penugasan dibatalkan (Cancel), permintaan yang sudah disetujui hanya menampilkan riwayat `completed` tanpa tombol, lalu permintaan uji ditarik pemohon (status *withdrawn*).
   - **Temuan uji manual 1 Des (CATATAN_PERBAIKAN 2cn):**
     - reviewer bisa mengubah rekomendasi yang sudah dikirim, langsung dari browser dan tanpa jejak;
     - menarik rekomendasi tidak mengembalikan status permintaan, sehingga permintaan tetap tertulis "Review substansi selesai" tanpa rekomendasi;
@@ -213,7 +213,7 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Perpindahan halaman yang lambat juga menampilkan skeleton dengan Navbar.
   - Bukti: build lulus; 9 halaman utama merespons 200; skeleton terlihat di browser saat data ditahan 4 detik dan hilang setelah data datang.
   - **Perbaikan 26 Nov (temuan pemilik proyek di Pemantauan Progres):** di Konsol Kurasi dan Portal Admin, skeleton ini ikut menggambar Navbar situs publik di dalam area konten, sehingga logo menumpuk menu. Sekarang di dalam konsol hanya kerangka isinya yang tampil; halaman publik tetap memakai Navbar. Bukti: `tsc`, lint, dan build lulus.
-  - Belum diuji manual.
+  - Sudah diuji manual oleh pemilik proyek (1 Des): saat pindah ke menu Konsol Kurasi yang lambat dimuat, hanya kerangka isi yang tampil, tanpa header situs publik.
 - **Penugasan Expert dibuka lagi (20 Nov, Slide 38, CATATAN_PERBAIKAN 2bx):**
   - Sekarang: pengguna mengirim permintaan expert lagi, dan admin memeriksa, meminta info, mencocokkan, lalu menugaskan di Portal Admin → **Penugasan Expert** (menu ini kembali, dengan lencana).
   - Yang dibenahi: dulu expert yang dipilih pemohon bisa langsung menerima permintaan tanpa ditinjau. Kini expert baru melihat permintaan setelah ditugaskan admin.
