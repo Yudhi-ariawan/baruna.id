@@ -141,6 +141,7 @@ function SubjectDetail() {
           requiredRecommendations={subject.required_recommendations}
           assignments={assignments}
           onChanged={refresh}
+          isOpen={isOpen}
         />
       </Section>
 

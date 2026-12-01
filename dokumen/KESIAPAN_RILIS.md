@@ -145,7 +145,12 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - pengecek migrasi baris 92 kini memeriksa isi fungsi bersama itu, sehingga akan memberi tanda bila migrasi lain kelak menimpanya dari salinan lama;
     - data TNA dan Program Academy dipastikan tersimpan di database (bukan di browser), jadi sama di semua perangkat;
     - `audit:bom-waktu` exit 0.
-  - **Catatan merge ke `main`:** migrasi 92–93 harus dijalankan dulu di database `main`. Tanpa migrasi itu, permintaan pelatihan tidak bisa disetujui karena tombol *Setujui* langsung sudah dihapus.
+  - **Temuan lanjutan 1 Des (CATATAN_PERBAIKAN 2cm):**
+    - penugasan reviewer tidak pernah ditutup saat permintaan diputuskan, sehingga tombol Reassign/Cancel ikut muncul di permintaan yang sudah disetujui; reviewer juga bisa ditugaskan ke permintaan yang sudah ditutup;
+    - migrasi `20261201010000` (pengecek baris 94) menutupnya otomatis lewat trigger, merapikan 3 data lama, dan menolak penugasan ke permintaan yang sudah selesai;
+    - di layar, panel penugasan permintaan yang sudah selesai hanya menampilkan riwayat;
+    - bukti: PGlite 13/13, `tsc`, lint, dan build lulus. **Menunggu migrasi dijalankan**, lalu `test:tna`.
+  - **Catatan merge ke `main`:** migrasi 92–94 harus dijalankan dulu di database `main`. Tanpa migrasi itu, permintaan pelatihan tidak bisa disetujui karena tombol *Setujui* langsung sudah dihapus.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
   - **Profil tanpa akun (#3a):**
     - Operator/Admin membuat profil draf untuk orang yang belum punya akun, dari **Konsol Kurasi → Profil Tanpa Akun** atau dari *Usulkan Kandidat* di Penugasan Expert;

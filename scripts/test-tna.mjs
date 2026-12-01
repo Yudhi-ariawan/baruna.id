@@ -160,6 +160,12 @@ try {
   const [d1, d2] = await Promise.all([1, 2].map(() => approver.c.rpc("tna_decide", { _id: T1, _decision: "approve", _note: "Setuju", _expected_updated_at: ua })));
   check([d1, d2].filter((d) => !d.error).length === 1, `dua klik Setujui bersamaan: hanya satu yang diproses (${msg(d1)} / ${msg(d2)})`);
   check((await statusOf(S1)) === "approved" && (await statusOf(S2)) === "approved", "kedua permintaan disetujui bersama");
+  // Migration 20261201010000: a decided request keeps no active reviewer assignment.
+  const assignStatus = async (sid) => (await svc.from("review_assignments").select("status").eq("subject_id", sid)).data?.map((a) => a.status) ?? [];
+  const closedAssign = [...(await assignStatus(S1)), ...(await assignStatus(S2))];
+  check(closedAssign.length > 0 && closedAssign.every((s) => s === "completed"), `penugasan reviewer ditutup saat TNA disetujui (${closedAssign.join(",")})`);
+  r = await operator.c.rpc("assign_reviewer", { _subject_id: S1, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
+  check(/subject_not_open/.test(msg(r)), `reviewer tidak bisa ditugaskan ke permintaan yang sudah disetujui (${msg(r)})`);
   r = await requester.c.from("review_decisions").select("decision, rationale").eq("subject_id", S1).eq("decision", "approve");
   check(r.data?.[0]?.rationale?.includes(offering.title), "pemohon membaca alasan yang menyebut program yang direkomendasikan");
   r = await requester.c.rpc("my_training_request_outcome", { _subject_id: S1 });
@@ -231,6 +237,10 @@ try {
 
   r = await approver.c.rpc("tna_decide", { _id: T3, _decision: "approve", _note: null, _expected_updated_at: await updatedAt(T3) });
   check(!r.error && (await statusOf(S4)) === "rejected", `9g disetujui: permintaan C ditutup (${msg(r)})`);
+  const closedC = (await svc.from("review_assignments").select("id, status").eq("subject_id", S4)).data ?? [];
+  check(closedC.length > 0 && closedC.every((a) => a.status === "completed"), `9g penugasan reviewer permintaan C ikut ditutup (${closedC.map((a) => a.status).join(",")})`);
+  r = await operator.c.rpc("reassign_reviewer", { _assignment_id: closedC[0]?.id, _new_reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
+  check(/assignment_not_active/.test(msg(r)), `reviewer permintaan yang sudah ditutup tidak bisa diganti (${msg(r)})`);
   r = await approver.c.rpc("tna_get", { _id: T3 });
   check(r.data?.status === "approved", "9g status TNA Disetujui");
   r = await approver.c.rpc("tna_outcome", { _id: T3 });
@@ -270,6 +280,10 @@ try {
   check(!r.error && a2?.status === "cancelled", `Operator membatalkan penugasan (${msg(r)})`);
   r = await operator.c.rpc("assign_reviewer", { _subject_id: S5, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
   check(!r.error, `setelah dibatalkan, reviewer bisa ditugaskan lagi (${msg(r)})`);
+  r = await requester.c.rpc("training_need_withdraw", { _subject_id: S5, _reason: "Tidak jadi" });
+  const afterWithdraw = (await svc.from("review_assignments").select("status").eq("subject_id", S5)).data?.map((a) => a.status) ?? [];
+  check(!r.error && (await statusOf(S5)) === "withdrawn" && !afterWithdraw.includes("active"),
+    `pemohon menarik permintaan: penugasan aktif dibatalkan (${msg(r)}; ${afterWithdraw.join(",")})`);
 } catch (e) {
   failed++;
   console.log("  FAIL", e.message);

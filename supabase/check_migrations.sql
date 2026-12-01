@@ -386,7 +386,12 @@ WITH checks(no, migration, ok) AS (
   (93, '20261126020000_training_need_conversion',
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'academy_program_drafts' AND column_name = 'source_tna_id')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_tna_apply_outcome' AND prosrc LIKE '%academy_program_drafts%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'my_training_request_outcome'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'my_training_request_outcome')),
+  (94, '20261201010000_review_assignment_close_on_decision',
+      EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'review_subject_close_assignments_trg')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_assert_reviewer_assignable' AND prosrc LIKE '%subject_not_open%')
+      AND NOT EXISTS (SELECT 1 FROM public.review_assignments a JOIN public.review_subjects s ON s.id = a.subject_id
+                       WHERE a.status = 'active' AND s.current_status IN ('approved', 'rejected', 'withdrawn', 'archived')))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

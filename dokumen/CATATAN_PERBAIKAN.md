@@ -1667,6 +1667,41 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cm. Penugasan reviewer ditutup saat pengajuan selesai (1 Des; temuan cek tombol Reassign/Cancel)
+
+**Temuan:** saat menyiapkan uji manual tombol *Reassign*/*Cancel* (perbaikan 26 Nov, 2ck), data asli menunjukkan permintaan uji A, B, dan D yang sudah **disetujui** masih punya penugasan reviewer berstatus `active`.
+
+**Penyebab (bug lama):**
+- `review_assignments` hanya ditutup (`completed`) oleh `return_for_revision`.
+- Saat pengajuan diputuskan final (`finalize_decision`, `tna_decide`) atau ditarik pemohon, penugasannya tetap `active` selamanya.
+- Dulu ini tidak terlihat karena tombol Reassign/Cancel tidak pernah muncul. Sejak tombol diperbaiki, tombol itu ikut muncul di permintaan yang sudah selesai.
+- `assign_reviewer` dan `reassign_reviewer` juga tidak memeriksa status pengajuan, jadi reviewer bisa ditugaskan ke permintaan yang sudah ditutup.
+- Dampak saat ini: 3 baris, semuanya permintaan pelatihan, karena hanya jenis ini yang memakai penugasan reviewer. Tanpa perbaikan, jumlahnya bertambah setiap kali ada permintaan yang diputuskan.
+
+**Perbaikan (migrasi `20261201010000_review_assignment_close_on_decision.sql`, pengecek baris 94):**
+1. **Trigger** `review_subject_close_assignments_trg` di `review_subjects`:
+   - saat status berubah menjadi `approved`/`rejected`, penugasan aktif menjadi `completed`;
+   - saat `withdrawn`/`archived`, penugasan aktif menjadi `cancelled`.
+   - Dipakai trigger, bukan mengubah tiap fungsi keputusan, supaya semua jalur keputusan, termasuk yang ditambah kelak, ikut tertutup.
+2. **Data lama:** penugasan aktif di pengajuan yang sudah selesai ikut ditutup.
+3. **`_assert_reviewer_assignable`** (dipakai `assign_reviewer` dan `reassign_reviewer`) menolak pengajuan yang tidak terbuka: `subject_not_open`. Aturan lainnya tetap sama.
+4. **Tampilan:**
+   - `AssignmentPanel` menerima `isOpen`;
+   - untuk pengajuan yang sudah selesai, formulir *Assign*, *Required recommendations*, dan tombol *Reassign*/*Cancel* disembunyikan, dan daftar penugasan tampil sebagai riwayat.
+
+**Uji:**
+- PGlite 13/13: data lama, menjalankan ulang migrasi, trigger di setiap status, penjaga baru, dan penjaga lama tetap berlaku.
+- `test:tna` ditambah 5 cek:
+  - penugasan ditutup saat TNA disetujui;
+  - Assign ke permintaan yang sudah disetujui ditolak;
+  - penugasan permintaan C (tidak layak) ditutup;
+  - ganti reviewer di permintaan yang sudah ditutup ditolak;
+  - pemohon menarik permintaan, lalu penugasan aktif dibatalkan.
+- Uji ini lulus setelah migrasi dijalankan.
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2cl. Request a Training: tindak lanjut rekomendasi TNA (#2b, 26 Nov; Slide 25; Gap Matrix B20, FB-10)
 
 **Kata slide (25) sesudah Approval Rekomendasi:** "Perlu program baru? Ya → Conversion ke Master Course Draft; Tidak → Referral/Link ke Course Offering existing → Notifikasi ke pengguna". Output: *Link/Referral Record, Candidate Master Course Draft, Master Course Record*.
@@ -2806,6 +2841,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91. **Sudah dijalankan di intern-update (24 Nov).**
 - `20261126010000_training_need_analysis.sql` (Request a Training #2a: TNA berkelompok, rekomendasi, persetujuan Approver/Admin lain; Operator membaca permintaan, cek kelengkapan, menugaskan reviewer; *Setujui* langsung ditutup). Tabel baru `training_need_analyses` dan `training_need_analysis_requests`, policy baca Operator, dan pengganti `finalize_decision`, `return_for_revision`, `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `can_read_review_subject`, `enforce_review_decision_rules`. Lihat bagian 2ck. Jalankan setelah `20261021110000` dan `20261120030000`, **bersamaan dengan kode branch ini**: sesudah migrasi, tombol *Setujui* versi lama ditolak database. Pengecek: baris 92. **Sudah dijalankan di intern-update (26 Nov).**
 - `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93. **Sudah dijalankan di intern-update (26 Nov).**
+- `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai).
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

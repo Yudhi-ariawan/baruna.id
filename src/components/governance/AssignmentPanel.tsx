@@ -24,6 +24,8 @@ type Props = {
   requiredRecommendations: number;
   assignments: Assignment[];
   onChanged: () => void;
+  /** False once the request is decided, withdrawn, or archived: the assignments are history only. */
+  isOpen?: boolean;
 };
 
 export function AssignmentPanel({
@@ -31,6 +33,7 @@ export function AssignmentPanel({
   requiredRecommendations,
   assignments,
   onChanged,
+  isOpen = true,
 }: Props) {
   const qc = useQueryClient();
   const listFn = useServerFn(listReviewers);
@@ -100,6 +103,12 @@ export function AssignmentPanel({
 
   return (
     <div className="space-y-4">
+      {!isOpen ? (
+        <p className="rounded border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+          Pengajuan ini sudah selesai, jadi reviewer tidak bisa ditugaskan, diganti, atau dibatalkan lagi. Daftar di bawah adalah riwayatnya.
+        </p>
+      ) : (
+      <>
       <div className="rounded border border-border p-3">
         <div className="flex items-end gap-2">
           <label className="flex flex-col text-xs">
@@ -167,6 +176,8 @@ export function AssignmentPanel({
           <p className="mt-2 text-xs text-destructive">{(mAssign.error as Error).message}</p>
         ) : null}
       </div>
+      </>
+      )}
 
       <div className="space-y-2">
         {assignments.length === 0 ? (
@@ -174,7 +185,7 @@ export function AssignmentPanel({
         ) : (
           assignments.map((a) => {
             // review_assignments.status is one of active | recused | completed | cancelled.
-            const active = a.status === "active";
+            const active = isOpen && a.status === "active";
             const reviewerName = reviewerOptions.find((r) => r.user_id === a.reviewer_id)?.display_name;
             return (
               <div key={a.id} className="rounded border border-border p-3 text-xs">
