@@ -71,6 +71,8 @@
     "test:form-validation": "node scripts/test-form-validation.mjs",
     "test:cms": "node --env-file-if-exists=.env scripts/test-cms.mjs",
     "test:notification-outcome": "node scripts/test-notification-outcome.mjs",
+    "test:learning-reminders": "node scripts/test-learning-reminders.mjs",
+    "test:learning-reminders-live": "node --env-file-if-exists=.env scripts/test-learning-reminders-live.mjs",
     "test:notification-log": "node --env-file-if-exists=.env scripts/test-notification-log.mjs"
   },
   "dependencies": {

@@ -105,6 +105,11 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Pengingat belajar di lonceng (1 Des, kurikulum 3.2 hari 3, CATATAN_PERBAIKAN 2cp):**
+  - Peserta kini diingatkan bila belum mulai 3 hari sesudah terdaftar, tidak belajar 7 hari, atau kelasnya ditutup dalam 7 hari (dengan sisa modul). Peserta juga diberi selamat saat setengah dan seluruh modul selesai.
+  - Pengingat hilang sendiri bila tidak berlaku lagi, dan berhenti setelah peserta lulus atau menunggu persetujuan kelulusan. Angka hari ada di satu tempat agar mudah diubah.
+  - Tanpa migrasi dan tanpa penjadwal. Email ditunda atas keputusan pemilik proyek.
+  - Bukti: `test:learning-reminders` 22/22, `test:learning-reminders-live` **11/11** lewat lonceng, regresi notifikasi dan dashboard lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
 - **Notifikasi 3.2 hari 1: inventaris, catatan pengiriman, dan kabar program baru untuk pemohon (1 Des, Slide 13 dan 25, CATATAN_PERBAIKAN 2co):**
   - Semua pemicu notifikasi lonceng didata (18 kelompok), beserta celahnya dan usulan mana yang dikirim lewat email.
   - Sebelumnya: pemohon permintaan pelatihan yang TNA-nya merekomendasikan program baru tidak pernah diberi tahu kelanjutannya.

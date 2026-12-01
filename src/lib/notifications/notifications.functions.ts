@@ -17,6 +17,7 @@ import {
 } from "./learning-notifications.server";
 import { buildRoleRequestNotifications } from "./access-notifications.server";
 import { buildTrainingRequestOutcomeNotifications } from "./training-request-outcome-notifications.server";
+import { buildLearningReminderNotifications } from "./learning-reminder-notifications.server";
 import { buildServiceRequestAdminNotifications, type ServiceLaneRoles } from "./service-request-admin-notifications.server";
 
 export type InAppNotification = {
@@ -494,7 +495,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
     };
 
     // A failure in one source must not hide the others.
-    const [review, services, trainerApps, statusSteps, assignments, staff, moduleUpdates, completions, enrollments, roleRequests, serviceAdmin, requestOutcomes, reads] = await Promise.all([
+    const [review, services, trainerApps, statusSteps, assignments, staff, moduleUpdates, completions, enrollments, roleRequests, serviceAdmin, requestOutcomes, reminders, reads] = await Promise.all([
       buildReviewNotifications(context.userId).catch(() => ({ raw: [] as RawNotif[], legacyReadIds: [] as string[] })),
       buildServiceRequestNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildTrainerApplicationNotifications(context.userId).catch(() => [] as RawNotif[]),
@@ -509,6 +510,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
         .then((roles) => (roles ? buildServiceRequestAdminNotifications(context.userId, roles) : []))
         .catch(() => [] as RawNotif[]),
       buildTrainingRequestOutcomeNotifications(context.userId).catch(() => [] as RawNotif[]),
+      buildLearningReminderNotifications(context.userId).catch(() => [] as RawNotif[]),
       supabaseAdmin
         .from("notification_reads")
         .select("notification_id")
@@ -534,6 +536,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       ...roleRequests,
       ...serviceAdmin,
       ...requestOutcomes,
+      ...reminders,
     ];
     rawNotifications.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),

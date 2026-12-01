@@ -1667,6 +1667,48 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cp. Notifikasi 3.2 hari 3: pengingat belajar di lonceng (1 Des)
+
+**Kurikulum 3.2 "Learning Progress Notification":** pengingat untuk kondisi belum mulai, tidak aktif, mendekati tenggat, dan tonggak capaian. Email (hari 2) ditunda atas keputusan pemilik proyek, jadi pengingat tampil di **lonceng**.
+
+**Aturan** (`src/lib/notifications/learning-reminders.ts`; angkanya di satu tempat, `REMINDER_RULES`, supaya mudah diubah bila mentor menetapkan lain):
+
+| Kondisi | Kapan muncul | Hilang bila |
+|---|---|---|
+| Belum mulai | 3 hari sesudah disetujui/terdaftar, belum ada aktivitas | peserta mulai belajar |
+| Tidak aktif | 7 hari tanpa aktivitas (satu pengingat per masa tidak aktif; kembali lalu diam lagi = pengingat baru) | peserta belajar lagi |
+| Mendekati tenggat | Course Offering ditutup dalam 7 hari (tanggal tutup kelas, atau akhir akses pendaftaran bila lebih awal) dan belum selesai; menyebut sisa modul | kelas ditutup atau peserta selesai |
+| Tonggak capaian | setengah dan semua modul Course Offering selesai, pada waktu modul itu diselesaikan | tidak hilang (riwayat) |
+
+- **Cakupan:** Course Offering (engine `shared_v1`, tidak ditarik) dan modul.
+  - Modul database dihitung bila pendaftarannya disetujui. Modul bawaan dihitung bila peserta terdaftar mandiri.
+  - Full Training tidak termasuk, karena pembelajarannya berjalan di luar tabel ini.
+- **Yang dihitung sebagai aktivitas:**
+  - Course Offering: catatan `progress_records`.
+  - Modul: langkah materi yang ditandai atau percobaan kuis. Baris yang dibuat saat mendaftar tidak dihitung sebagai aktivitas.
+- **Kapan pengingat berhenti:** peserta yang sudah lulus, atau sedang menunggu/sudah mendapat persetujuan kelulusan, tidak diingatkan lagi. Remedial tetap diingatkan.
+- **Tonggak lama tidak diumumkan:** tonggak yang tercapai sebelum fitur aktif (1 Des 2026) tidak diumumkan, supaya peserta lama tidak menerima riwayat sekaligus.
+- **Cara kerja:** sama seperti notifikasi lonceng lain, pengingat disusun saat lonceng dibaca dari data progres peserta sendiri. Akibatnya:
+  - tanpa penjadwal (cron) dan tanpa migrasi;
+  - id stabil per situasi, sehingga tidak muncul dua kali dan tanda dibaca berlaku di semua perangkat.
+- **Kode:**
+  - `learning-reminders.ts` (fungsi murni);
+  - `learning-reminder-notifications.server.ts` (pengambil data, cara bacanya sama dengan dashboard peserta);
+  - didaftarkan di `listMyNotifications`.
+
+**Uji:**
+- `npm run test:learning-reminders` **22/22** (aturan, tanpa database);
+- `npm run test:learning-reminders-live` **11/11** lewat dev server, dengan course uji 4 modul yang ditutup 5 hari lagi dan tiga peserta uji:
+  - belum mulai dan tenggat;
+  - tidak aktif 9 hari dengan "2 dari 4 modul";
+  - tonggak "Setengah jalan" dan "Semua modul selesai" lewat `learning_progress_mark`;
+  - pemisahan data antarpeserta;
+  - data uji tersisa 0.
+- Regresi: `live-notifications` 14/14, `participant-dashboard` 30/30, `service-request-notifications` 18/18, `notification-outcome` 14/14.
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2co. Notifikasi 3.2 hari 1: inventaris pemicu, catatan pengiriman `notification_log`, dan notifikasi hasil TNA untuk pemohon (1 Des)
 
 **Inventaris:** lonceng saat ini disusun dari 18 kelompok pemicu, yaitu akun, pengajuan dan revisi, expert, Penugasan Expert, review, permintaan pelatihan dan TNA, pendaftaran, pembelajaran, sertifikat, dan CMS. Notifikasinya tidak disimpan sebagai baris, melainkan dibaca dari data asal, dengan id stabil dan tanda dibaca di `notification_reads`. Daftar lengkap, celah, dan rencana email ada di rancangan `dokumen/output/bulan-3/RANCANGAN_NOTIFIKASI.md`.
