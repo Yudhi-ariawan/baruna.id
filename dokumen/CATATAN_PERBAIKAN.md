@@ -1667,6 +1667,43 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cs. Pencarian: filter lanjutan, Program Academy ikut dicari, peringkat kecocokan, data contoh ditandai (1 Des; Slide 8, Feature Gap Matrix A10)
+
+**Sebelumnya `/search`:**
+- hanya mencocokkan satu frasa persis dengan filter kategori;
+- Course Offering dari Program Academy tidak ikut dicari;
+- data contoh dari kode (expert, event, mitra, komunitas di `src/data/demo`) tercampur dengan data asli tanpa tanda;
+- kata kunci dan kategori hilang saat halaman dimuat ulang;
+- file halaman 530 baris.
+
+**Sekarang:**
+- **Filter lanjutan:** Jenis, Topik, Bahasa, Tahun, dan Negara, dengan jumlah hasil di setiap pilihan.
+  - Pilihan sebuah filter dihitung dari filter lain yang aktif. Contohnya, saat memilih Indonesia, pilihan negara lain tetap terlihat.
+  - Ada pilihan **"Hanya data terverifikasi dari database"** untuk menyembunyikan data contoh, dan tombol *Hapus filter*.
+- **Pencocokan:**
+  - semua kata harus ada, tetapi tidak harus berurutan;
+  - huruf beraksen disamakan ("peche" menemukan "Pêche");
+  - bahasa diseragamkan (en/EN/English → English, id → Bahasa Indonesia).
+- **Peringkat:** judul lebih tinggi daripada kata kunci, lalu jenis/topik/negara, lalu ringkasan. Judul yang persis atau diawali kata itu paling atas.
+- **Sumber baru:** Program Academy (Course Offering yang tayang, `listCatalogOfferings`). Kategori "Self-Paced Courses" menjadi "Program & Kursus".
+- **Data contoh** diberi label kuning **Contoh/Sample**; data dari database tetap **Verified**.
+- **URL:** kata kunci, kategori, dan filter tersimpan di URL (`?q=&category=&type=&topic=&lang=&year=&country=&verified=1`), jadi bisa dibagikan dan bertahan saat dimuat ulang. Nilai rusak diabaikan.
+- **Kode:**
+  - `src/lib/search/search-index.ts` (fungsi murni: sumber → hasil dengan facet, pencocokan, filter, facet, URL);
+  - `sample-hits.ts` (data contoh);
+  - `src/components/baruna/search/SearchFilters.tsx`;
+  - `search.tsx` turun dari 530 ke sekitar 200 baris.
+
+**Uji:**
+- `npm run test:search` **22/22**: sumber, aksen, semua kata, peringkat, setiap filter, gabungan filter, hanya terverifikasi, facet, URL;
+- `/search` dengan beberapa kombinasi URL tampil 200 di dev server;
+- `kh-roles` 20/20;
+- `tsc`, lint, dan `build` lulus.
+
+**Sisa A10:** pencarian semantik (berdasarkan makna, bukan kata) butuh layanan AI, yang pilihannya menunggu mentor (roadmap 4.1). Karena itu Feature Gap Matrix A10 tetap 🟡.
+
+---
+
 ## 2cr. Laporan Manajemen diperluas: kinerja layanan (SLA), rincian per program, pemakaian Knowledge Hub, dan grafik tren (1 Des)
 
 Atas pertanyaan pemilik proyek ("apakah laporan manajemennya hanya itu saja?"), Laporan Manajemen (2cq) yang tadinya hanya berisi hitungan jumlah kini punya empat bagian tambahan. Semuanya memakai filter periode yang sama di bagian atas halaman, dan masing-masing punya tombol CSV.

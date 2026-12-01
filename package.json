@@ -75,6 +75,7 @@
     "test:learning-reminders-live": "node --env-file-if-exists=.env scripts/test-learning-reminders-live.mjs",
     "test:management-report": "node scripts/test-management-report.mjs",
     "test:report-sections": "node scripts/test-report-sections.mjs",
+    "test:search": "node scripts/test-search-index.mjs",
     "test:management-report-live": "node --env-file-if-exists=.env scripts/test-management-report-live.mjs",
     "test:notification-log": "node --env-file-if-exists=.env scripts/test-notification-log.mjs"
   },
