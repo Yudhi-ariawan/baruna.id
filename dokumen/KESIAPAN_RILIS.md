@@ -109,7 +109,11 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Peserta kini diingatkan bila belum mulai 3 hari sesudah terdaftar, tidak belajar 7 hari, atau kelasnya ditutup dalam 7 hari (dengan sisa modul). Peserta juga diberi selamat saat setengah dan seluruh modul selesai.
   - Pengingat hilang sendiri bila tidak berlaku lagi, dan berhenti setelah peserta lulus atau menunggu persetujuan kelulusan. Angka hari ada di satu tempat agar mudah diubah.
   - Tanpa migrasi dan tanpa penjadwal. Email ditunda atas keputusan pemilik proyek.
-  - Bukti: `test:learning-reminders` 22/22, `test:learning-reminders-live` **11/11** lewat lonceng, regresi notifikasi dan dashboard lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
+  - Bukti: `test:learning-reminders` 23/23, `test:learning-reminders-live` **11/11** lewat lonceng, regresi notifikasi dan dashboard lulus, serta `tsc`, lint, dan build lulus.
+  - Uji manual pemilik proyek (1 Des) menemukan dua hal, keduanya langsung diperbaiki:
+    - pengingat lama tenggelam di bawah daftar; sekarang bertanggal hari fitur aktif;
+    - bug lama: notifikasi berjenis informasi diberi label merah "REJECTED"; sekarang berlabel "Info" biru.
+  - Masih perlu dilihat ulang di browser.
 - **Notifikasi 3.2 hari 1: inventaris, catatan pengiriman, dan kabar program baru untuk pemohon (1 Des, Slide 13 dan 25, CATATAN_PERBAIKAN 2co):**
   - Semua pemicu notifikasi lonceng didata (18 kelompok), beserta celahnya dan usulan mana yang dikirim lewat email.
   - Sebelumnya: pemohon permintaan pelatihan yang TNA-nya merekomendasikan program baru tidak pernah diberi tahu kelanjutannya.

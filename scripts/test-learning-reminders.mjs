@@ -22,6 +22,9 @@ check(start && start.createdAt === new Date(NOW - 1 * DAY).toISOString(), "terda
 check(start?.targetUrl === "/academy/course/RM-1", "tautan ke ruang belajar");
 n = buildLearningReminders([course({ startedFrom: ago(4), lastActivityAt: ago(1) })], NOW);
 check(has(n, "rem-start-").length === 0, "sudah mulai: pengingat belum mulai hilang");
+n = buildLearningReminders([course({ startedFrom: "2026-11-16T07:18:45Z" })], NOW);
+check(has(n, "rem-start-")[0]?.createdAt === new Date(REMINDER_RULES.since).toISOString(),
+  "jatuh tempo sebelum fitur aktif (19 Nov): ditampilkan bertanggal 1 Des, tidak tenggelam di bawah", has(n, "rem-start-")[0]?.createdAt);
 
 console.log("\n== tidak aktif");
 n = buildLearningReminders([course({ lastActivityAt: ago(6) })], NOW);

@@ -18,8 +18,11 @@ export const REMINDER_RULES = {
   inactiveDays: 7,
   deadlineDays: 7,
   milestonesPct: [50, 100],
-  /** Milestones reached before reminders went live are not announced afterwards. */
-  milestonesSince: "2026-12-01T00:00:00+07:00",
+  /**
+   * When reminders went live. Milestones reached before it are not announced; a reminder
+   * that fell due before it is dated at it, so it is not buried under older news.
+   */
+  since: "2026-12-01T00:00:00+07:00",
 } as const;
 
 export type ReminderCourse = {
@@ -40,8 +43,9 @@ export type ReminderCourse = {
 };
 
 const DAY = 86_400_000;
-const iso = (ms: number) => new Date(ms).toISOString();
 const t = (s: string) => new Date(s).getTime();
+/** Shown time of a reminder: when it fell due, but not before reminders went live. */
+const iso = (ms: number) => new Date(Math.max(ms, t(REMINDER_RULES.since))).toISOString();
 const fmtDate = (ms: number) =>
   new Date(ms).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 /** End of a Jakarta calendar day. */
@@ -90,7 +94,7 @@ export function buildLearningReminders(courses: ReminderCourse[], now: number = 
       const steps = REMINDER_RULES.milestonesPct.map((pct) => ({ pct, k: Math.ceil((total * pct) / 100) }));
       for (const { pct, k } of steps) {
         if (k < 1 || done.length < k || (pct < 100 && k >= total)) continue;
-        if (t(done[k - 1]) < t(REMINDER_RULES.milestonesSince)) continue;
+        if (t(done[k - 1]) < t(REMINDER_RULES.since)) continue;
         const all = pct === 100;
         out.push({ ...base, id: `rem-milestone-${c.key}-${pct}`, type: "approved",
           title: all ? `Semua modul selesai: "${c.title}"` : `Setengah jalan: "${c.title}"`,

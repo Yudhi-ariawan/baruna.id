@@ -1707,6 +1707,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Regresi: `live-notifications` 14/14, `participant-dashboard` 30/30, `service-request-notifications` 18/18, `notification-outcome` 14/14.
 - `tsc`, lint, dan `build` lulus.
 
+**Temuan uji manual pemilik proyek (1 Des), langsung diperbaiki:**
+1. **Pengingat tenggelam di bawah daftar.** Pengingat "belum mulai" untuk *Batch 1 — Bali 2026* bertanggal 19 Nov (jatuh tempo 3 hari setelah terdaftar 16 Nov), padahal baru muncul hari ini. Akibatnya ia tenggelam di bawah notifikasi lain. Sekarang pengingat yang jatuh tempo sebelum fitur aktif ditampilkan bertanggal 1 Des (`REMINDER_RULES.since`). Id-nya tidak berubah. Uji aturan kini 23/23.
+2. **Bug lama di halaman Notifications.** Semua notifikasi berjenis *info* diberi label merah **REJECTED / Ditolak**, misalnya "Permintaan pelatihan mulai direview", "Review selesai, menunggu keputusan", dan "Expert telah ditugaskan". Label tidak punya pilihan untuk *info*, jadi jatuh ke "Rejected". Sekarang labelnya **Info / Informasi** berwarna biru, sama dengan ikonnya.
+
 ---
 
 ## 2co. Notifikasi 3.2 hari 1: inventaris pemicu, catatan pengiriman `notification_log`, dan notifikasi hasil TNA untuk pemohon (1 Des)

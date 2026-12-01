@@ -281,7 +281,9 @@ function NotificationsPage() {
                                   ? "bg-emerald-200 text-emerald-900 border-emerald-300"
                                   : isArchived
                                     ? "bg-slate-200 text-slate-900 border-slate-300"
-                                    : "bg-rose-200 text-rose-900 border-rose-300"
+                                    : isInfo
+                                      ? "bg-sky-200 text-sky-900 border-sky-300"
+                                      : "bg-rose-200 text-rose-900 border-rose-300"
                             }`}
                           >
                             {isRevision
@@ -290,7 +292,9 @@ function NotificationsPage() {
                                 ? (isId ? "Disetujui" : "Approved")
                                 : isArchived
                                   ? (isId ? "Diarsipkan / Tarik Tayang" : "Archived / Unpublished")
-                                  : (isId ? "Ditolak" : "Rejected")}
+                                  : isInfo
+                                    ? (isId ? "Informasi" : "Info")
+                                    : (isId ? "Ditolak" : "Rejected")}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
                             {formatRelativeTime(n.createdAt, isId)}
