@@ -113,7 +113,7 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Uji manual pemilik proyek (1 Des) menemukan dua hal, keduanya langsung diperbaiki:
     - pengingat lama tenggelam di bawah daftar; sekarang bertanggal hari fitur aktif;
     - bug lama: notifikasi berjenis informasi diberi label merah "REJECTED"; sekarang berlabel "Info" biru.
-  - Masih perlu dilihat ulang di browser.
+  - Sudah diuji manual oleh pemilik proyek (1 Des): pengingat "Anda belum mulai belajar" untuk Batch 1 — Bali 2026 tampil di atas dan label notifikasi informasi kini "Info".
 - **Notifikasi 3.2 hari 1: inventaris, catatan pengiriman, dan kabar program baru untuk pemohon (1 Des, Slide 13 dan 25, CATATAN_PERBAIKAN 2co):**
   - Semua pemicu notifikasi lonceng didata (18 kelompok), beserta celahnya dan usulan mana yang dikirim lewat email.
   - Sebelumnya: pemohon permintaan pelatihan yang TNA-nya merekomendasikan program baru tidak pernah diberi tahu kelanjutannya.
