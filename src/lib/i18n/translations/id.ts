@@ -429,6 +429,8 @@ export const id: TranslationSchema = {
     successSignUp: "Pendaftaran berhasil! Periksa email Anda untuk verifikasi akun atau lanjutkan masuk.",
     invalidCredentials: "Email atau kata sandi tidak valid.",
     forgotLink: "Lupa kata sandi?",
+    showPassword: "Tampilkan kata sandi",
+    hidePassword: "Sembunyikan kata sandi",
     reset: {
       forgotTitle: "Lupa Kata Sandi",
       forgotSubtitle: "Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.",

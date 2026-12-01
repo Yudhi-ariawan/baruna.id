@@ -427,6 +427,8 @@ export const en = {
     successSignUp: "Registration successful! Check your email to verify your account or proceed to sign in.",
     invalidCredentials: "Invalid email or password.",
     forgotLink: "Forgot password?",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     reset: {
       forgotTitle: "Forgot Password",
       forgotSubtitle: "Enter your account e-mail. We will send you a link to create a new password.",

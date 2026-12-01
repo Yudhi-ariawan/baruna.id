@@ -4,6 +4,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { ForgotPasswordForm, ResetPasswordForm } from "@/components/baruna/auth/PasswordResetForms";
+import { PasswordInput } from "@/components/baruna/auth/PasswordInput";
 
 const signupSchema = z
   .object({
@@ -220,14 +221,15 @@ function AuthPage() {
           ) : null}
           <div>
             <label className="block text-sm font-medium text-navy">{t("auth.password")}</label>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine"
+              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              className="mt-1"
+              inputClassName="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine"
             />
             {(mode === "signup" || mode === "invite") && (
               <p className="mt-1 text-xs text-muted-foreground">Minimum 8 characters.</p>
@@ -243,14 +245,15 @@ function AuthPage() {
             <>
               <div>
                 <label className="block text-sm font-medium text-navy">{t("auth.confirmPassword")}</label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   minLength={8}
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   placeholder="••••••••"
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine"
+                  autoComplete="new-password"
+                  className="mt-1"
+                  inputClassName="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine"
                 />
               </div>
               <label className="flex items-start gap-2 text-xs text-muted-foreground">

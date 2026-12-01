@@ -1703,6 +1703,15 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Halaman `/auth`, `?mode=forgot`, dan `?mode=reset` tampil 200.
 - `tsc`, lint, dan `build` lulus.
 
+**Tombol mata pada kolom kata sandi (permintaan pemilik proyek, 1 Des):**
+- Semua kolom kata sandi di halaman masuk, daftar (kata sandi dan konfirmasinya), undangan, dan reset kini punya tombol mata untuk menampilkan atau menyembunyikan isinya.
+- Komponen `src/components/baruna/auth/PasswordInput.tsx`:
+  - tombolnya bisa dicapai dengan Tab;
+  - punya label "Tampilkan/Sembunyikan kata sandi" untuk pembaca layar;
+  - kolom tidak diperbaiki-ejaan dan tidak diubah huruf besarnya oleh HP;
+  - `autoComplete` diatur supaya pengelola kata sandi browser bekerja benar.
+- Halaman Profil sudah punya tombol mata sendiri.
+
 **Ubah email di Profil Saya (temuan saat uji manual 1 Des):**
 - Pesan sesudah "Ubah Email" dulu selalu berbunyi "Tautan konfirmasi telah dikirim", walaupun email bisa saja langsung berganti. Sekarang pesannya mengikuti jawaban Supabase: "Email akun sudah diganti menjadi …" bila langsung berganti (dan tampilan profil diperbarui), atau "Tautan konfirmasi telah dikirim … berganti setelah tautan dibuka" bila menunggu konfirmasi.
 - Dicek dengan akun sementara: Supabase memvalidasi alamat **lama** saat email diganti. Artinya proyek ini mengirim konfirmasi penggantian email, kemungkinan ke alamat lama dan baru ("Secure email change").

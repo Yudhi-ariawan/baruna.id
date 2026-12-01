@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n";
+import { PasswordInput } from "./PasswordInput";
 import { MIN_PASSWORD, resetErrorKey, resetRedirectUrl, validateNewPassword, validateResetEmail, type ResetErrorKey } from "@/lib/auth/password-reset";
 
-const input = "mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine";
+const field = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine";
+const input = `mt-1 ${field}`;
 const button = "w-full rounded-xl bg-marine px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-marine/90 disabled:opacity-60 cursor-pointer";
 
 function useResetText() {
@@ -133,14 +135,14 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
       <div>
         <label htmlFor="new-password" className="block text-sm font-medium text-navy">{t("auth.reset.newPassword")}</label>
-        <input id="new-password" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} value={password}
-          onChange={(e) => setPassword(e.target.value)} className={input} aria-invalid={error === "passwordTooShort" || error === "weakPassword"} />
+        <PasswordInput id="new-password" autoComplete="new-password" required minLength={MIN_PASSWORD} value={password}
+          onChange={(e) => setPassword(e.target.value)} className="mt-1" inputClassName={field} aria-invalid={error === "passwordTooShort" || error === "weakPassword"} />
         <p className="mt-1 text-xs text-muted-foreground">{t("auth.reset.minHint")}</p>
       </div>
       <div>
         <label htmlFor="confirm-password" className="block text-sm font-medium text-navy">{t("auth.confirmPassword")}</label>
-        <input id="confirm-password" type="password" autoComplete="new-password" required value={confirm}
-          onChange={(e) => setConfirm(e.target.value)} className={input} aria-invalid={error === "passwordsMismatch"} />
+        <PasswordInput id="confirm-password" autoComplete="new-password" required value={confirm}
+          onChange={(e) => setConfirm(e.target.value)} className="mt-1" inputClassName={field} aria-invalid={error === "passwordsMismatch"} />
       </div>
       {error ? <Notice kind="error">{text(error)}</Notice> : null}
       <button type="submit" disabled={busy} className={button}>{busy ? t("auth.submitting") : t("auth.reset.saveBtn")}</button>
