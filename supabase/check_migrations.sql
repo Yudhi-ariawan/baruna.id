@@ -396,7 +396,14 @@ WITH checks(no, migration, ok) AS (
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'review_record_save')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'review_record_withdraw')
       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'review_records' AND policyname = 'official_review_record_write')
-      AND NOT has_table_privilege('authenticated', 'public.review_records', 'UPDATE'))
+      AND NOT has_table_privilege('authenticated', 'public.review_records', 'UPDATE')),
+  (96, '20261201030000_notification_log',
+      to_regclass('public.notification_log') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'notification_log_enqueue')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'notification_log_claim' AND prosrc LIKE '%SKIP LOCKED%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'notification_log_mark' AND prosrc LIKE '%claim_not_current%')
+      AND EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'notification_log' AND policyname = 'notification_log_read')
+      AND NOT has_table_privilege('authenticated', 'public.notification_log', 'INSERT'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

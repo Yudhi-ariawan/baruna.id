@@ -1667,6 +1667,36 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2co. Notifikasi 3.2 hari 1: inventaris pemicu, catatan pengiriman `notification_log`, dan notifikasi hasil TNA untuk pemohon (1 Des)
+
+**Inventaris:** lonceng saat ini disusun dari 18 kelompok pemicu, yaitu akun, pengajuan dan revisi, expert, Penugasan Expert, review, permintaan pelatihan dan TNA, pendaftaran, pembelajaran, sertifikat, dan CMS. Notifikasinya tidak disimpan sebagai baris, melainkan dibaca dari data asal, dengan id stabil dan tanda dibaca di `notification_reads`. Daftar lengkap, celah, dan rencana email ada di rancangan `dokumen/output/bulan-3/RANCANGAN_NOTIFIKASI.md`.
+
+**Celah yang ditutup (Slide 25 "Notifikasi ke Pengguna"):** pemohon permintaan pelatihan yang TNA-nya merekomendasikan **program baru** tidak pernah diberi tahu kelanjutannya. Halaman permintaannya sudah menampilkan tahap program, tetapi tidak ada notifikasi. Sekarang lonceng pemohon menampilkan:
+- **"Program baru untuk permintaan Anda disetujui"** saat draf Master Course dari TNA itu disetujui, dengan judul course dan waktu keputusan;
+- **"Program baru … tidak dilanjutkan"** bila draf itu ditolak atau ditarik;
+- **"Kelas dibuka untuk permintaan Anda"** untuk setiap Course Offering course itu yang tayang (published dan tidak ditahan), dengan tautan ke halaman kelas.
+- Kode:
+  - `src/lib/notifications/training-request-outcome.ts` (fungsi murni, diuji tanpa database);
+  - `training-request-outcome-notifications.server.ts` (pengambil data, memakai aturan yang sama dengan `_tn_offering_available` dan `_tn_offering_brief`);
+  - didaftarkan di `listMyNotifications`.
+- Id notifikasi stabil, jadi tanda dibaca tetap berlaku.
+
+**Catatan pengiriman (migrasi `20261201030000_notification_log.sql`, pengecek baris 96):** tabel untuk kiriman ke luar (email mulai hari 2). Lonceng tidak berubah.
+- Satu baris per (penerima, id notifikasi lonceng, saluran). Mengantre dua kali tidak mengirim dua kali.
+- Status `queued` → `sending` → `sent`, atau `failed` / `skipped`, dengan jumlah percobaan, jeda percobaan ulang (2, 4, 8, 16 menit, maksimal 60; paling banyak 5 kali), error terakhir, penyedia, id pesan penyedia, dan waktu terkirim.
+- `notification_log_enqueue`, `notification_log_claim` (`FOR UPDATE SKIP LOCKED` dan token klaim; klaim pekerja yang macet kedaluwarsa setelah 10 menit), dan `notification_log_mark` (laporan dengan token yang sudah tidak berlaku ditolak: `claim_not_current`). Ketiganya hanya untuk service role.
+- RLS: pengguna membaca kirimannya sendiri, admin/super_admin membaca semua, anon tidak bisa membaca. Tidak ada hak tulis untuk `authenticated`.
+
+**Uji:**
+- PGlite 27/27: dijalankan ulang, idempoten, saluran/kategori/judul/tautan luar ditolak, dua pekerja tidak mengambil baris yang sama, token salah, lapor dua kali, jeda percobaan, gagal permanen, klaim kedaluwarsa, `skipped`, hak pengguna/admin/anon, dan hapus akun;
+- `npm run test:notification-outcome` 14/14;
+- pemeriksaan baca-saja: permintaan uji TNA "Rehabilitasi Mangrove Berbasis Masyarakat" terbaca sebagai program yang sudah disetujui;
+- `tsc`, lint, dan `build` lulus.
+
+Menunggu migrasi dijalankan. Notifikasi hasil TNA tidak bergantung pada migrasi ini.
+
+---
+
 ## 2cn. Rekomendasi reviewer hanya lewat fungsi database; menarik rekomendasi mengembalikan status (1 Des; temuan uji manual C)
 
 **Temuan:** saat uji manual tombol Reassign, permintaan "Uji Ganti Reviewer" berstatus *decision_pending* ("Review substansi selesai"), padahal satu-satunya rekomendasinya sudah **ditarik** reviewer (`withdrawn`).
@@ -2884,6 +2914,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93. **Sudah dijalankan di intern-update (26 Nov).**
 - `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai). **Sudah dijalankan di intern-update (1 Des).**
 - `20261201020000_review_record_rpc.sql` (rekomendasi reviewer hanya lewat `review_record_save` dan `review_record_withdraw`; tulis langsung ke `review_records` dicabut; menarik rekomendasi mengembalikan permintaan ke tahap review; data *decision_pending* tanpa rekomendasi dirapikan). Lihat bagian 2cn. Jalankan setelah `20261126010000`, **bersamaan dengan kode branch ini**: sesudah migrasi, simpan draf versi lama (tulis langsung) ditolak database. Pengecek: baris 95. **Sudah dijalankan di intern-update (1 Des).**
+- `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

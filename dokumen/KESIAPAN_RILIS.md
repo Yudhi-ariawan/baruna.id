@@ -105,6 +105,12 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Notifikasi 3.2 hari 1: inventaris, catatan pengiriman, dan kabar program baru untuk pemohon (1 Des, Slide 13 dan 25, CATATAN_PERBAIKAN 2co):**
+  - Semua pemicu notifikasi lonceng didata (18 kelompok), beserta celahnya dan usulan mana yang dikirim lewat email.
+  - Sebelumnya: pemohon permintaan pelatihan yang TNA-nya merekomendasikan program baru tidak pernah diberi tahu kelanjutannya.
+  - Sekarang: lonceng pemohon memberi tahu ketika program baru itu disetujui atau tidak dilanjutkan, dan ketika kelasnya dibuka (dengan tautan ke halaman kelas). Tanpa migrasi.
+  - Tabel `notification_log` (migrasi `20261201030000`, pengecek baris 96) menyiapkan pengiriman email: setiap kiriman tercatat dengan status terkirim/gagal, percobaan ulang, dan error terakhir; tidak terkirim dua kali walau ada beberapa pekerja; hanya server yang menulis. Email sendiri dibuat hari 2 (penyedia menunggu mentor).
+  - Bukti: PGlite 27/27, `test:notification-outcome` 14/14, serta `tsc`, lint, dan build lulus. **Menunggu migrasi dijalankan.** Belum diuji manual.
 - **Request a Training: TNA, rekomendasi, dan tindak lanjut (26 Nov, Slide 25, FB-10, CATATAN_PERBAIKAN 2ck dan 2cl):**
   - **Cek kelengkapan (Operator):** Operator kini membuka Permintaan Pelatihan, bisa *Minta Perbaikan ke Pemohon* sebelum review, dan menugaskan reviewer.
   - **TNA (#2a):**

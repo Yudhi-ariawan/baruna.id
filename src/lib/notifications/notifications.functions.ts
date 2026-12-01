@@ -16,6 +16,7 @@ import {
   buildModuleUpdateNotifications,
 } from "./learning-notifications.server";
 import { buildRoleRequestNotifications } from "./access-notifications.server";
+import { buildTrainingRequestOutcomeNotifications } from "./training-request-outcome-notifications.server";
 import { buildServiceRequestAdminNotifications, type ServiceLaneRoles } from "./service-request-admin-notifications.server";
 
 export type InAppNotification = {
@@ -493,7 +494,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
     };
 
     // A failure in one source must not hide the others.
-    const [review, services, trainerApps, statusSteps, assignments, staff, moduleUpdates, completions, enrollments, roleRequests, serviceAdmin, reads] = await Promise.all([
+    const [review, services, trainerApps, statusSteps, assignments, staff, moduleUpdates, completions, enrollments, roleRequests, serviceAdmin, requestOutcomes, reads] = await Promise.all([
       buildReviewNotifications(context.userId).catch(() => ({ raw: [] as RawNotif[], legacyReadIds: [] as string[] })),
       buildServiceRequestNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildTrainerApplicationNotifications(context.userId).catch(() => [] as RawNotif[]),
@@ -507,6 +508,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       serviceLaneRoles()
         .then((roles) => (roles ? buildServiceRequestAdminNotifications(context.userId, roles) : []))
         .catch(() => [] as RawNotif[]),
+      buildTrainingRequestOutcomeNotifications(context.userId).catch(() => [] as RawNotif[]),
       supabaseAdmin
         .from("notification_reads")
         .select("notification_id")
@@ -531,6 +533,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       ...enrollments,
       ...roleRequests,
       ...serviceAdmin,
+      ...requestOutcomes,
     ];
     rawNotifications.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
