@@ -11,7 +11,13 @@ Halaman `/kesiapanrilis` menampilkan dokumen ini sebagai papan: bagian A (butir 
 Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di database, bukan hanya di tampilan.
 "Vibe coding" bukan alasannya; alasannya adalah apa yang belum dibuktikan (bagian C).
 
-Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `20261117010000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac). Pengecek `check_migrations.sql` sekarang 81 baris; migrasi CMS `20261118010000` sudah dijalankan pemilik proyek (18 Nov), begitu juga `20261119010000` (blok Teks + gambar dan Galeri, 19 Nov). `tsc`, `build`, dan semua uji langsung lulus (daftar di CATATAN_PERBAIKAN bagian 4); 0 akun uji tertinggal. Database `main` belum dicek.
+Status pemeriksaan terakhir (1 Des, laptop):
+- semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
+- pengecek `check_migrations.sql` kini 96 baris;
+- `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
+- database `main` belum dicek. Migrasi 92–96 harus dijalankan di sana sebelum merge.
+
+Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah berjalan di branch/database `main`. Hal ini belum diverifikasi dari sisi intern-update.
 
 ## A. Sudah diperbaiki
 
@@ -111,7 +117,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Nama tanpa angka, dan kata sandi minimal 8 karakter berisi huruf dan angka.
   - Error tampil per kolom dalam bahasa halaman.
   - Tombol mata di semua kolom kata sandi.
-  - Bukti: `test:contact-validation` 53/53, pendaftaran langsung berhasil dan email ganda ditolak, regresi formulir lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
+  - Bukti: `test:contact-validation` 53/53, pendaftaran langsung berhasil dan email ganda ditolak, regresi formulir lulus, serta `tsc`, lint, dan build lulus.
+  - Sudah diuji manual oleh pemilik proyek (1 Des): kolom kosong, nama berangka, telepon per negara, email tanpa akhiran dan salah ketik, serta aturan kata sandi sesuai.
   - Format telepon belum diwajibkan di database (backlog).
 - **Lupa kata sandi (1 Des, Slide 42, CATATAN_PERBAIKAN 2cu):**
   - Sebelumnya: tidak ada cara mengganti kata sandi yang terlupa.
@@ -121,7 +128,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - tautan hanya bisa dipakai sekali;
     - pesan setelah mengirim tidak membedakan email terdaftar atau tidak.
   - Bukti: `test:password-reset` **23/23** (termasuk tautan pemulihan dengan akun sementara), regresi autentikasi lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
-  - Untuk produksi perlu SMTP resmi.
+  - Untuk produksi perlu SMTP resmi. Menurut pemilik proyek, SMTP sudah ada di `main`.
+  - Sudah diuji manual oleh pemilik proyek (1 Des) memakai tautan pemulihan dari sistem, karena akun uji memakai email buatan: halaman kata sandi baru, konfirmasi berbeda ditolak, dan kata sandi baru tersimpan. Uji lewat kotak masuk email asli menyusul di `main`.
 - **Persiapan UAT (1 Des, Slide 18 dan 48, CATATAN_PERBAIKAN 2ct):**
   - Folder `dokumen/UAT/` berisi rencana UAT, 40 skenario per peran, lembar isian Excel (hasil per skenario, catatan cacat, rekap otomatis dengan syarat lulus), dan template Berita Acara.
   - Pelaksanaannya menunggu mentor menetapkan jadwal dan penguji.
