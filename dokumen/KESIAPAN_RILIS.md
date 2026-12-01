@@ -105,11 +105,21 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Lupa kata sandi (1 Des, Slide 42, CATATAN_PERBAIKAN 2cu):**
+  - Sebelumnya: tidak ada cara mengganti kata sandi yang terlupa.
+  - Sekarang:
+    - tautan "Lupa kata sandi?" di halaman masuk mengirim tautan reset ke email;
+    - pengguna membuat kata sandi baru (diisi dua kali), lalu semua perangkat lain otomatis keluar;
+    - tautan hanya bisa dipakai sekali;
+    - pesan setelah mengirim tidak membedakan email terdaftar atau tidak.
+  - Bukti: `test:password-reset` **23/23** (termasuk tautan pemulihan dengan akun sementara), regresi autentikasi lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
+  - Untuk produksi perlu SMTP resmi.
 - **Persiapan UAT (1 Des, Slide 18 dan 48, CATATAN_PERBAIKAN 2ct):**
   - Folder `dokumen/UAT/` berisi rencana UAT, 40 skenario per peran, lembar isian Excel (hasil per skenario, catatan cacat, rekap otomatis dengan syarat lulus), dan template Berita Acara.
   - Pelaksanaannya menunggu mentor menetapkan jadwal dan penguji.
   - Temuan: fitur **lupa kata sandi belum ada** dan harus dibangun sebelum UAT.
-  - Bukti: rumus lembar dicek dengan data contoh (13/13). Belum diuji manual.
+  - Bukti: rumus lembar dicek dengan data contoh (13/13).
+  - Sudah diuji manual oleh pemilik proyek (1 Des) lewat gladi: 3 skenario dan 1 cacat contoh diisi, dan Rekap serta kesimpulan berubah sesuai.
 - **Pencarian dengan filter lanjutan (1 Des, Slide 8, CATATAN_PERBAIKAN 2cs):**
   - Sebelumnya: pencarian hanya mencocokkan frasa persis, tidak mencari Program Academy, dan mencampur data contoh dengan data asli tanpa tanda.
   - Sekarang:

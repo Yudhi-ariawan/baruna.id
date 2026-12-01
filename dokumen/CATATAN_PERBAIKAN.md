@@ -1667,6 +1667,46 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cu. Lupa kata sandi (1 Des; Slide 42, temuan UAT T1)
+
+**Sebelumnya:** halaman masuk tidak punya jalur reset kata sandi. Pengguna yang lupa kata sandi tidak bisa masuk lagi tanpa bantuan admin. Temuan ini muncul saat menyusun skenario UAT-A03.
+
+**Sekarang:**
+1. **Minta tautan:** halaman masuk punya tautan **"Lupa kata sandi?"** (`/auth?mode=forgot`). Pengguna mengisi email, lalu `resetPasswordForEmail` mengirim tautan yang kembali ke `/auth?mode=reset`.
+   - Pesan setelah mengirim **selalu sama**, baik emailnya terdaftar maupun tidak, supaya tidak bisa dipakai menebak akun.
+   - Hanya batas permintaan (*rate limit*) yang diberitahukan.
+2. **Buat kata sandi baru** (`/auth?mode=reset`): halaman menunggu sesi pemulihan dari tautan (`PASSWORD_RECOVERY`).
+   - Kata sandi baru diisi dua kali, minimal 8 karakter, dan konfirmasinya harus sama.
+   - Setelah tersimpan, **semua perangkat lain dikeluarkan** (`signOut({ scope: "others" })`). Jadi orang yang tahu kata sandi lama tidak bisa tetap masuk.
+   - Tautan yang tidak berlaku, sudah dipakai, atau kedaluwarsa menampilkan pesan jelas dan tombol "Minta Tautan Baru".
+   - Halaman masuk tidak lagi langsung mengalihkan pengguna yang sedang dalam sesi pemulihan.
+3. Pesan error Supabase diterjemahkan ke kalimat yang jelas dalam bahasa Indonesia dan Inggris: terlalu banyak permintaan, kata sandi sama dengan yang lama, kata sandi lemah atau bocor, tautan kedaluwarsa.
+
+**Kode:**
+- `src/lib/auth/password-reset.ts` (fungsi murni);
+- `src/components/baruna/auth/PasswordResetForms.tsx`;
+- `src/routes/auth.tsx` (mode `forgot` dan `reset`);
+- terjemahan `auth.reset.*`.
+- Tanpa migrasi. Log autentikasi (`/admin/auth-log`) sudah mengenal peristiwa "Minta reset kata sandi" dan "Kata sandi diubah".
+
+**Uji:** `npm run test:password-reset` **23/23**.
+- 12 cek unit untuk isian dan pesan error.
+- 11 cek langsung dengan akun sementara, memakai tautan pemulihan dari API admin (tanpa mengirim email):
+  - tautan mengarah ke `localhost:8080/auth?mode=reset` (diterima Supabase);
+  - membuka tautan memberi sesi pemulihan;
+  - tautan tidak bisa dipakai dua kali;
+  - kata sandi baru tersimpan;
+  - sesi perangkat lain tidak bisa diperpanjang lagi;
+  - kata sandi baru berlaku dan yang lama ditolak;
+  - email yang tidak terdaftar mendapat jawaban yang sama dengan yang terdaftar.
+- Regresi `auth-log` 14/14 dan `form-validation` 159/159.
+- Halaman `/auth`, `?mode=forgot`, dan `?mode=reset` tampil 200.
+- `tsc`, lint, dan `build` lulus.
+
+**Catatan produksi:** email dikirim oleh server email bawaan Supabase, yang jatahnya sangat terbatas dan bisa dibatasi hanya untuk anggota tim proyek Supabase. Untuk pengguna nyata perlu SMTP resmi (sama dengan butir email notifikasi yang ditunda). Alamat aplikasi produksi juga harus didaftarkan di Supabase Auth → URL Configuration → Redirect URLs.
+
+---
+
 ## 2ct. Persiapan UAT: rencana, 40 skenario, lembar isian dengan catatan cacat, dan template Berita Acara (1 Des; Slide 18 dan 48, Feature Gap Matrix A16/E11)
 
 **Tujuan:** UAT tinggal dijalankan begitu mentor menetapkan jadwal dan penguji (roadmap 5.3). Pelaksanaannya sendiri belum bisa dilakukan, karena butuh pengguna nyata dan Berita Acara yang ditandatangani. Karena itu A16 tetap 🟡.

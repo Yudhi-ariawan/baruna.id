@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n";
+import { ForgotPasswordForm, ResetPasswordForm } from "@/components/baruna/auth/PasswordResetForms";
 
 const signupSchema = z
   .object({
@@ -31,7 +32,8 @@ const signupSchema = z
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
-  mode: z.enum(["signin", "signup", "invite"]).optional(),
+  // forgot = ask for the reset link; reset = the e-mail link lands here (CATATAN_PERBAIKAN 2cu).
+  mode: z.enum(["signin", "signup", "invite", "forgot", "reset"]).optional(),
 });
 
 export const Route = createFileRoute("/auth")({
@@ -54,7 +56,7 @@ function AuthPage() {
   const { redirect, mode: requestedMode } = useSearch({ from: "/auth" });
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [mode, setMode] = useState<"signin" | "signup" | "invite">(requestedMode ?? "signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "invite" | "forgot" | "reset">(requestedMode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -69,8 +71,10 @@ function AuthPage() {
 
   useEffect(() => {
     // If already signed in, bounce to redirect.
+    // The reset link signs the user in for recovery: stay here to set the new password.
+    if (mode === "invite" || mode === "reset") return;
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user && mode !== "invite") navigate({ to: redirect ?? "/academy/learn" });
+      if (data.user) navigate({ to: redirect ?? "/academy/learn" });
     });
   }, [mode, navigate, redirect]);
 
@@ -129,6 +133,29 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (mode === "forgot" || mode === "reset") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-soft">
+          <h1 className="font-display text-2xl font-extrabold text-navy">
+            {mode === "forgot" ? t("auth.reset.forgotTitle") : t("auth.reset.resetTitle")}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {mode === "forgot" ? t("auth.reset.forgotSubtitle") : t("auth.reset.resetSubtitle")}
+          </p>
+          {mode === "forgot" ? (
+            <ForgotPasswordForm onBack={() => setMode("signin")} />
+          ) : (
+            <ResetPasswordForm onDone={() => setMode("forgot")} />
+          )}
+          <div className="mt-6 text-center text-xs text-muted-foreground">
+            <Link to="/">← {t("common.back")} {t("nav.home")}</Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -204,6 +231,12 @@ function AuthPage() {
             />
             {(mode === "signup" || mode === "invite") && (
               <p className="mt-1 text-xs text-muted-foreground">Minimum 8 characters.</p>
+            )}
+            {mode === "signin" && (
+              <button type="button" onClick={() => { setError(null); setMode("forgot"); }}
+                className="mt-1.5 text-xs font-medium text-marine underline cursor-pointer">
+                {t("auth.forgotLink")}
+              </button>
             )}
           </div>
           {mode === "signup" ? (

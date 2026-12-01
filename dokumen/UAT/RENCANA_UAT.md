@@ -102,7 +102,7 @@ Setiap penguji memakai **akun uji sesuai perannya**. Akunnya dibagikan terpisah,
 
 | # | Temuan | Skenario terdampak | Rencana |
 |---|---|---|---|
-| T1 | **Lupa kata sandi belum ada** di halaman masuk (ditemukan saat menyusun skenario, 1 Des) | UAT-A03 | Dibangun sebelum UAT |
+| T1 | **Lupa kata sandi belum ada** di halaman masuk (ditemukan saat menyusun skenario, 1 Des) | UAT-A03 | **Selesai 1 Des** (CATATAN_PERBAIKAN 2cu). Saat UAT, email reset butuh SMTP resmi; server email bawaan Supabase sangat terbatas |
 | T2 | Sertifikat masih berlabel CONTOH | UAT-B08 | Menunggu keputusan template/nomor/TTE; skenario menguji alurnya saja |
 | T3 | Target SLA baru ada untuk Permintaan Pelatihan, dan nilainya sementara | UAT-F05, F03 | Menunggu nilai resmi dari mentor |
 | T4 | Email notifikasi ditunda | semua yang menyebut notifikasi | UAT memakai notifikasi lonceng |
