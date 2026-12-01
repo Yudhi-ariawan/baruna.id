@@ -1693,7 +1693,7 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - pemeriksaan baca-saja: permintaan uji TNA "Rehabilitasi Mangrove Berbasis Masyarakat" terbaca sebagai program yang sudah disetujui;
 - `tsc`, lint, dan `build` lulus.
 
-Menunggu migrasi dijalankan. Notifikasi hasil TNA tidak bergantung pada migrasi ini.
+Migrasi dijalankan 1 Des, lalu `npm run test:notification-log` (uji langsung baru) **20/20**: antre idempoten, kategori/tautan luar ditolak, klaim tidak ganda, token salah, lapor dua kali, jeda 2 menit, gagal permanen, pengguna hanya membaca miliknya, admin membaca semua, pengguna/admin tidak bisa menulis/mengantre/mengklaim dari browser, anon ditolak; data uji tersisa 0. Regresi: `test:tna` 77/77, `training-requests` 34/34, `lifecycle` 7+7, `kh-roles` 20/20, `live-notifications` 14/14, `service-request-notifications` 18/18, `participant-dashboard` 30/30. Notifikasi hasil TNA tidak bergantung pada migrasi ini.
 
 ---
 
@@ -2914,7 +2914,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93. **Sudah dijalankan di intern-update (26 Nov).**
 - `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai). **Sudah dijalankan di intern-update (1 Des).**
 - `20261201020000_review_record_rpc.sql` (rekomendasi reviewer hanya lewat `review_record_save` dan `review_record_withdraw`; tulis langsung ke `review_records` dicabut; menarik rekomendasi mengembalikan permintaan ke tahap review; data *decision_pending* tanpa rekomendasi dirapikan). Lihat bagian 2cn. Jalankan setelah `20261126010000`, **bersamaan dengan kode branch ini**: sesudah migrasi, simpan draf versi lama (tulis langsung) ditolak database. Pengecek: baris 95. **Sudah dijalankan di intern-update (1 Des).**
-- `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96.
+- `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96. **Sudah dijalankan di intern-update (1 Des).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

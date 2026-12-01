@@ -110,7 +110,7 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Sebelumnya: pemohon permintaan pelatihan yang TNA-nya merekomendasikan program baru tidak pernah diberi tahu kelanjutannya.
   - Sekarang: lonceng pemohon memberi tahu ketika program baru itu disetujui atau tidak dilanjutkan, dan ketika kelasnya dibuka (dengan tautan ke halaman kelas). Tanpa migrasi.
   - Tabel `notification_log` (migrasi `20261201030000`, pengecek baris 96) menyiapkan pengiriman email: setiap kiriman tercatat dengan status terkirim/gagal, percobaan ulang, dan error terakhir; tidak terkirim dua kali walau ada beberapa pekerja; hanya server yang menulis. Email sendiri dibuat hari 2 (penyedia menunggu mentor).
-  - Bukti: PGlite 27/27, `test:notification-outcome` 14/14, serta `tsc`, lint, dan build lulus. **Menunggu migrasi dijalankan.** Belum diuji manual.
+  - Migrasi dijalankan 1 Des. Bukti: PGlite 27/27, `test:notification-log` **20/20**, `test:notification-outcome` 14/14, regresi notifikasi lonceng dan permintaan pelatihan lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
 - **Request a Training: TNA, rekomendasi, dan tindak lanjut (26 Nov, Slide 25, FB-10, CATATAN_PERBAIKAN 2ck dan 2cl):**
   - **Cek kelengkapan (Operator):** Operator kini membuka Permintaan Pelatihan, bisa *Minta Perbaikan ke Pemohon* sebelum review, dan menugaskan reviewer.
   - **TNA (#2a):**
