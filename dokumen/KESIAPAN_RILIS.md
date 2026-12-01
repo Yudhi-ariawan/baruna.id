@@ -108,7 +108,16 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
 - **Laporan Manajemen dengan filter periode dan ekspor CSV (1 Des, Slide 8 dan 14, CATATAN_PERBAIKAN 2cq):**
   - Sebelumnya: hanya ada angka dampak publik sepanjang waktu di `/analytics`. Laporan untuk manajemen per periode dan unduhannya belum ada.
   - Sekarang: Konsol Kurasi → **Laporan Manajemen**, untuk Admin, Approver, dan Operator. Isinya 19 indikator Academy, Permintaan Pelatihan, Knowledge Hub, dan Experts, dengan total periode dan rincian per bulan, serta tombol **Unduh CSV** untuk Excel. Tanpa migrasi.
-  - Bukti: `test:management-report` 18/18, `test:management-report-live` **13/13** (termasuk reviewer dan peserta ditolak), regresi konsol lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
+  - Bukti: `test:management-report` 18/18, `test:management-report-live` **13/13** (termasuk reviewer dan peserta ditolak), regresi konsol lulus, serta `tsc`, lint, dan build lulus.
+  - Pencocokan dengan data asli menemukan satu salah hitung: "Publikasi disetujui" menghitung keputusan, bukan pengajuan. Sudah diperbaiki.
+  - **Diperluas (CATATAN_PERBAIKAN 2cr):**
+    - grafik tren per bulan;
+    - **kinerja layanan**: lama tiap tahap dibanding target SLA, yang tepat waktu, dan yang terlambat sekarang;
+    - **rincian per program**: pendaftar, disetujui, lulus, dan tingkat kelulusan per Course Offering;
+    - **pemakaian Knowledge Hub**: dilihat/diunduh dan 10 teratas.
+    - Setiap bagian bisa diunduh CSV. Angka SLA cocok dengan hitungan manual dari riwayat status.
+    - Bukti: `test:report-sections` 19/19, `test:management-report-live` **20/20**.
+  - Belum diuji manual.
 - **Pengingat belajar di lonceng (1 Des, kurikulum 3.2 hari 3, CATATAN_PERBAIKAN 2cp):**
   - Peserta kini diingatkan bila belum mulai 3 hari sesudah terdaftar, tidak belajar 7 hari, atau kelasnya ditutup dalam 7 hari (dengan sisa modul). Peserta juga diberi selamat saat setengah dan seluruh modul selesai.
   - Pengingat hilang sendiri bila tidak berlaku lagi, dan berhenti setelah peserta lulus atau menunggu persetujuan kelulusan. Angka hari ada di satu tempat agar mudah diubah.

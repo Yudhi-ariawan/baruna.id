@@ -1667,6 +1667,50 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cr. Laporan Manajemen diperluas: kinerja layanan (SLA), rincian per program, pemakaian Knowledge Hub, dan grafik tren (1 Des)
+
+Atas pertanyaan pemilik proyek ("apakah laporan manajemennya hanya itu saja?"), Laporan Manajemen (2cq) yang tadinya hanya berisi hitungan jumlah kini punya empat bagian tambahan. Semuanya memakai filter periode yang sama di bagian atas halaman, dan masing-masing punya tombol CSV.
+
+1. **Grafik tren per bulan:**
+   - menampilkan pendaftaran masuk, kelulusan disetujui, permintaan pelatihan masuk, dan publikasi disetujui;
+   - grafik garis dengan satu sumbu, legenda, label nilai bulan terakhir, dan tooltip;
+   - empat warna dari palet yang sudah divalidasi untuk buta warna (`validate_palette.js`: lulus, kontras di bawah 3:1 tertolong oleh label dan tabel);
+   - tampil bila periode minimal dua bulan.
+2. **Kinerja layanan (Slide 13):** lama setiap tahap tim (cek kelengkapan, review substansi, keputusan akhir) per alur, dihitung dari `review_subject_status_history`. Isinya:
+   - jumlah tahap yang selesai dalam periode, rata-rata, median, dan persen tepat waktu terhadap target `workflow_sla_policies`;
+   - yang masih berjalan dan yang **terlambat sekarang** (dengan ikon dan teks).
+   - Aturan penghitungan:
+     - waktu pemohon merevisi tidak dihitung: jam tahap cek kelengkapan mulai lagi dari pengiriman ulang, sama seperti `computeStage`;
+     - pengajuan yang sedang direvisi pemohon tidak dihitung sebagai berjalan;
+     - riwayat hasil rekonstruksi (`is_backfill`, sebelum 21 Okt) tidak diukur.
+3. **Rincian per program:** setiap Course Offering yang punya pendaftar atau peserta.
+   - Dalam periode: pendaftar, disetujui, lulus.
+   - Saat ini atau sepanjang waktu: sedang belajar, total peserta (tanpa yang mundur), total lulus, dan tingkat kelulusan.
+   - Pendaftaran lama yang mencatat judul offering diterjemahkan ke kodenya.
+4. **Pemakaian Knowledge Hub (Feature Gap Matrix C12):** total resource, dilihat, dan diunduh, serta 10 publikasi teratas.
+   - Angkanya **kumulatif**, karena `knowledge_resource_metrics` hanya menyimpan jumlah, tanpa tanggal. Hal ini dijelaskan di halaman.
+
+**Kode:**
+- `src/lib/reports/report-sla.ts` dan `report-programs.ts` (fungsi murni);
+- `report-sections.functions.ts` (tiga server function, aturan akses sama dengan `canReadReports`);
+- komponen `ReportTrendChart`, `ServicePerformanceSection`, `ProgramsSection`, `KnowledgeUsageSection`;
+- `csvTable`/`downloadCsv` dipakai bersama.
+- Tanpa migrasi.
+
+**Uji dan pencocokan:**
+- `npm run test:report-sections` **19/19**: revisi pemohon tidak dihitung, tepat/terlambat, tahap berjalan, target nonaktif, data rekonstruksi, per program, peringkat KH.
+- `test:management-report` 18/18.
+- `test:management-report-live` **20/20**: ketiga bagian terbaca, reviewer ditolak di ketiganya, data uji tersisa 0. Pembersihan akun kini dicoba sekali lagi bila akun masih tertahan sesaat.
+- Pencocokan dengan data asli November (permintaan uji A, B, D, dan "Uji Ganti Reviewer"):
+  - cek kelengkapan rata-rata 17 menit, median 15 (38 + 29 + 1 + 1 menit; 7 menit revisi pemohon pada permintaan B tidak dihitung);
+  - review rata-rata 52 menit, median 14;
+  - keputusan rata-rata 45 menit, median 16;
+  - semuanya sama dengan hitungan manual dari riwayat status.
+- Regresi konsol lulus.
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2cq. Laporan Manajemen dengan filter periode dan ekspor CSV (1 Des; Slide 8 dan 14, Feature Gap Matrix A11, kurikulum 3.4 lebih awal)
 
 **Sebelumnya:** `/analytics` hanya menampilkan angka dampak publik sepanjang waktu. Belum ada laporan untuk manajemen yang bisa dibatasi periodenya dan diunduh.
@@ -1714,7 +1758,7 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - publikasi dan modul dari data awal (tanpa alur pengajuan) tidak terhitung sebagai diajukan; KH tayang 8, diajukan lewat alur 5;
   - semua data intern-update saat ini adalah data uji.
 
-**Sisa topik 3.4:** grafik, filter per program, indikator pembayaran (menunggu 3.3) dan notifikasi (menunggu email), serta laporan pemakaian Knowledge Hub (C12).
+**Sisa topik 3.4:** grafik, filter per program, indikator pembayaran (menunggu 3.3) dan notifikasi (menunggu email), serta laporan pemakaian Knowledge Hub (C12). *Grafik, rincian per program, dan pemakaian KH dikerjakan di 2cr.*
 
 ---
 

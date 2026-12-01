@@ -4,8 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BarChart3, Download, Info } from "lucide-react";
 import { getManagementReport } from "@/lib/reports/management-report.functions";
-import { reportCsv, reportPeriod } from "@/lib/reports/management-report";
+import { downloadCsv, reportCsv, reportPeriod } from "@/lib/reports/management-report";
 import { ReportTable } from "@/components/governance/reports/ReportTable";
+import { ReportTrendChart } from "@/components/governance/reports/ReportTrendChart";
+import { ServicePerformanceSection } from "@/components/governance/reports/ServicePerformanceSection";
+import { ProgramsSection } from "@/components/governance/reports/ProgramsSection";
+import { KnowledgeUsageSection } from "@/components/governance/reports/KnowledgeUsageSection";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 
 // Slide 8 and 14 (pelaporan dan analytics), kurikulum 3.4, Feature Gap Matrix A11:
@@ -51,14 +55,7 @@ function ReportsPage() {
   });
 
   const download = () => {
-    if (!q.data) return;
-    const blob = new Blob([reportCsv(q.data)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `laporan-baruna_${q.data.from}_${q.data.to}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    if (q.data) downloadCsv(`laporan-baruna_${q.data.from}_${q.data.to}.csv`, reportCsv(q.data));
   };
 
   return (
@@ -105,7 +102,7 @@ function ReportsPage() {
           </button>
           <button type="button" onClick={download} disabled={!q.data || q.isFetching}
             className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-xs font-semibold text-navy hover:bg-muted disabled:opacity-50">
-            <Download className="h-4 w-4" /> Unduh CSV
+            <Download className="h-4 w-4" /> Unduh CSV ringkasan
           </button>
         </form>
         {draftError ? <p className="text-xs text-destructive">{draftError}</p> : null}
@@ -120,20 +117,27 @@ function ReportsPage() {
           <p className="text-xs text-muted-foreground">
             Periode {q.data.from} s.d. {q.data.to} (WIB). Diperbarui {new Date(q.data.generatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.
           </p>
+          <div className={q.isFetching ? "opacity-60 transition-opacity" : "transition-opacity"}>
+            <ReportTrendChart report={q.data} />
+          </div>
+          <h2 className="font-display text-lg font-bold text-navy">Ringkasan indikator</h2>
           <ReportTable report={q.data} />
+          <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs text-sky-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              Setiap angka adalah jumlah kejadian dalam periode, menurut tanggal kejadiannya (dikirim, diputuskan, atau
+              terbit). Satu pengajuan yang diminta perbaikan lalu disetujui terhitung di kedua baris, tetapi pengajuan
+              yang disetujui berkali-kali (siklus revisi) dihitung satu. Kelulusan "remedial" yang kemudian disetujui
+              hanya terhitung sebagai disetujui. Publikasi dan modul yang dimasukkan tanpa alur pengajuan (data awal)
+              tidak terhitung sebagai diajukan.
+            </p>
+          </div>
         </>
       ) : null}
 
-      <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs text-sky-900">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          Setiap angka adalah jumlah kejadian dalam periode, menurut tanggal kejadiannya (dikirim, diputuskan, atau
-          terbit). Satu pengajuan yang diminta perbaikan lalu disetujui terhitung di kedua baris, tetapi pengajuan
-          yang disetujui berkali-kali (siklus revisi) dihitung satu. Kelulusan "remedial" yang kemudian disetujui
-          hanya terhitung sebagai disetujui. Publikasi dan modul yang dimasukkan tanpa alur pengajuan (data awal)
-          tidak terhitung sebagai diajukan.
-        </p>
-      </div>
+      <ServicePerformanceSection period={period} />
+      <ProgramsSection period={period} />
+      <KnowledgeUsageSection />
     </div>
   );
 }

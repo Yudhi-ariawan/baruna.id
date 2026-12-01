@@ -91,6 +91,24 @@ try {
   const month = await report(approver, `${today.slice(0, 7)}-01`, today);
   const row = month.data?.rows?.find((x) => x.key === "tn_submitted");
   check(row && row.byMonth[today.slice(0, 7)] === row.total && row.total >= metric(after, "tn_submitted"), "rincian bulan sama dengan total untuk periode satu bulan");
+  console.log("\n== bagian tambahan: kinerja layanan, per program, pemakaian KH");
+  const SECTIONS = "/src/lib/reports/report-sections.functions.ts";
+  await fetch(APP + SECTIONS);
+  const year = { from: `${today.slice(0, 4)}-01-01`, to: today };
+  const sla = await call(approver, SECTIONS, "getReportServicePerformance", year);
+  const tnPending = sla.data?.find((x) => x.kind === "training_need" && x.step === "pending");
+  check(!sla.error && tnPending?.targetHours === 72, `kinerja layanan terbaca, target Permintaan Pelatihan 72 jam (${sla.error ?? tnPending?.targetHours})`);
+  check(tnPending?.openNow >= 1, `permintaan uji yang baru masuk terhitung "berjalan" di tahap cek kelengkapan (${tnPending?.openNow})`);
+  const progs = await call(operator, SECTIONS, "getReportPrograms", year);
+  check(!progs.error && Array.isArray(progs.data) && progs.data.every((x) => x.passRatePct === null || (x.passRatePct >= 0 && x.passRatePct <= 100)),
+    `rincian per program terbaca (${progs.error ?? `${progs.data.length} program`})`);
+  const kh = await call(admin, SECTIONS, "getReportKnowledgeUsage", undefined);
+  check(!kh.error && kh.data.totals.resources >= kh.data.top.length && kh.data.top.length <= 10, `pemakaian KH terbaca (${kh.error ?? `${kh.data.totals.resources} resource`})`);
+  for (const [name, data] of [["getReportServicePerformance", year], ["getReportPrograms", year], ["getReportKnowledgeUsage", undefined]]) {
+    const denied = await call(reviewer, SECTIONS, name, data);
+    check(Boolean(denied.error) && !denied.data, `${name}: reviewer ditolak`);
+  }
+
   const yesterday = new Date(Date.now() + 7 * 3_600_000 - 86_400_000).toISOString().slice(0, 10);
   const past = await report(approver, yesterday, yesterday);
   const pastAgain = await report(admin, yesterday, yesterday);
@@ -105,7 +123,12 @@ try {
   }
   if (created.length) await svc.from("rbac_user_roles").delete().in("user_id", created);
   let left = 0;
-  for (const id of created) if ((await svc.auth.admin.deleteUser(id)).error) left++;
+  for (const id of created) {
+    let res = await svc.auth.admin.deleteUser(id);
+    // A row written by a trigger can still hold the account for a moment: try once more.
+    if (res.error) { await new Promise((r) => setTimeout(r, 1500)); res = await svc.auth.admin.deleteUser(id); }
+    if (res.error) left++;
+  }
   const rest = (await svc.from("review_subjects").select("id", { count: "exact", head: true }).in("id", subjects.length ? subjects : ["00000000-0000-4000-8000-000000000000"])).count;
   console.log(left || rest ? `Tersisa: ${left} akun, ${rest} pengajuan uji.` : "Data uji tersisa: 0");
 }

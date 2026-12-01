@@ -107,6 +107,21 @@ function csvCell(v: string | number): string {
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** Any table as CSV for Excel (UTF-8 BOM, CRLF, formula-safe cells). */
+export function csvTable(lines: Array<Array<string | number>>): string {
+  return "﻿" + lines.map((cells) => cells.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+/** Starts a browser download of a CSV text. */
+export function downloadCsv(name: string, csv: string) {
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /** CSV with a header block, one row per metric and one column per month. */
 export function reportCsv(report: ManagementReport): string {
   const head = ["Bidang", "Indikator", `Total ${report.from} s.d. ${report.to}`, ...report.months.map(monthLabel), "Keterangan"];
@@ -118,6 +133,5 @@ export function reportCsv(report: ManagementReport): string {
     head,
     ...report.rows.map((r) => [DOMAIN_LABEL[r.domain], r.label, r.total, ...report.months.map((m) => r.byMonth[m] ?? 0), r.note]),
   ];
-  // BOM so Excel opens the Indonesian text as UTF-8.
-  return "﻿" + lines.map((cells) => cells.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return csvTable(lines);
 }
