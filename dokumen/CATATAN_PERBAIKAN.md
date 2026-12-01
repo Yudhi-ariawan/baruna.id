@@ -1699,6 +1699,21 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - regresi `console-roles`, `console-badges`, `console-decisions`, dan `kh-roles` lulus;
 - `tsc`, lint, dan `build` lulus.
 
+**Pencocokan dengan data asli (1 Des, atas pertanyaan pemilik proyek "apakah benar?"):** angka laporan periode 2024–2026 dibandingkan dengan hitungan dari jalur lain.
+- **Cocok:**
+  - pendaftaran 8 masuk dan 6 disetujui (sama dengan status di `course_enrollment_applications`);
+  - kelulusan 3 dan sertifikat 3;
+  - permintaan pelatihan 4 masuk dan 3 disetujui (A, B, D; ditambah "Uji Ganti Reviewer" yang ditarik);
+  - TNA 2, publikasi diajukan 5, modul diajukan 7, expert diajukan 5;
+  - layanan expert 3 masuk dan 1 selesai.
+- **Salah, sudah diperbaiki:** "Publikasi disetujui" menghitung **keputusan**, bukan pengajuan.
+  - Publikasi yang disetujui ulang setelah siklus revisi pasca-tayang terhitung dua kali (7 keputusan untuk 5 publikasi; modul 7 untuk 6).
+  - Sekarang setiap pengajuan dihitung sekali, pada persetujuan pertamanya di dalam periode. Hasilnya publikasi 5 dan modul 6.
+  - Aturan yang sama dipakai untuk expert dan permintaan pelatihan.
+- **Batas yang dijelaskan di halaman:**
+  - publikasi dan modul dari data awal (tanpa alur pengajuan) tidak terhitung sebagai diajukan; KH tayang 8, diajukan lewat alur 5;
+  - semua data intern-update saat ini adalah data uji.
+
 **Sisa topik 3.4:** grafik, filter per program, indikator pembayaran (menunggu 3.3) dan notifikasi (menunggu email), serta laporan pemakaian Knowledge Hub (C12).
 
 ---

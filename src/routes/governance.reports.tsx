@@ -128,8 +128,10 @@ function ReportsPage() {
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
           Setiap angka adalah jumlah kejadian dalam periode, menurut tanggal kejadiannya (dikirim, diputuskan, atau
-          terbit). Satu pengajuan yang diminta perbaikan lalu disetujui terhitung di kedua baris. Kelulusan
-          "remedial" yang kemudian disetujui hanya terhitung sebagai disetujui.
+          terbit). Satu pengajuan yang diminta perbaikan lalu disetujui terhitung di kedua baris, tetapi pengajuan
+          yang disetujui berkali-kali (siklus revisi) dihitung satu. Kelulusan "remedial" yang kemudian disetujui
+          hanya terhitung sebagai disetujui. Publikasi dan modul yang dimasukkan tanpa alur pengajuan (data awal)
+          tidak terhitung sebagai diajukan.
         </p>
       </div>
     </div>

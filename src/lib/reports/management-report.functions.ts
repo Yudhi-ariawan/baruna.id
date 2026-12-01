@@ -55,9 +55,18 @@ export const getManagementReport = createServerFn({ method: "GET" })
       ).then((rows) => rows.map((r) => String(r[column])));
     const audit = (event: string) => times("admin_audit_log", "created_at", (q) => q.eq("entity_type", "course_enrollment").eq("event_type", event));
     const submitted = (kind: string) => times("review_subjects", "created_at", (q) => q.eq("kind", kind));
+    // One count per submission: a publication approved again after a revision cycle is
+    // still one approved publication (its first approval inside the period counts).
     const decided = (kind: string, decision: string) =>
-      times("review_decisions", "decided_at", (q) => q.eq("decision", decision).eq("review_subjects.kind", kind),
-        "id, decided_at, review_subjects!inner(kind)");
+      fetchAllPages<{ subject_id: string; decided_at: string }>((lo, hi) =>
+        db.from("review_decisions").select("id, subject_id, decided_at, review_subjects!inner(kind)")
+          .eq("decision", decision).eq("review_subjects.kind", kind)
+          .gte("decided_at", fromIso).lte("decided_at", toIso).order("id").range(lo, hi),
+      ).then((rows) => {
+        const first = new Map<string, string>();
+        for (const r of rows) if (!first.has(r.subject_id) || r.decided_at < first.get(r.subject_id)!) first.set(r.subject_id, r.decided_at);
+        return [...first.values()];
+      });
 
     const keys = [
       "enrol_applied", "enrol_approved", "enrol_rejected", "enrol_revision", "completion_approved", "completion_remedial",
