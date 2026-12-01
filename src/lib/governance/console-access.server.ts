@@ -20,6 +20,7 @@
 // ============================================================================
 import type { ConsoleAccess } from "./console-access.functions";
 import { canOperateTrainingNeeds, getGovernanceRoles } from "./governance-roles";
+import { REPORT_ROLES } from "@/lib/reports/management-report.functions";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = { supabase: any; userId: string };
@@ -114,6 +115,8 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
         decide: roles.some((r) => PUBLISHER_ROLES.includes(r)),
       },
       cms: { read: roles.some((r) => CMS_ROLES.includes(r)), decide: canDecideReview },
+      // Same rule as getManagementReport (REPORT_ROLES); a report has nothing to decide.
+      reports: { read: roles.some((r) => (REPORT_ROLES as readonly string[]).includes(r)), decide: false },
     },
   };
 }

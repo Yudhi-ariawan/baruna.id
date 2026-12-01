@@ -18,6 +18,7 @@ import {
   Megaphone,
   CalendarCheck,
   LayoutTemplate,
+  BarChart3,
 } from "lucide-react";
 import {
   ConsoleAccessDenied,
@@ -100,7 +101,11 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
   ]);
 
   const groups: ConsoleNavGroup[] = [
-    { group: "Ringkasan", items: [{ label: "Beranda Konsol", to: "/governance", icon: LayoutDashboard, exact: true }] },
+    { group: "Ringkasan", items: items([
+      { label: "Beranda Konsol", to: "/governance", icon: LayoutDashboard, exact: true },
+      // Slide 8/14 and kurikulum 3.4: period report with export (Feature Gap Matrix A11).
+      menus.reports?.read && { label: "Laporan Manajemen", to: "/governance/reports", icon: BarChart3 },
+    ]) },
     { group: "Expert", items: experts },
     { group: "Academy", items: academy },
     { group: "Peserta", items: participants },

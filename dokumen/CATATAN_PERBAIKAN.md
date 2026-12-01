@@ -1667,6 +1667,42 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cq. Laporan Manajemen dengan filter periode dan ekspor CSV (1 Des; Slide 8 dan 14, Feature Gap Matrix A11, kurikulum 3.4 lebih awal)
+
+**Sebelumnya:** `/analytics` hanya menampilkan angka dampak publik sepanjang waktu. Belum ada laporan untuk manajemen yang bisa dibatasi periodenya dan diunduh.
+
+**Sekarang:** Konsol Kurasi → **Laporan Manajemen** (`/governance/reports`), untuk Admin, Super Admin, Approver, dan Operator.
+- **Periode:** pilihan cepat (bulan ini, 3 bulan terakhir, tahun ini, 12 bulan terakhir) atau tanggal bebas.
+  - Batas hari menurut WIB, paling panjang 3 tahun.
+  - Tanggal terbalik atau tidak valid ditolak, di layar maupun di server.
+- **19 indikator** dalam 4 bidang, masing-masing dengan total periode dan rincian per bulan:
+  - **Academy:** pendaftaran masuk/disetujui/ditolak/diminta perbaikan, kelulusan disetujui/remedial, sertifikat terbit;
+  - **Permintaan Pelatihan:** masuk, disetujui, ditutup/ditolak, TNA disetujui;
+  - **Knowledge Hub dan Modul:** publikasi diajukan/disetujui, modul diajukan/disetujui;
+  - **Experts:** pendaftaran masuk/disetujui, permintaan layanan masuk/selesai.
+- **Unduh CSV** untuk Excel:
+  - UTF-8 dengan BOM, satu baris per indikator, satu kolom per bulan;
+  - isi berawalan `=`/`+`/`-`/`@` diberi tanda kutip tunggal supaya tidak dijalankan Excel sebagai rumus.
+- **Sumber angka:** semua dihitung dari tabel asal menurut tanggal kejadiannya, hanya membaca. Contohnya `course_enrollment_applications`, `admin_audit_log` (keputusan pendaftaran), `course_completions`, `certificates`, `review_subjects`/`review_decisions`, `training_need_analyses`, dan `expert_service_requests`/`_events`.
+- **Hak akses:** server memeriksa peran pemanggil (`REPORT_ROLES`) sebelum membaca dengan service role, karena laporan mencakup data semua pengguna. Menu memakai aturan yang sama lewat `menus.reports`.
+- **Cache:** `staleTime` 60 detik.
+- **Kode:**
+  - `src/lib/reports/management-report.ts` (periode, bulan WIB, CSV; fungsi murni);
+  - `management-report.functions.ts` (server);
+  - `src/routes/governance.reports.tsx`;
+  - `src/components/governance/reports/ReportTable.tsx`.
+- Tanpa migrasi.
+
+**Uji:**
+- `npm run test:management-report` **18/18** (periode, WIB, pergantian tahun, penghitungan, CSV dan perlindungan rumus);
+- `npm run test:management-report-live` **13/13** lewat dev server: approver/operator/admin membuka; reviewer, peserta, dan tanpa login ditolak; menu tampil sesuai peran; periode diperiksa server; permintaan baru terhitung; rincian bulan sama dengan total; data uji tersisa 0;
+- regresi `console-roles`, `console-badges`, `console-decisions`, dan `kh-roles` lulus;
+- `tsc`, lint, dan `build` lulus.
+
+**Sisa topik 3.4:** grafik, filter per program, indikator pembayaran (menunggu 3.3) dan notifikasi (menunggu email), serta laporan pemakaian Knowledge Hub (C12).
+
+---
+
 ## 2cp. Notifikasi 3.2 hari 3: pengingat belajar di lonceng (1 Des)
 
 **Kurikulum 3.2 "Learning Progress Notification":** pengingat untuk kondisi belum mulai, tidak aktif, mendekati tenggat, dan tonggak capaian. Email (hari 2) ditunda atas keputusan pemilik proyek, jadi pengingat tampil di **lonceng**.

@@ -103,6 +103,7 @@ import { Route as GovernanceModulesRouteImport } from './routes/governance.modul
 import { Route as GovernancePublicationsRouteImport } from './routes/governance.publications'
 import { Route as GovernancePublishingRouteImport } from './routes/governance.publishing'
 import { Route as GovernanceQueueRouteImport } from './routes/governance.queue'
+import { Route as GovernanceReportsRouteImport } from './routes/governance.reports'
 import { Route as GovernanceSlaRouteImport } from './routes/governance.sla'
 import { Route as GovernanceTrainingNeedsRouteImport } from './routes/governance.training-needs'
 import { Route as KnowledgeHubTypeRouteImport } from './routes/knowledge-hub_.$type'
@@ -632,6 +633,11 @@ const GovernanceQueueRoute = GovernanceQueueRouteImport.update({
   path: '/queue',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceReportsRoute = GovernanceReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => GovernanceRoute,
+} as any)
 const GovernanceSlaRoute = GovernanceSlaRouteImport.update({
   id: '/sla',
   path: '/sla',
@@ -1009,6 +1015,7 @@ export interface FileRoutesByFullPath {
   '/governance/publications': typeof GovernancePublicationsRoute
   '/governance/publishing': typeof GovernancePublishingRoute
   '/governance/queue': typeof GovernanceQueueRoute
+  '/governance/reports': typeof GovernanceReportsRoute
   '/governance/sla': typeof GovernanceSlaRoute
   '/governance/training-needs': typeof GovernanceTrainingNeedsRoute
   '/knowledge-hub/$type': typeof KnowledgeHubTypeRoute
@@ -1149,6 +1156,7 @@ export interface FileRoutesByTo {
   '/governance/publications': typeof GovernancePublicationsRoute
   '/governance/publishing': typeof GovernancePublishingRoute
   '/governance/queue': typeof GovernanceQueueRoute
+  '/governance/reports': typeof GovernanceReportsRoute
   '/governance/sla': typeof GovernanceSlaRoute
   '/governance/training-needs': typeof GovernanceTrainingNeedsRoute
   '/knowledge-hub/$type': typeof KnowledgeHubTypeRoute
@@ -1299,6 +1307,7 @@ export interface FileRoutesById {
   '/governance/publications': typeof GovernancePublicationsRoute
   '/governance/publishing': typeof GovernancePublishingRoute
   '/governance/queue': typeof GovernanceQueueRoute
+  '/governance/reports': typeof GovernanceReportsRoute
   '/governance/sla': typeof GovernanceSlaRoute
   '/governance/training-needs': typeof GovernanceTrainingNeedsRoute
   '/knowledge-hub_/$type': typeof KnowledgeHubTypeRoute
@@ -1450,6 +1459,7 @@ export interface FileRouteTypes {
     | '/governance/publications'
     | '/governance/publishing'
     | '/governance/queue'
+    | '/governance/reports'
     | '/governance/sla'
     | '/governance/training-needs'
     | '/knowledge-hub/$type'
@@ -1590,6 +1600,7 @@ export interface FileRouteTypes {
     | '/governance/publications'
     | '/governance/publishing'
     | '/governance/queue'
+    | '/governance/reports'
     | '/governance/sla'
     | '/governance/training-needs'
     | '/knowledge-hub/$type'
@@ -1739,6 +1750,7 @@ export interface FileRouteTypes {
     | '/governance/publications'
     | '/governance/publishing'
     | '/governance/queue'
+    | '/governance/reports'
     | '/governance/sla'
     | '/governance/training-needs'
     | '/knowledge-hub_/$type'
@@ -2494,6 +2506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernanceQueueRouteImport
       parentRoute: typeof GovernanceRoute
     }
+    '/governance/reports': {
+      id: '/governance/reports'
+      path: '/reports'
+      fullPath: '/governance/reports'
+      preLoaderRoute: typeof GovernanceReportsRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
     '/governance/sla': {
       id: '/governance/sla'
       path: '/sla'
@@ -3133,6 +3152,7 @@ interface GovernanceRouteChildren {
   GovernancePublicationsRoute: typeof GovernancePublicationsRoute
   GovernancePublishingRoute: typeof GovernancePublishingRoute
   GovernanceQueueRoute: typeof GovernanceQueueRoute
+  GovernanceReportsRoute: typeof GovernanceReportsRoute
   GovernanceSlaRoute: typeof GovernanceSlaRoute
   GovernanceTrainingNeedsRoute: typeof GovernanceTrainingNeedsRoute
   GovernanceIndexRoute: typeof GovernanceIndexRoute
@@ -3160,6 +3180,7 @@ const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernancePublicationsRoute: GovernancePublicationsRoute,
   GovernancePublishingRoute: GovernancePublishingRoute,
   GovernanceQueueRoute: GovernanceQueueRoute,
+  GovernanceReportsRoute: GovernanceReportsRoute,
   GovernanceSlaRoute: GovernanceSlaRoute,
   GovernanceTrainingNeedsRoute: GovernanceTrainingNeedsRoute,
   GovernanceIndexRoute: GovernanceIndexRoute,
