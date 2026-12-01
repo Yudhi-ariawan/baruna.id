@@ -105,6 +105,14 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Formulir pendaftaran memeriksa isian (1 Des, Slide 42, CATATAN_PERBAIKAN 2cv):**
+  - Telepon dengan pilihan kode negara dan jumlah angka per negara (Indonesia 9–12, diawali 8).
+  - Email harus berformat `nama@domain.akhiran`, dengan saran bila salah ketik (gmial.com).
+  - Nama tanpa angka, dan kata sandi minimal 8 karakter berisi huruf dan angka.
+  - Error tampil per kolom dalam bahasa halaman.
+  - Tombol mata di semua kolom kata sandi.
+  - Bukti: `test:contact-validation` 53/53, pendaftaran langsung berhasil dan email ganda ditolak, regresi formulir lulus, serta `tsc`, lint, dan build lulus. Belum diuji manual.
+  - Format telepon belum diwajibkan di database (backlog).
 - **Lupa kata sandi (1 Des, Slide 42, CATATAN_PERBAIKAN 2cu):**
   - Sebelumnya: tidak ada cara mengganti kata sandi yang terlupa.
   - Sekarang:

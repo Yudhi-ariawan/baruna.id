@@ -1667,6 +1667,50 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cv. Formulir pendaftaran memeriksa isian seperti formulir pada umumnya (1 Des; permintaan pemilik proyek, Slide 42)
+
+**Sebelumnya:**
+- telepon cukup "minimal 8 karakter", jadi `12345678` diterima, tanpa pilihan negara;
+- email hanya dicek ada `@`-nya, jadi `nama@gmail` lolos;
+- nama boleh berisi angka;
+- kata sandi cukup 8 karakter;
+- error tampil satu per satu di bawah formulir dalam bahasa Inggris.
+
+**Sekarang** (`src/components/baruna/auth/SignUpForm.tsx`, aturan di `src/lib/forms/contact-validation.ts`):
+- **Telepon/WhatsApp:**
+  - pemilih **kode negara** dengan bendera dan pencarian (`PhoneInput`, sama dengan Become an Expert);
+  - **jumlah angka per negara**: Indonesia 9–12 dan harus diawali 8 (nomor HP), Singapura 8, Malaysia 9–10, AS/Kanada 10, Inggris 10, dan seterusnya; negara lain 6–12; total maksimal 15 angka (E.164);
+  - hanya angka, dan 0 di depan otomatis dibuang;
+  - petunjuk jumlah angka tampil di bawah kolom;
+  - disimpan dalam format internasional `+6281234567890`.
+- **Email:**
+  - harus berbentuk `nama@domain.akhiran`: satu `@`, tanpa spasi, tanpa titik di awal/akhir atau titik ganda, domain akhir minimal 2 huruf (`.com`, `.id`, `.go.id`), panjang maksimal 254;
+  - **saran ejaan** untuk salah ketik umum (gmial.com → "Maksud Anda nama@gmail.com?", yahoo.co, hotmial.com, kkp.go.di);
+  - disimpan huruf kecil.
+- **Nama lengkap:** 2–100 karakter, hanya huruf (termasuk beraksen), spasi, titik, koma, apostrof, dan tanda hubung, tanpa angka atau simbol.
+- **Instansi:** 2–150 karakter. **Jabatan:** 2–100 karakter.
+- **Kata sandi:** 8–72 karakter, harus berisi **huruf dan angka**, tidak boleh sama dengan email. Konfirmasinya harus sama.
+- **Tampilan error:**
+  - setiap kolom menampilkan pesannya sendiri (garis merah dan pesan di bawah kolom) setelah ditinggalkan atau setelah tombol Daftar ditekan;
+  - ringkasan yang bisa diklik menunjuk kolom yang salah, dengan gaya yang sama dengan formulir lain;
+  - pesan dalam bahasa halaman (Indonesia/Inggris).
+- **Pesan dari Supabase diterjemahkan:** "email sudah terdaftar", "terlalu banyak percobaan", dan "kata sandi ditolak karena lemah/bocor".
+- **Halaman masuk:**
+  - alamat di bilah browser kini mengikuti formulir yang tampil (`?mode=signup`, `?mode=signin`, …);
+  - "Invalid login credentials" diganti pesan dalam bahasa halaman.
+- `auth.tsx` dirapikan dari 339 ke sekitar 150 baris.
+
+**Tidak di database (sengaja):** trigger pendaftaran hanya mewajibkan telepon terisi. Format telepon belum diwajibkan di database, karena akun dari Tambah User Admin, skrip penyediaan expert, dan beberapa skrip uji memakai format lain (`+620000000000`, `0800000000`). Mewajibkannya butuh migrasi dan penyesuaian jalur-jalur itu (backlog).
+
+**Uji:**
+- `npm run test:contact-validation` **53/53**: nama, instansi, 15 kasus email termasuk tanpa `.com` dan salah ketik, 16 kasus telepon per negara, kata sandi;
+- pendaftaran langsung lewat jalur formulir dengan akun sementara: berhasil, peran `registered_user` terbentuk, telepon tersimpan `+6281234567890`, email ganda ditolak, akun dihapus;
+- regresi `form-validation` 159/159 dan `auth-log` 14/14;
+- `/auth?mode=signup` tampil dengan formulir baru;
+- `tsc`, lint, dan `build` lulus.
+
+---
+
 ## 2cu. Lupa kata sandi (1 Des; Slide 42, temuan UAT T1)
 
 **Sebelumnya:** halaman masuk tidak punya jalur reset kata sandi. Pengguna yang lupa kata sandi tidak bisa masuk lagi tanpa bantuan admin. Temuan ini muncul saat menyusun skenario UAT-A03.
