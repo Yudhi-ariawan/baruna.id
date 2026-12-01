@@ -105,6 +105,11 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Persiapan UAT (1 Des, Slide 18 dan 48, CATATAN_PERBAIKAN 2ct):**
+  - Folder `dokumen/UAT/` berisi rencana UAT, 40 skenario per peran, lembar isian Excel (hasil per skenario, catatan cacat, rekap otomatis dengan syarat lulus), dan template Berita Acara.
+  - Pelaksanaannya menunggu mentor menetapkan jadwal dan penguji.
+  - Temuan: fitur **lupa kata sandi belum ada** dan harus dibangun sebelum UAT.
+  - Bukti: rumus lembar dicek dengan data contoh (13/13). Belum diuji manual.
 - **Pencarian dengan filter lanjutan (1 Des, Slide 8, CATATAN_PERBAIKAN 2cs):**
   - Sebelumnya: pencarian hanya mencocokkan frasa persis, tidak mencari Program Academy, dan mencampur data contoh dengan data asli tanpa tanda.
   - Sekarang:
@@ -115,7 +120,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - data contoh berlabel "Contoh";
     - filter tersimpan di URL.
   - Pencarian semantik menunggu keputusan layanan AI (4.1).
-  - Bukti: `test:search` 22/22, halaman tampil di dev server, serta `tsc`, lint, dan build lulus. Belum diuji manual.
+  - Bukti: `test:search` 22/22, halaman tampil di dev server, serta `tsc`, lint, dan build lulus.
+  - Sudah diuji manual oleh pemilik proyek (1 Des): kata kunci, filter, centang terverifikasi, dan filter bertahan setelah dimuat ulang sesuai.
 - **Laporan Manajemen dengan filter periode dan ekspor CSV (1 Des, Slide 8 dan 14, CATATAN_PERBAIKAN 2cq):**
   - Sebelumnya: hanya ada angka dampak publik sepanjang waktu di `/analytics`. Laporan untuk manajemen per periode dan unduhannya belum ada.
   - Sekarang: Konsol Kurasi → **Laporan Manajemen**, untuk Admin, Approver, dan Operator. Isinya 19 indikator Academy, Permintaan Pelatihan, Knowledge Hub, dan Experts, dengan total periode dan rincian per bulan, serta tombol **Unduh CSV** untuk Excel. Tanpa migrasi.

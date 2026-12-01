@@ -1667,6 +1667,40 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2ct. Persiapan UAT: rencana, 40 skenario, lembar isian dengan catatan cacat, dan template Berita Acara (1 Des; Slide 18 dan 48, Feature Gap Matrix A16/E11)
+
+**Tujuan:** UAT tinggal dijalankan begitu mentor menetapkan jadwal dan penguji (roadmap 5.3). Pelaksanaannya sendiri belum bisa dilakukan, karena butuh pengguna nyata dan Berita Acara yang ditandatangani. Karena itu A16 tetap 🟡.
+
+**Isi folder `dokumen/UAT/`:**
+- **`RENCANA_UAT.md`:**
+  - penjelasan UAT dan bedanya dengan uji otomatis dan uji manual pengembang;
+  - ruang lingkup, peran penguji, syarat mulai dan syarat lulus (usulan: semua Kritis lulus, ≥ 90% Tinggi lulus, tanpa cacat Kritis/Tinggi terbuka);
+  - tingkat cacat dan alur kerja (catat → perbaiki → uji ulang → rekap);
+  - jadwal usulan, temuan yang diketahui, dan **template Berita Acara UAT**.
+- **`SKENARIO_UAT.md`:** **40 skenario** dalam 7 kelompok (Akun dan peran, Academy, Request a Training dan TNA, Knowledge Hub, Experts, Konsol dan tata kelola, Lintas sistem).
+  - Komposisi: 14 Kritis, 18 Tinggi, 8 Sedang.
+  - Setiap skenario punya peran, prasyarat, langkah, hasil yang diharapkan, dan nomor slide.
+  - Semua menu yang disebut dicek ada di aplikasi.
+- **`LEMBAR_UAT.xlsx`:** dibuat dari dokumen skenario oleh `npm run uat:sheet` (`scripts/uat/build_uat_workbook.py`), jadi skenario hanya ditulis di satu tempat. Isinya empat sheet:
+  - **Petunjuk:** sel mana yang diisi, contoh isian;
+  - **Skenario:** kolom kuning Hasil (pilihan Lulus/Gagal/Terhambat), Penguji, Tanggal, Catatan, ID Cacat;
+  - **Cacat** (*defect record*): 200 baris dengan pilihan tingkat, status, dan ID skenario;
+  - **Rekap:** rumus otomatis untuk hasil per prioritas dan kelompok, cacat terbuka per tingkat, serta pemeriksaan syarat lulus dan kesimpulannya. Ambang 90% ada di sel tersendiri bila mentor mengubahnya.
+
+**Temuan saat menyusun skenario:** **"Lupa kata sandi" belum ada.** Halaman masuk tidak punya tautan reset kata sandi (Slide 42). Temuan ini dicatat sebagai T1 di rencana dan sebagai prasyarat skenario UAT-A03, dan harus dibangun sebelum UAT.
+
+**Uji lembar:** LibreOffice tidak tersedia di laptop, jadi rumus diperiksa dengan `pycel` pada salinan yang diisi data contoh. Hasilnya **13/13 cocok** dengan hitungan Python:
+- jumlah per prioritas 14/18/8;
+- lulus/gagal/terhambat/belum diuji per prioritas;
+- % lulus;
+- cacat terbuka (Baru + Diperbaiki), Diverifikasi, dan Ditolak;
+- cacat tanpa tingkat/status terdeteksi;
+- kesimpulan "MEMENUHI" saat semua lulus dan "BELUM" saat ada cacat Kritis terbuka.
+
+`COUNTA` diganti `COUNTIF(…,"<>")` supaya bisa dihitung semua mesin spreadsheet. Excel menghitung ulang semua rumus saat file dibuka.
+
+---
+
 ## 2cs. Pencarian: filter lanjutan, Program Academy ikut dicari, peringkat kecocokan, data contoh ditandai (1 Des; Slide 8, Feature Gap Matrix A10)
 
 **Sebelumnya `/search`:**
