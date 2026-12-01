@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 26 November 2026, mencakup pekerjaan sampai 26 November)
+# Kesiapan Rilis BARUNA (diperbarui 1 Desember 2026, mencakup pekerjaan sampai 1 Desember)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -120,7 +120,7 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
   - Migrasi `20261126010000` dan `20261126020000` (pengecek baris 92–93) sudah dijalankan 26 Nov.
   - Bukti:
     - PGlite 58/58;
-    - `test:tna` **64/64**, termasuk langkah 9 uji manual (TNA "Tidak layak" dikembalikan, diperbaiki, disetujui) yang diotomatiskan dan ganti/batalkan reviewer;
+    - `test:tna` **69/69** (1 Des), termasuk langkah 9 uji manual (TNA "Tidak layak" dikembalikan, diperbaiki, disetujui) yang diotomatiskan dan ganti/batalkan reviewer;
     - audit bom waktu 26 Nov: fungsi bersama hanya ditambah aturan, 635 pemanggilan RPC cocok, tombol Reassign/Cancel reviewer yang tidak pernah muncul diperbaiki (CATATAN 2ck);
     - regresi lulus: `training-requests` 34/34, `duplicate-check` 22/22, `review-lockdown` 13/13, `training-categories` 12/12, `academy-programs` 21/21, `lifecycle` 7+7, `kh-roles` 20/20, `console-roles`, `console-decisions`, `console-badges` 8/8, `live-notifications` 14/14, `service-request-notifications` 18/18;
     - `tsc`, lint, dan `build` lulus.
@@ -149,7 +149,8 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - penugasan reviewer tidak pernah ditutup saat permintaan diputuskan, sehingga tombol Reassign/Cancel ikut muncul di permintaan yang sudah disetujui; reviewer juga bisa ditugaskan ke permintaan yang sudah ditutup;
     - migrasi `20261201010000` (pengecek baris 94) menutupnya otomatis lewat trigger, merapikan 3 data lama, dan menolak penugasan ke permintaan yang sudah selesai;
     - di layar, panel penugasan permintaan yang sudah selesai hanya menampilkan riwayat;
-    - bukti: PGlite 13/13, `tsc`, lint, dan build lulus. **Menunggu migrasi dijalankan**, lalu `test:tna`.
+    - migrasi dijalankan 1 Des. Bukti: PGlite 13/13, `test:tna` **69/69**, regresi `training-requests` 34/34, `review-lockdown` 13/13, `duplicate-check` 22/22, `lifecycle` 7+7, `kh-roles` 20/20, serta `tsc`, lint, dan build lulus;
+    - uji manual tombol Reassign/Cancel di browser belum dilakukan.
   - **Catatan merge ke `main`:** migrasi 92–94 harus dijalankan dulu di database `main`. Tanpa migrasi itu, permintaan pelatihan tidak bisa disetujui karena tombol *Setujui* langsung sudah dihapus.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
   - **Profil tanpa akun (#3a):**

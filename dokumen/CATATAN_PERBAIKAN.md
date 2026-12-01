@@ -1697,7 +1697,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - penugasan permintaan C (tidak layak) ditutup;
   - ganti reviewer di permintaan yang sudah ditutup ditolak;
   - pemohon menarik permintaan, lalu penugasan aktif dibatalkan.
-- Uji ini lulus setelah migrasi dijalankan.
+- **Sesudah migrasi (dijalankan pemilik proyek, 1 Des):**
+  - `test:tna` **69/69**, data uji tersisa 0;
+  - 3 penugasan lama kini `completed`;
+  - regresi lulus: `training-requests` 34/34, `review-lockdown` 13/13, `duplicate-check` 22/22, `lifecycle` 7+7, `kh-roles` 20/20.
 - `tsc`, lint, dan `build` lulus.
 
 ---
@@ -2841,7 +2844,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261124020000_expert_profile_claim.sql` (Profile Claim #3b: klaim lewat formulir Join dengan pernyataan dan bukti identitas, Match Check, pilihan "tautkan ke profil yang ada", penautan saat disetujui). Lihat bagian 2cj. **Jalankan setelah `20261124010000`.** Pengecek: baris 91. **Sudah dijalankan di intern-update (24 Nov).**
 - `20261126010000_training_need_analysis.sql` (Request a Training #2a: TNA berkelompok, rekomendasi, persetujuan Approver/Admin lain; Operator membaca permintaan, cek kelengkapan, menugaskan reviewer; *Setujui* langsung ditutup). Tabel baru `training_need_analyses` dan `training_need_analysis_requests`, policy baca Operator, dan pengganti `finalize_decision`, `return_for_revision`, `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `can_read_review_subject`, `enforce_review_decision_rules`. Lihat bagian 2ck. Jalankan setelah `20261021110000` dan `20261120030000`, **bersamaan dengan kode branch ini**: sesudah migrasi, tombol *Setujui* versi lama ditolak database. Pengecek: baris 92. **Sudah dijalankan di intern-update (26 Nov).**
 - `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93. **Sudah dijalankan di intern-update (26 Nov).**
-- `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai).
+- `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai). **Sudah dijalankan di intern-update (1 Des).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
