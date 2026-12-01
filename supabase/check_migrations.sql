@@ -391,7 +391,12 @@ WITH checks(no, migration, ok) AS (
       EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'review_subject_close_assignments_trg')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_assert_reviewer_assignable' AND prosrc LIKE '%subject_not_open%')
       AND NOT EXISTS (SELECT 1 FROM public.review_assignments a JOIN public.review_subjects s ON s.id = a.subject_id
-                       WHERE a.status = 'active' AND s.current_status IN ('approved', 'rejected', 'withdrawn', 'archived')))
+                       WHERE a.status = 'active' AND s.current_status IN ('approved', 'rejected', 'withdrawn', 'archived'))),
+  (95, '20261201020000_review_record_rpc',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'review_record_save')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'review_record_withdraw')
+      AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'review_records' AND policyname = 'official_review_record_write')
+      AND NOT has_table_privilege('authenticated', 'public.review_records', 'UPDATE'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

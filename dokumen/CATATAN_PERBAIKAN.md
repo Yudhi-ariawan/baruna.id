@@ -1667,6 +1667,42 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cn. Rekomendasi reviewer hanya lewat fungsi database; menarik rekomendasi mengembalikan status (1 Des; temuan uji manual C)
+
+**Temuan:** saat uji manual tombol Reassign, permintaan "Uji Ganti Reviewer" berstatus *decision_pending* ("Review substansi selesai"), padahal satu-satunya rekomendasinya sudah **ditarik** reviewer (`withdrawn`).
+
+**Penyebab (bug lama):**
+1. Draf dan penarikan rekomendasi ditulis **langsung** ke `review_records` dari server function memakai hak pengguna. Policy `official_review_record_write` (FOR ALL) dan `GRANT INSERT, UPDATE` mengizinkannya.
+   - Akibatnya, reviewer bisa mengubah rekomendasi yang **sudah dikirim** lewat PostgREST (misalnya *approve* menjadi *reject*, atau mengganti alasan) tanpa jejak, termasuk saat permintaannya sedang diajukan dalam TNA.
+   - Reviewer juga bisa langsung menulis status `submitted` tanpa melewati `submit_review_recommendation`.
+2. `withdrawReviewRecord` hanya mengubah rekomendasi menjadi `withdrawn`. Status permintaan tetap *decision_pending* walaupun rekomendasi yang berlaku tinggal nol.
+
+**Perbaikan (migrasi `20261201020000_review_record_rpc.sql`, pengecek baris 95):**
+- **`review_record_save`**: membuat atau mengubah **draf** pada penugasan aktif reviewer.
+  - Memeriksa hak reviewer, sama dengan policy lama.
+  - Hanya untuk pengajuan yang sedang direview.
+  - Rekomendasi yang sudah dikirim ditolak diubah (`record_already_submitted`).
+- **`review_record_withdraw`**: menarik draf atau rekomendasi milik sendiri, lalu mencatatnya di audit.
+  - Bila rekomendasi terkirim tinggal kurang dari yang diwajibkan, status kembali dari *decision_pending* ke *under_review*.
+  - Ditolak selama permintaan diajukan dalam TNA (`request_in_tna_review`) atau setelah pengajuan selesai.
+- **Tulis langsung ditutup:** policy tulis dihapus, dan `INSERT/UPDATE/DELETE` dicabut dari `authenticated`. Policy baca tidak berubah.
+- **Data lama:** permintaan pelatihan berstatus *decision_pending* yang rekomendasi terkirimnya kurang dari yang diwajibkan, dan tidak sedang dalam TNA yang diajukan, dikembalikan ke *under_review*.
+- **Kode:**
+  - `saveReviewDraft` dan `withdrawReviewRecord` kini memanggil kedua fungsi baru, dengan pesan error yang mudah dibaca;
+  - `submitReviewRecommendation` tidak lagi mengubah status dengan service role, karena `submit_review_recommendation` sudah mengubahnya dalam satu transaksi;
+  - halaman reviewer meminta konfirmasi sebelum *Withdraw*, dan penugasan yang ditampilkan adalah yang terbaru (sebelumnya error bila reviewer pernah ditugaskan ulang).
+- **Uji yang disesuaikan:** `test:tna` dan `test:training-requests` menulis rekomendasi lewat `review_record_save`. `test:tna` ditambah 8 cek:
+  - tulis langsung ditolak;
+  - rekomendasi terkirim tidak bisa diubah, baik langsung maupun lewat simpan draf;
+  - reviewer lain tidak bisa menarik rekomendasi orang lain;
+  - menarik rekomendasi mengembalikan permintaan ke tahap review;
+  - reviewer bisa mengirim rekomendasi baru;
+  - rekomendasi tidak bisa ditarik selama TNA diajukan.
+
+**Uji:** PGlite 17/17 (data lama, menjalankan ulang migrasi, hak, penugasan, tulis langsung ditolak, penarikan, TNA). `tsc`, lint, dan `build` lulus. Menunggu migrasi dijalankan, lalu `test:tna` dan `test:training-requests`.
+
+---
+
 ## 2cm. Penugasan reviewer ditutup saat pengajuan selesai (1 Des; temuan cek tombol Reassign/Cancel)
 
 **Temuan:** saat menyiapkan uji manual tombol *Reassign*/*Cancel* (perbaikan 26 Nov, 2ck), data asli menunjukkan permintaan uji A, B, dan D yang sudah **disetujui** masih punya penugasan reviewer berstatus `active`.
@@ -2845,6 +2881,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261126010000_training_need_analysis.sql` (Request a Training #2a: TNA berkelompok, rekomendasi, persetujuan Approver/Admin lain; Operator membaca permintaan, cek kelengkapan, menugaskan reviewer; *Setujui* langsung ditutup). Tabel baru `training_need_analyses` dan `training_need_analysis_requests`, policy baca Operator, dan pengganti `finalize_decision`, `return_for_revision`, `assign_reviewer`, `reassign_reviewer`, `cancel_assignment`, `can_read_review_subject`, `enforce_review_decision_rules`. Lihat bagian 2ck. Jalankan setelah `20261021110000` dan `20261120030000`, **bersamaan dengan kode branch ini**: sesudah migrasi, tombol *Setujui* versi lama ditolak database. Pengecek: baris 92. **Sudah dijalankan di intern-update (26 Nov).**
 - `20261126020000_training_need_conversion.sql` (Request a Training #2b: rekomendasi "program baru" membuat draf Master Course di Program Academy; hasil rekomendasi untuk pemohon). Lihat bagian 2cl. **Jalankan setelah `20261126010000`.** Pengecek: baris 93. **Sudah dijalankan di intern-update (26 Nov).**
 - `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai). **Sudah dijalankan di intern-update (1 Des).**
+- `20261201020000_review_record_rpc.sql` (rekomendasi reviewer hanya lewat `review_record_save` dan `review_record_withdraw`; tulis langsung ke `review_records` dicabut; menarik rekomendasi mengembalikan permintaan ke tahap review; data *decision_pending* tanpa rekomendasi dirapikan). Lihat bagian 2cn. Jalankan setelah `20261126010000`, **bersamaan dengan kode branch ini**: sesudah migrasi, simpan draf versi lama (tulis langsung) ditolak database. Pengecek: baris 95.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

@@ -62,10 +62,13 @@ async function submitRequest(user, topic) {
 const statusOf = async (id) => (await svc.from("review_subjects").select("current_status").eq("id", id).single()).data?.current_status;
 const historyOf = async (c, id) => (await c.from("review_subject_status_history").select("from_status, to_status, is_backfill").eq("subject_id", id).order("changed_at").order("id")).data ?? [];
 async function recommend(reviewer, subjectId, assignmentId, recommendation) {
-  const { data: rec, error } = await reviewer.c.from("review_records").insert({ subject_id: subjectId, reviewer_id: reviewer.id, assignment_id: assignmentId,
-    recommendation, rationale: "Uji otomatis", criteria: {}, status: "draft" }).select("id").single();
+  // Migration 20261201020000: drafts only through review_record_save (assignmentId is
+  // resolved by the function from the reviewer's active assignment).
+  void assignmentId;
+  const { data: recId, error } = await reviewer.c.rpc("review_record_save", { _subject_id: subjectId, _recommendation: recommendation,
+    _rationale: "Uji otomatis", _criteria: {} });
   if (error) return { error };
-  return reviewer.c.rpc("submit_review_recommendation", { _record_id: rec.id });
+  return reviewer.c.rpc("submit_review_recommendation", { _record_id: recId });
 }
 
 const { data: slaBefore } = await svc.from("workflow_sla_policies").select("*").eq("subject_kind", "training_need");

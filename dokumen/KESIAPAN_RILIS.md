@@ -151,6 +151,11 @@ Status pemeriksaan terakhir (17 Nov, laptop): semua migrasi sampai `202611170100
     - di layar, panel penugasan permintaan yang sudah selesai hanya menampilkan riwayat;
     - migrasi dijalankan 1 Des. Bukti: PGlite 13/13, `test:tna` **69/69**, regresi `training-requests` 34/34, `review-lockdown` 13/13, `duplicate-check` 22/22, `lifecycle` 7+7, `kh-roles` 20/20, serta `tsc`, lint, dan build lulus;
     - uji manual tombol Reassign/Cancel di browser belum dilakukan.
+  - **Temuan uji manual 1 Des (CATATAN_PERBAIKAN 2cn):**
+    - reviewer bisa mengubah rekomendasi yang sudah dikirim, langsung dari browser dan tanpa jejak;
+    - menarik rekomendasi tidak mengembalikan status permintaan, sehingga permintaan tetap tertulis "Review substansi selesai" tanpa rekomendasi;
+    - migrasi `20261201020000` (pengecek baris 95): rekomendasi hanya lewat fungsi database; menarik rekomendasi mengembalikan permintaan ke tahap review dan ditolak selama TNA diajukan;
+    - bukti: PGlite 17/17, `tsc`, lint, dan build lulus. **Menunggu migrasi dijalankan.**
   - **Catatan merge ke `main`:** migrasi 92–94 harus dijalankan dulu di database `main`. Tanpa migrasi itu, permintaan pelatihan tidak bisa disetujui karena tombol *Setujui* langsung sudah dihapus.
 - **Profile Claim (24 Nov, Slide 37 dan 38, CATATAN_PERBAIKAN 2ci dan 2cj):**
   - **Profil tanpa akun (#3a):**

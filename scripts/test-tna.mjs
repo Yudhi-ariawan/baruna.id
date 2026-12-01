@@ -65,10 +65,10 @@ const updatedAt = async (id) => (await svc.from("training_need_analyses").select
 async function reviewDone(op, reviewer, sid, recommendation = "approve") {
   const a = await op.c.rpc("assign_reviewer", { _subject_id: sid, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
   if (a.error) throw new Error(`assign: ${a.error.message}`);
-  const { data: rec, error } = await reviewer.c.from("review_records").insert({ subject_id: sid, reviewer_id: reviewer.id, assignment_id: a.data,
-    recommendation, rationale: "Uji otomatis", criteria: {}, status: "draft" }).select("id").single();
+  const { data: recId, error } = await reviewer.c.rpc("review_record_save", { _subject_id: sid, _recommendation: recommendation,
+    _rationale: "Uji otomatis", _criteria: {} });
   if (error) throw new Error(`record: ${error.message}`);
-  const s = await reviewer.c.rpc("submit_review_recommendation", { _record_id: rec.id });
+  const s = await reviewer.c.rpc("submit_review_recommendation", { _record_id: recId });
   if (s.error) throw new Error(`submit rec: ${s.error.message}`);
 }
 const fields = (extra) => ({
@@ -271,8 +271,8 @@ try {
   const { data: after } = await svc.from("review_assignments").select("id, reviewer_id, status").eq("subject_id", S5);
   check(!r.error && after?.find((a) => a.id === A1)?.status === "cancelled" && after?.find((a) => a.id === A2)?.reviewer_id === reviewer2.id,
     `Operator mengganti reviewer: yang lama dibatalkan, yang baru aktif (${msg(r)})`);
-  r = await reviewer.c.from("review_records").insert({ subject_id: S5, reviewer_id: reviewer.id, assignment_id: A1, recommendation: "approve", rationale: "x", criteria: {}, status: "draft" });
-  check(Boolean(r.error), "reviewer lama tidak bisa lagi mengisi rekomendasi");
+  r = await reviewer.c.rpc("review_record_save", { _subject_id: S5, _recommendation: "approve", _rationale: "x", _criteria: {} });
+  check(/assignment_not_active/.test(msg(r)), `reviewer lama tidak bisa lagi mengisi rekomendasi (${msg(r)})`);
   r = await requester.c.rpc("cancel_assignment", { _assignment_id: A2 });
   check(/forbidden/.test(msg(r)), `pemohon tidak bisa membatalkan penugasan (${msg(r)})`);
   r = await operator.c.rpc("cancel_assignment", { _assignment_id: A2 });
@@ -284,6 +284,39 @@ try {
   const afterWithdraw = (await svc.from("review_assignments").select("status").eq("subject_id", S5)).data?.map((a) => a.status) ?? [];
   check(!r.error && (await statusOf(S5)) === "withdrawn" && !afterWithdraw.includes("active"),
     `pemohon menarik permintaan: penugasan aktif dibatalkan (${msg(r)}; ${afterWithdraw.join(",")})`);
+
+  // Migration 20261201020000: recommendations are written only through functions; a
+  // withdrawn submitted recommendation sends the request back to review.
+  console.log("\n== Rekomendasi reviewer lewat fungsi database");
+  const S6 = await submitRequest(requester2, `TDD Tarik rekomendasi ${stamp}`);
+  r = await operator.c.rpc("assign_reviewer", { _subject_id: S6, _reviewer_id: reviewer.id, _due_at: null, _template_version_id: null });
+  const A6 = r.data;
+  r = await reviewer.c.from("review_records").insert({ subject_id: S6, reviewer_id: reviewer.id, assignment_id: A6, recommendation: "approve", rationale: "x", criteria: {}, status: "submitted" });
+  check(Boolean(r.error), `reviewer tidak bisa menulis rekomendasi langsung ke tabel (${msg(r)})`);
+  r = await reviewer.c.rpc("review_record_save", { _subject_id: S6, _recommendation: "approve", _rationale: "Sesuai kebutuhan", _criteria: {} });
+  const R6 = r.data;
+  await reviewer.c.rpc("submit_review_recommendation", { _record_id: R6 });
+  check((await statusOf(S6)) === "decision_pending", "rekomendasi terkirim -> review substansi selesai");
+  r = await reviewer.c.from("review_records").update({ recommendation: "reject" }).eq("id", R6).select("id");
+  const { data: recNow } = await svc.from("review_records").select("recommendation, status").eq("id", R6).single();
+  check(recNow?.recommendation === "approve" && recNow.status === "submitted", `rekomendasi terkirim tidak bisa diubah langsung (${msg(r)}; ${recNow?.recommendation})`);
+  r = await reviewer.c.rpc("review_record_save", { _subject_id: S6, _recommendation: "reject", _rationale: "ganti", _criteria: {} });
+  check(/record_already_submitted/.test(msg(r)), `rekomendasi terkirim tidak bisa diubah lewat simpan draf (${msg(r)})`);
+  r = await reviewer2.c.rpc("review_record_withdraw", { _record_id: R6 });
+  check(/record_not_found/.test(msg(r)), `reviewer lain tidak bisa menarik rekomendasi orang lain (${msg(r)})`);
+  r = await reviewer.c.rpc("review_record_withdraw", { _record_id: R6 });
+  check(!r.error && r.data?.subjectStatus === "under_review" && (await statusOf(S6)) === "under_review",
+    `menarik rekomendasi terkirim: permintaan kembali ke tahap review (${msg(r)})`);
+  r = await reviewer.c.rpc("review_record_save", { _subject_id: S6, _recommendation: "approve", _rationale: "Kirim ulang", _criteria: {} });
+  const R6b = r.data;
+  r = await reviewer.c.rpc("submit_review_recommendation", { _record_id: R6b });
+  check(!r.error && (await statusOf(S6)) === "decision_pending", `reviewer mengirim rekomendasi baru (${msg(r)})`);
+  r = await operator.c.rpc("tna_create", { _title: `TDD Tarik ${stamp}`, _subject_ids: [S6] });
+  const T6 = r.data;
+  await operator.c.rpc("tna_save", { _id: T6, _fields: fields({ recommendation: "close", recommendationNote: "Kebutuhan sudah dipenuhi program daerah setempat." }), _expected_updated_at: await updatedAt(T6) });
+  r = await operator.c.rpc("tna_submit", { _id: T6, _expected_updated_at: await updatedAt(T6) });
+  r = await reviewer.c.rpc("review_record_withdraw", { _record_id: R6b });
+  check(/request_in_tna_review/.test(msg(r)), `rekomendasi tidak bisa ditarik selama TNA diajukan (${msg(r)})`);
 } catch (e) {
   failed++;
   console.log("  FAIL", e.message);

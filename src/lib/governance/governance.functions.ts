@@ -69,6 +69,9 @@ export const getReviewSubject = createServerFn({ method: "GET" })
       .select("id, status, due_at, conflict_of_interest_declared, conflict_of_interest_reason, conflict_declared_at, template_version_id")
       .eq("subject_id", data.id)
       .eq("reviewer_id", context.userId)
+      // A reviewer can be assigned again after a reassignment: show the newest.
+      .order("assigned_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     const { data: myRecord } = await context.supabase
@@ -91,53 +94,23 @@ export const saveReviewDraft = createServerFn({ method: "POST" })
         subjectId: z.string().uuid(),
         assignmentId: z.string().uuid(),
         recommendation: Recommendation,
-        rationale: z.string().max(5000).optional(),
+        rationale: z.string().max(4000).optional(),
         criteria: z.record(z.unknown()).default({}),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: existing } = await context.supabase
-      .from("review_records")
-      .select("id, status")
-      .eq("subject_id", data.subjectId)
-      .eq("reviewer_id", context.userId)
-      .in("status", ["draft", "submitted"])
-      .maybeSingle();
-
-    if (existing && existing.status === "submitted") {
-      throw new Error("record_already_submitted");
-    }
-
-    if (existing) {
-      const { data: updated, error } = await context.supabase
-        .from("review_records")
-        .update({
-          recommendation: data.recommendation,
-          rationale: data.rationale ?? null,
-          criteria: data.criteria as never,
-        })
-        .eq("id", existing.id)
-        .select("id, status")
-        .single();
-      if (error) throw new Error(error.message);
-      return updated;
-    }
-    const { data: created, error } = await context.supabase
-      .from("review_records")
-      .insert({
-        subject_id: data.subjectId,
-        reviewer_id: context.userId,
-        assignment_id: data.assignmentId,
-        recommendation: data.recommendation,
-        rationale: data.rationale ?? null,
-        criteria: data.criteria as never,
-        status: "draft",
-      })
-      .select("id, status")
-      .single();
-    if (error) throw new Error(error.message);
-    return created;
+    // Migration 20261201020000: drafts are written only by review_record_save, which checks
+    // the active assignment and refuses to change a recommendation already submitted.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: id, error } = await (context.supabase as any).rpc("review_record_save", {
+      _subject_id: data.subjectId,
+      _recommendation: data.recommendation,
+      _rationale: data.rationale ?? null,
+      _criteria: data.criteria,
+    });
+    if (error) throw new Error(toFriendlyReviewError(error.message));
+    return { id: id as string, status: "draft" as const };
   });
 
 export const submitReviewRecommendation = createServerFn({ method: "POST" })
@@ -150,62 +123,41 @@ export const submitReviewRecommendation = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("submit_review_recommendation", {
       _record_id: data.recordId,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(toFriendlyReviewError(error.message));
 
     const { data: rec } = await context.supabase
       .from("review_records")
       .select("id, subject_id, status")
       .eq("id", data.recordId)
       .maybeSingle();
-    if (!rec) return { id: data.recordId, subject_id: null, status: "submitted" };
-
-    const { data: subject } = await context.supabase
-      .from("review_subjects")
-      .select("id, required_recommendations, current_status")
-      .eq("id", rec.subject_id)
-      .maybeSingle();
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count } = await supabaseAdmin
-      .from("review_records")
-      .select("id", { count: "exact", head: true })
-      .eq("subject_id", rec.subject_id)
-      .eq("status", "submitted");
-
-    const required = subject?.required_recommendations ?? 1;
-    if (subject && (count ?? 0) >= required && subject.current_status === "under_review") {
-      await supabaseAdmin
-        .from("review_subjects")
-        .update({ current_status: "decision_pending" })
-        .eq("id", rec.subject_id);
-    }
-    return rec;
+    // submit_review_recommendation already moves the request to decision_pending when
+    // enough recommendations are in, in the same transaction.
+    return rec ?? { id: data.recordId, subject_id: null, status: "submitted" };
   });
 
 export const withdrawReviewRecord = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d) => z.object({ recordId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: rec, error } = await context.supabase
-      .from("review_records")
-      .update({ status: "withdrawn" })
-      .eq("id", data.recordId)
-      .eq("reviewer_id", context.userId)
-      .select("id, subject_id, status")
-      .single();
-    if (error) throw new Error(error.message);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.rpc("log_governance_event", {
-      _event_type: "review_withdrawn",
-      _actor_id: context.userId,
-      _subject_id: rec.subject_id,
-      _entity_type: "review_record",
-      _entity_id: rec.id,
-      _before: null,
-      _after: null,
-    });
-    return rec;
+    // review_record_withdraw also returns the request to under_review when fewer
+    // submitted recommendations remain than required, and logs the event.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: res, error } = await (context.supabase as any).rpc("review_record_withdraw", { _record_id: data.recordId });
+    if (error) throw new Error(toFriendlyReviewError(error.message));
+    const r = res as { id: string; subject_id: string; subjectStatus: string };
+    return { id: r.id, subject_id: r.subject_id, status: "withdrawn" as const, subjectStatus: r.subjectStatus };
   });
+
+/** Readable messages for the reviewer's draft/withdraw errors. */
+function toFriendlyReviewError(message: string): string {
+  if (/record_already_submitted/.test(message)) return "Rekomendasi sudah dikirim dan tidak bisa diubah. Tarik dulu bila perlu diganti.";
+  if (/request_in_tna_review/.test(message)) return "Permintaan ini sedang diajukan dalam TNA, jadi rekomendasinya tidak bisa ditarik.";
+  if (/subject_not_open/.test(message)) return "Pengajuan ini sudah selesai, rekomendasi tidak bisa diubah lagi.";
+  if (/assignment_not_active/.test(message)) return "Anda tidak lagi ditugaskan pada pengajuan ini.";
+  if (/unresolved_conflict_of_interest/.test(message)) return "Anda sudah menyatakan konflik kepentingan pada pengajuan ini.";
+  if (/Could not find the function/.test(message)) return "Fitur ini menunggu migrasi database 20261201020000.";
+  return message;
+}
 
 // ─── Conflict of interest ──────────────────────────────────────────────────
 export const declareConflict = createServerFn({ method: "POST" })

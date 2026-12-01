@@ -136,8 +136,11 @@ function SubjectPage() {
                 </p>
                 {myRecord.rationale ? <p className="text-muted-foreground">{myRecord.rationale}</p> : null}
                 <button
-                  onClick={() => withdrawM.mutate()}
-                  className="mt-2 rounded border border-border px-3 py-1.5 text-xs hover:bg-muted"
+                  onClick={() => {
+                    if (window.confirm("Tarik rekomendasi ini? Bila rekomendasi yang tersisa kurang dari yang diwajibkan, pengajuan kembali ke tahap review dan Anda perlu mengirim rekomendasi baru.")) withdrawM.mutate();
+                  }}
+                  disabled={withdrawM.isPending}
+                  className="mt-2 rounded border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
                 >
                   Withdraw
                 </button>
