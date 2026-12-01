@@ -1703,6 +1703,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Halaman `/auth`, `?mode=forgot`, dan `?mode=reset` tampil 200.
 - `tsc`, lint, dan `build` lulus.
 
+**Ubah email di Profil Saya (temuan saat uji manual 1 Des):**
+- Pesan sesudah "Ubah Email" dulu selalu berbunyi "Tautan konfirmasi telah dikirim", walaupun email bisa saja langsung berganti. Sekarang pesannya mengikuti jawaban Supabase: "Email akun sudah diganti menjadi …" bila langsung berganti (dan tampilan profil diperbarui), atau "Tautan konfirmasi telah dikirim … berganti setelah tautan dibuka" bila menunggu konfirmasi.
+- Dicek dengan akun sementara: Supabase memvalidasi alamat **lama** saat email diganti. Artinya proyek ini mengirim konfirmasi penggantian email, kemungkinan ke alamat lama dan baru ("Secure email change").
+  - Akun dengan alamat lama yang tidak bisa dibuka tidak bisa mengganti email lewat Profil, sehingga perlu bantuan Admin.
+  - Penggantian ke email yang sudah dipakai akun lain ditolak ("already been registered").
+
 **Catatan produksi:** email dikirim oleh server email bawaan Supabase, yang jatahnya sangat terbatas dan bisa dibatasi hanya untuk anggota tim proyek Supabase. Untuk pengguna nyata perlu SMTP resmi (sama dengan butir email notifikasi yang ditunda). Alamat aplikasi produksi juga harus didaftarkan di Supabase Auth → URL Configuration → Redirect URLs.
 
 ---

@@ -16,11 +16,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { PasswordStrengthMeter } from "@/components/ui/password-strength-meter";
 
 export function AccountSecuritySection({ currentEmail }: { currentEmail: string }) {
   const { isId } = useLanguage();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   // Password state
   const [newPassword, setNewPassword] = useState("");
@@ -119,18 +121,26 @@ export function AccountSecuritySection({ currentEmail }: { currentEmail: string 
     setEmailSuccess(null);
 
     try {
-      const { error } = await supabase.auth.updateUser({
+      const { data, error } = await supabase.auth.updateUser({
         email: cleanEmail,
       });
 
       if (error) throw error;
 
-      const successMsg = isId
-        ? `Tautan konfirmasi telah dikirim ke ${cleanEmail}. Harap periksa kotak masuk email Anda.`
-        : `A confirmation link has been sent to ${cleanEmail}. Please check your inbox.`;
+      // Without e-mail confirmation (Supabase "Confirm email" off) the address changes at once;
+      // with it, the change waits for the link(s) and the account keeps the old address meanwhile.
+      const changedNow = data.user?.email?.toLowerCase() === cleanEmail;
+      const successMsg = changedNow
+        ? isId
+          ? `Email akun sudah diganti menjadi ${cleanEmail}. Gunakan email ini untuk masuk berikutnya.`
+          : `Your account e-mail is now ${cleanEmail}. Use it to sign in next time.`
+        : isId
+          ? `Tautan konfirmasi telah dikirim ke ${cleanEmail}. Email akun baru berganti setelah tautan itu dibuka.`
+          : `A confirmation link has been sent to ${cleanEmail}. The account e-mail changes once that link is opened.`;
       setEmailSuccess(successMsg);
       toast.success(successMsg);
       setNewEmail("");
+      if (changedNow) void queryClient.invalidateQueries({ queryKey: ["account", "profile"] });
     } catch (err: unknown) {
       const msg =
         err instanceof Error
