@@ -1,6 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { resolveFileContentType } from "@/lib/storage/mime";
 import { MODULE_ATTACHMENTS_BUCKET } from "@/lib/experts/module-attachments";
+import { uploadResumable } from "@/lib/storage/resumable-upload";
+import { subtitleToVtt, SUBTITLE_MAX_BYTES, type SubtitleTrack } from "@/lib/learning/interactive-video";
 import type {
   ExistingResource,
   ModuleResource,
@@ -69,16 +71,39 @@ export async function uploadModuleAttachments({
       const safeName = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
       const storagePath = `users/${uid}/modules/${draftKey}/${Date.now()}-${safeName}`;
 
-      // Single official bucket.
-      const { error: upErr } = await supabase.storage
-        .from(MODULE_ATTACHMENTS_BUCKET)
-        .upload(storagePath, f, { contentType, upsert: true });
-      if (upErr) {
-        throw new Error(
-          isId
-            ? `Gagal mengunggah "${f.name}": ${upErr.message}. Tidak ada data yang dikirim; silakan coba lagi.`
-            : `Failed to upload "${f.name}": ${upErr.message}. Nothing was submitted; please try again.`,
-        );
+      // Single official bucket. Videos use the resumable (TUS) upload: a dropped
+      // connection continues from the last 6 MB part instead of starting over.
+      let finalPath = storagePath;
+      if (contentType.startsWith("video/")) {
+        try {
+          const res = await uploadResumable({
+            bucket: MODULE_ATTACHMENTS_BUCKET,
+            path: storagePath,
+            file: f,
+            contentType,
+            onProgress: (pct) =>
+              onProgress(isId ? `Mengunggah video ${pct}% (bisa dilanjutkan bila koneksi putus)...` : `Uploading video ${pct}% (resumable)...`),
+          });
+          finalPath = res.path;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          throw new Error(
+            isId
+              ? `Gagal mengunggah video "${f.name}": ${message}. Tekan Simpan lagi untuk melanjutkan unggahan dari bagian terakhir.`
+              : `Failed to upload video "${f.name}": ${message}. Press Save again to resume from the last part.`,
+          );
+        }
+      } else {
+        const { error: upErr } = await supabase.storage
+          .from(MODULE_ATTACHMENTS_BUCKET)
+          .upload(storagePath, f, { contentType, upsert: true });
+        if (upErr) {
+          throw new Error(
+            isId
+              ? `Gagal mengunggah "${f.name}": ${upErr.message}. Tidak ada data yang dikirim; silakan coba lagi.`
+              : `Failed to upload "${f.name}": ${upErr.message}. Nothing was submitted; please try again.`,
+          );
+        }
       }
 
       completedCount++;
@@ -94,7 +119,7 @@ export async function uploadModuleAttachments({
         fileName: f.name,
         fileSize: f.size,
         fileType: contentType,
-        path: storagePath,
+        path: finalPath,
         bucket: MODULE_ATTACHMENTS_BUCKET,
         uploadedAt: new Date().toISOString(),
       };
@@ -136,4 +161,40 @@ export function resolveCoverImageUrl(resources: ModuleResource[]): string | unde
   if (pub1?.publicUrl) return pub1.publicUrl;
   const { data: pub2 } = supabase.storage.from("expert-applications").getPublicUrl(coverRes.path);
   return pub2?.publicUrl || undefined;
+}
+
+/** Subtitle baru diubah ke WebVTT lalu diunggah; yang lama dipertahankan. */
+export async function uploadSubtitles({
+  uid,
+  draftKey,
+  subtitles,
+  isId,
+}: {
+  uid: string | undefined;
+  draftKey: string | number;
+  subtitles: Array<{ lang: string; label: string; file?: File; existing?: SubtitleTrack }>;
+  isId: boolean;
+}): Promise<SubtitleTrack[]> {
+  const out: SubtitleTrack[] = [];
+  for (const s of subtitles) {
+    if (!s.file) {
+      if (s.existing?.path) out.push({ ...s.existing, lang: s.lang, label: s.label.trim() });
+      continue;
+    }
+    if (!uid) throw new Error(isId ? "Sesi login berakhir. Silakan masuk kembali." : "Your session has expired.");
+    if (s.file.size > SUBTITLE_MAX_BYTES) {
+      throw new Error(isId ? `Subtitle "${s.file.name}" melebihi 1 MB.` : `Subtitle "${s.file.name}" exceeds 1 MB.`);
+    }
+    const converted = subtitleToVtt(s.file.name, await s.file.text());
+    if ("error" in converted) throw new Error(`${s.file.name}: ${converted.error}`);
+    const path = `users/${uid}/modules/${draftKey}/subtitles/${Date.now()}-${s.lang}.vtt`;
+    const { error } = await supabase.storage
+      .from(MODULE_ATTACHMENTS_BUCKET)
+      .upload(path, new Blob([converted.vtt], { type: "text/vtt" }), { contentType: "text/vtt", upsert: true });
+    if (error) {
+      throw new Error(isId ? `Gagal mengunggah subtitle "${s.file.name}": ${error.message}` : `Failed to upload subtitle "${s.file.name}": ${error.message}`);
+    }
+    out.push({ lang: s.lang, label: s.label.trim(), path, bucket: MODULE_ATTACHMENTS_BUCKET, fileName: s.file.name });
+  }
+  return out;
 }

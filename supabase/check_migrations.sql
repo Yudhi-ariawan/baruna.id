@@ -403,7 +403,20 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'notification_log_claim' AND prosrc LIKE '%SKIP LOCKED%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'notification_log_mark' AND prosrc LIKE '%claim_not_current%')
       AND EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'notification_log' AND policyname = 'notification_log_read')
-      AND NOT has_table_privilege('authenticated', 'public.notification_log', 'INSERT'))
+      AND NOT has_table_privilege('authenticated', 'public.notification_log', 'INSERT')),
+  (97, '20261202010000_interactive_video',
+      EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'module-attachments' AND file_size_limit = 52428800
+                AND 'text/vtt' = ANY (allowed_mime_types))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_assert_module_attachments' AND prosrc LIKE '%52428800%')
+      AND to_regclass('public.module_video_progress') IS NOT NULL
+      AND to_regclass('public.module_video_checkpoint_state') IS NOT NULL
+      AND to_regclass('public.module_video_answer_keys') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_mr_extract_video_keys')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_kr_module_public_metadata' AND prosrc LIKE '%video_checkpoints%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_heartbeat' AND prosrc LIKE '%_module_video_next_gate%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_answer' AND prosrc LIKE '%stale_question%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_quiz_ready')
+      AND NOT has_table_privilege('authenticated', 'public.module_video_progress', 'UPDATE'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

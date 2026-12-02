@@ -23,6 +23,8 @@ export function publicModuleMetadata(metadata: Record<string, unknown>): Record<
     documents: _documents,
     video_url: _video,
     quiz_questions: _quiz,
+    video_checkpoints: _videoCheckpoints,
+    video_interactive: _videoInteractive,
     file: _file,
     filePath: _filePath,
     uploadedFilePath: _uploadedFilePath,

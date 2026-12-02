@@ -51,6 +51,7 @@ import {
 } from "@/lib/shortCourses";
 import { gradePublishedModuleQuiz, type PublishedModuleDetail, type QuizGradeResult } from "@/lib/learning/learning.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { InteractiveVideoPlayer } from "@/components/baruna/academy/interactive-video/InteractiveVideoPlayer";
 
 function getDynamicModuleSlides(module: PublishedModuleDetail) {
   const slides = [];
@@ -285,6 +286,19 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
 
   // Video State
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  // Interactive video (migration 20261202010000): the server decides when the video
+  // step is done; the manual "Mark as Watched" button is not offered.
+  const [interactiveVideo, setInteractiveVideo] = useState<{ enabled: boolean; completed: boolean } | null>(null);
+  const isInteractiveVideo = Boolean(interactiveVideo?.enabled);
+  const handleInteractiveStatus = (status: { enabled: boolean; completed: boolean }) => {
+    setInteractiveVideo((prev) =>
+      prev && prev.enabled === status.enabled && prev.completed === status.completed ? prev : status,
+    );
+    if (status.enabled && status.completed && !enrollment?.completedSteps?.video) {
+      setCompletedSteps((prev) => (prev.video ? prev : { ...prev, video: true }));
+      updateShortCourseSteps(module.id, { video: true });
+    }
+  };
 
   // Overview Deck State (in Tab 2 Modul)
   const [overviewSlide, setOverviewSlide] = useState(0);
@@ -812,6 +826,18 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
                     Paparan materi interaktif oleh {module.trainer.name}.
                   </p>
                 </div>
+                {isInteractiveVideo ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
+                      interactiveVideo?.completed
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
+                        : "bg-muted text-muted-foreground border border-border"
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {interactiveVideo?.completed ? "Completed ✓" : "Tercatat otomatis saat video selesai"}
+                  </span>
+                ) : (
                 <button
                   onClick={() => handleToggleStep("video")}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
@@ -823,9 +849,14 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {completedSteps.video ? "Completed ✓" : "Mark as Watched"}
                 </button>
+                )}
               </div>
 
-              {/* Video Player Display */}
+              {/* Video Player Display: interactive video when the module has one, otherwise the legacy player. */}
+              <InteractiveVideoPlayer
+                moduleId={module.id}
+                onStatus={handleInteractiveStatus}
+                fallback={
               <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex flex-col justify-center items-center">
                 {vidDoc?.downloadUrl ? (
                   vidDoc.downloadUrl.includes("youtube.com") || vidDoc.downloadUrl.includes("youtu.be") ? (
@@ -894,6 +925,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
                   </div>
                 )}
               </div>
+                }
+              />
 
               {/* Video Chapters Outline */}
               <div className="mt-6 pt-6 border-t border-border">
@@ -924,7 +957,7 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
               <div className="mt-6 flex justify-end">
                 <button
                   onClick={() => {
-                    handleToggleStep("video");
+                    if (!isInteractiveVideo && !completedSteps.video) handleToggleStep("video");
                     setActiveTab("pdf");
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-5 py-2.5 text-xs font-bold text-white hover:bg-marine/90 transition shadow-xs"
@@ -1373,6 +1406,11 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Passing Grade: <strong>{passingScore}%</strong> • {dynamicQuizQuestions.length} Soal Pilihan Ganda
                   </p>
+                  {isInteractiveVideo && !interactiveVideo?.completed && !done && (
+                    <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                      Kuis akhir terbuka setelah video pembelajaran (Tab 1) selesai ditonton, termasuk kuis selanya.
+                    </p>
+                  )}
                 </div>
                 {quizSubmitted && quizScore !== null && (
                   <div className="flex items-center gap-2">

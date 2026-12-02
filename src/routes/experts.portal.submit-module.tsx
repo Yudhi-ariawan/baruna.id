@@ -17,7 +17,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { parseModuleDraft } from "@/lib/experts/submit-module-draft";
 import { moduleUpdateInfo } from "@/lib/experts/module-update";
-import { uploadModuleAttachments, resolveCoverImageUrl } from "@/lib/experts/submit-module-upload";
+import { uploadModuleAttachments, uploadSubtitles, resolveCoverImageUrl } from "@/lib/experts/submit-module-upload";
+import {
+  EMPTY_INTERACTIVE_VIDEO,
+  LEARNING_VIDEO_RESOURCE,
+  interactiveVideoErrors,
+  interactiveVideoLabels,
+  interactiveVideoPayload,
+  parseInteractiveVideo,
+  type InteractiveVideoForm,
+} from "@/components/baruna/experts/submit-module/interactive-video-form";
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import {
   DECLARATIONS,
@@ -144,6 +153,7 @@ function SubmitModulePage() {
   const [existingFiles, setExistingFiles] = useState<Record<string, ExistingResource>>({});
   const [videoUrl, setVideoUrl] = useState<string>("");
   const [quizQuestions, setQuizQuestions] = useState<CustomQuizQuestion[]>([]);
+  const [interactive, setInteractive] = useState<InteractiveVideoForm>(EMPTY_INTERACTIVE_VIDEO);
 
   // Populate from activeDraft on mount / change
   useEffect(() => {
@@ -153,6 +163,7 @@ function SubmitModulePage() {
       if (parsed.quiz.length > 0) setQuizQuestions((prev) => (prev.length > 0 ? prev : parsed.quiz));
       setExistingFiles(parsed.existingFiles);
       if (parsed.videoUrl !== null) setVideoUrl(parsed.videoUrl);
+      setInteractive(parseInteractiveVideo(activeDraft.payload));
     } else if (trainer?.fullName && !formFields.copyrightHolder) {
       setFormFields((prev) => ({
         ...prev,
@@ -177,9 +188,20 @@ function SubmitModulePage() {
 
   // Per-field errors for the current step. They show after the first "Next" on that
   // step, then update while typing.
+  const existingVideoPath = existingFiles[LEARNING_VIDEO_RESOURCE]?.path;
+  const hasUploadedVideo =
+    !videoUrl.trim() &&
+    Boolean(attachedFiles[LEARNING_VIDEO_RESOURCE] || (existingVideoPath && !existingVideoPath.startsWith("http")));
+  const videoErrors = useMemo(
+    () => interactiveVideoErrors(interactive, hasUploadedVideo, isId),
+    [interactive, hasUploadedVideo, isId],
+  );
   const stepErrors = useMemo(
-    () => moduleStepErrors(currentStep, formFields, quizQuestions, allDecls, isId),
-    [currentStep, formFields, quizQuestions, allDecls, isId],
+    () => ({
+      ...moduleStepErrors(currentStep, formFields, quizQuestions, allDecls, isId),
+      ...(currentStep === 3 ? videoErrors : {}),
+    }),
+    [currentStep, formFields, quizQuestions, allDecls, isId, videoErrors],
   );
   const [triedStep, setTriedStep] = useState<number | null>(null);
   const errors: Record<string, string> = triedStep === currentStep ? stepErrors : {};
@@ -214,6 +236,10 @@ function SubmitModulePage() {
         showStepErrors(pending.step, Object.keys(pending.errors));
         return;
       }
+      if (Object.keys(videoErrors).length) {
+        showStepErrors(3, Object.keys(videoErrors));
+        return;
+      }
     } else if (formFields.title.trim() && moduleTitleError(formFields.title, isId)) {
       // A draft may have no title yet ("Draft Module" is used), but a 1-2 character
       // title is refused by the server.
@@ -236,6 +262,24 @@ function SubmitModulePage() {
         isId,
         onProgress: setUploadProgress,
       });
+
+      // Interactive video: the uploaded learning video plus its subtitles and checkpoints.
+      const uploadedVideo = uploadedResources.find(
+        (r) => r.type === LEARNING_VIDEO_RESOURCE && r.path && !r.path.startsWith("http"),
+      );
+      const interactivePart =
+        interactive.enabled && uploadedVideo
+          ? interactiveVideoPayload(
+              interactive,
+              uploadedVideo.path,
+              await uploadSubtitles({
+                uid: userRes.user?.id,
+                draftKey: activeDraft?.id || draftId || Date.now(),
+                subtitles: interactive.subtitles,
+                isId,
+              }),
+            )
+          : null;
 
       setUploadProgress(isId ? "Menyimpan modul ke sistem..." : "Saving module to system...");
 
@@ -279,6 +323,7 @@ function SubmitModulePage() {
               cover_image_url: coverImageUrl || undefined,
               attached_resources: uploadedResources,
               quiz_questions: quizQuestions,
+              ...(interactivePart ?? {}),
             },
             quiz_questions: quizQuestions,
             // Also save as documents for cross-compatibility
@@ -467,6 +512,9 @@ function SubmitModulePage() {
                   totalFilesCount={totalFilesCount}
                   quizQuestions={quizQuestions}
                   setError={setError}
+                  interactive={interactive}
+                  setInteractive={setInteractive}
+                  videoErrors={errors}
                 />
               </div>
             )}
@@ -489,7 +537,7 @@ function SubmitModulePage() {
 
             <FieldErrorSummary
               errors={errors}
-              labels={moduleFormLabels(isId)}
+              labels={{ ...moduleFormLabels(isId), ...interactiveVideoLabels(interactive, isId) }}
               title={(n) =>
                 isId
                   ? `Perbaiki ${n} isian bertanda merah (klik untuk menuju ke isiannya):`

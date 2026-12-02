@@ -1,4 +1,7 @@
-import { UPLOAD_LIMITS } from "@/lib/storage/upload-limits";
+import { MB, UPLOAD_LIMITS } from "@/lib/storage/upload-limits";
+import { videoInteractivePayloadError } from "@/lib/learning/interactive-video";
+
+const VIDEO_LIMIT_MB = Math.round(UPLOAD_LIMITS.video / MB);
 
 /**
  * Server-side guards for Trainer Portal module submissions (PB-ACA-01 via
@@ -27,13 +30,23 @@ const isUrl = (value: string) => /^https?:\/\//i.test(value);
  */
 export function assertModuleAttachments(payload: Record<string, unknown>, userId: string, submit: boolean) {
   const prefix = `users/${userId}/`;
+  const videoError = videoInteractivePayloadError(payload, submit);
+  if (videoError) throw new Error(videoError);
+  const vi = ((payload.metadata as Record<string, unknown>) ?? {}).video_interactive as
+    | { video_path?: unknown; subtitles?: Array<{ path?: unknown }> }
+    | undefined;
+  for (const p of [vi?.video_path, ...(Array.isArray(vi?.subtitles) ? vi.subtitles.map((s) => s?.path) : [])]) {
+    if (typeof p === "string" && p && (!p.startsWith(prefix) || p.includes(".."))) {
+      throw new Error("Berkas video interaktif atau subtitle tidak valid: harus diunggah dari akun Anda sendiri.");
+    }
+  }
   for (const item of attachmentsOf(payload)) {
     const label = String(item.fileName ?? item.name ?? item.type ?? "lampiran");
     const path = typeof item.path === "string" ? item.path.trim() : "";
     const size = Number(item.fileSize ?? item.size ?? 0);
 
     if (size > UPLOAD_LIMITS.video) {
-      throw new Error(`Berkas "${label}" melebihi batas maksimum 100 MB.`);
+      throw new Error(`Berkas "${label}" melebihi batas maksimum ${VIDEO_LIMIT_MB} MB.`);
     }
     if (!path) {
       if (submit) {
@@ -59,7 +72,7 @@ const SUBMISSION_ERRORS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/module_level_limit: (\d+)/, (m) => `Batas level modul tercapai (${m[1]} modul aktif).`],
   [/attachment_not_uploaded: (.+)/, (m) => `Berkas "${m[1]}" belum berhasil terunggah. Unggah ulang berkas tersebut sebelum mengirim modul.`],
   [/attachment_not_owned: (.+)/, (m) => `Lampiran "${m[1]}" tidak valid: berkas harus diunggah dari akun Anda sendiri.`],
-  [/attachment_too_large: (.+)/, (m) => `Berkas "${m[1]}" melebihi batas maksimum 100 MB.`],
+  [/attachment_too_large: (.+)/, (m) => `Berkas "${m[1]}" melebihi batas maksimum ${VIDEO_LIMIT_MB} MB.`],
   [/invalid_module_type/, () => "Jenis modul tidak valid."],
   [/source_type_immutable|invalid_source_type/, () => "Data asal modul tidak boleh diubah."],
   [/payload_too_large/, () => "Isi modul terlalu besar untuk disimpan (maksimal 1 MB teks). Pindahkan materi panjang ke berkas lampiran."],

@@ -12,9 +12,11 @@ export const UPLOAD_LIMITS = {
   image: 2 * MB,
   document: 10 * MB,
   presentation: 25 * MB,
-  // Not covered by the standard's three classes; mirrors the module-attachments
-  // bucket hard limit (100 MB). Online video links are preferred for larger files.
-  video: 100 * MB,
+  // Not covered by the standard's three classes. The Supabase project rejects
+  // objects above 50 MB whatever the bucket says (tested 2 Des 2026: 45 MB
+  // accepted, 60 MB rejected), so the module-attachments bucket and the database
+  // check use the same 50 MB (migration 20261202010000).
+  video: 50 * MB,
 } as const;
 
 export type UploadLimitKind = keyof typeof UPLOAD_LIMITS;

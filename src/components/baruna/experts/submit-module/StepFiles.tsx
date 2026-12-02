@@ -4,6 +4,8 @@ import { getUploadSizeError } from "@/lib/storage/upload-limits";
 import { MODULE_ATTACHMENTS_BUCKET } from "@/lib/experts/module-attachments";
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import { Section } from "./FormPrimitives";
+import { InteractiveVideoEditor } from "./InteractiveVideoEditor";
+import { LEARNING_VIDEO_RESOURCE, type InteractiveVideoForm } from "./interactive-video-form";
 import {
   RESOURCES,
   MODULE_ATTACHMENT_ACCEPT,
@@ -25,6 +27,9 @@ export function StepFiles({
   totalFilesCount,
   quizQuestions,
   setError,
+  interactive,
+  setInteractive,
+  videoErrors,
 }: {
   isId: boolean;
   attachedFiles: Record<string, File>;
@@ -36,6 +41,9 @@ export function StepFiles({
   totalFilesCount: number;
   quizQuestions: CustomQuizQuestion[];
   setError: (msg: string | null) => void;
+  interactive: InteractiveVideoForm;
+  setInteractive: SetState<InteractiveVideoForm>;
+  videoErrors: Record<string, string>;
 }) {
   return (
       <Section
@@ -92,6 +100,17 @@ export function StepFiles({
             </p>
           )}
         </div>
+
+        <InteractiveVideoEditor
+          isId={isId}
+          form={interactive}
+          setForm={setInteractive}
+          videoFile={attachedFiles[LEARNING_VIDEO_RESOURCE]}
+          existingVideo={existingFiles[LEARNING_VIDEO_RESOURCE]}
+          hasOnlineLink={Boolean(videoUrl.trim())}
+          errors={videoErrors}
+          setError={setError}
+        />
 
         {/* 8 Upload Boxes */}
         <div>

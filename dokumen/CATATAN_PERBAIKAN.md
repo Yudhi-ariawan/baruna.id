@@ -1667,6 +1667,86 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cw. Video interaktif modul: tidak bisa dipercepat/dilompati, kuis sela wajib benar, progres di server; batas video disamakan 50 MB (2 Des; permintaan trainer lewat pemilik proyek, Slide 41 dan 11–25)
+
+**Permintaan:**
+- Pelatihan bahasa Inggris berisi modul dan video pembelajaran.
+- Video tidak bisa dipercepat, dan di sela video ada kuis yang harus dijawab benar. Kuis ini hanya pencegah kecurangan, tidak dinilai.
+- Kunci jawaban aman, dan pilihan diacak untuk tiap peserta.
+- Progres disimpan di server: peserta yang terputus di tengah video dan sudah menjawab kuis pertama tidak mengulang.
+- Video diunggah ke BARUNA, satu video dulu (bisa dipecah nanti), dengan subtitle.
+- Batas unggah tidak dinaikkan; cukup unggahan yang bisa dilanjutkan bila koneksi putus.
+
+**Batas video 50 MB (temuan 2 Des, KESIAPAN_RILIS bagian E):**
+- Formulir, bucket `module-attachments`, dan pemeriksa database menulis 100 MB, padahal proyek Supabase menolak berkas di atas 50 MB (diuji: 45 MB diterima, 60 MB ditolak).
+- Sekarang semuanya 50 MB: `UPLOAD_LIMITS.video`, definisi lampiran "Learning video", pesan error, bucket, dan `_assert_module_attachments` (migrasi).
+
+**Trainer (Submit Module, langkah 3, `InteractiveVideoEditor`):**
+- Setelah mengunggah berkas "Learning video" (bukan tautan YouTube/Vimeo), trainer mencentang **Video interaktif**.
+- Pratinjau video dipakai untuk menaruh kuis: putar sampai menit yang diinginkan, tekan "Tambah kuis di menit pratinjau". Menit juga bisa diisi manual (m:dd).
+- Tiap titik berisi pertanyaan, 2–6 pilihan, dan satu jawaban benar.
+- Aturan: maksimal 30 titik, jarak minimal 15 detik, harus sebelum akhir video.
+- Aturan jawaban salah dipilih trainer:
+  - **mundur** ke titik kuis sebelumnya dan tonton ulang (bawaan, menekan tebak-tebakan);
+  - **coba lagi** langsung.
+- Durasi video terbaca otomatis dari berkasnya.
+- **Subtitle** sampai 3 bahasa (.vtt atau .srt, maks. 1 MB). Berkas .srt diubah otomatis ke WebVTT.
+- **Unggahan video bisa dilanjutkan** (protokol TUS Supabase, `src/lib/storage/resumable-upload.ts`, pustaka `tus-js-client` 4.3.1):
+  - dikirim per potongan 6 MB dan dicoba ulang otomatis;
+  - bila tetap gagal atau halaman dimuat ulang, menekan Simpan lagi melanjutkan dari potongan terakhir (jejak berlaku 24 jam);
+  - batas 50 MB tetap berlaku.
+- Pemeriksaan isian per kolom, sama gayanya dengan formulir lain. Server memeriksa ulang (`videoInteractivePayloadError` + `assertModuleAttachments`), dan database memeriksa video serta subtitle harus dari folder trainer sendiri.
+- Rancangan ikut alur review biasa. Saat modul disetujui, kunci jawaban dipindah pemicu database ke tabel `module_video_answer_keys` (hanya service role), sama seperti kunci kuis akhir.
+
+**Peserta (ruang belajar modul, Tab 1, `InteractiveVideoPlayer`):**
+- Pemutar sendiri tanpa menu kecepatan:
+  - kecepatan dikunci 1x (diubah lewat cara lain pun dikembalikan);
+  - bagian yang belum ditonton tidak bisa dilompati; mundur bebas;
+  - tanpa unduh dan tanpa picture-in-picture.
+- Video **berhenti otomatis** bila peserta pindah tab atau aplikasi.
+- Di menit kuis, video berhenti dan soal muncul di atas video (juga saat layar penuh; di iPhone layar penuh bawaan ditutup otomatis).
+- Soal baru dikirim server saat peserta sampai di titiknya. Pilihan diacak per peserta dan per percobaan.
+- Jawaban benar: video lanjut. Jawaban salah:
+  - aturan mundur: video kembali ke titik sebelumnya, lalu soal muncul lagi dengan urutan pilihan berbeda;
+  - aturan coba lagi: urutan pilihan langsung diacak ulang.
+- **Progres di server:** posisi dikirim tiap 10 detik dan saat jeda. Kuis yang sudah benar tersimpan permanen.
+  - Membuka lagi (juga dari perangkat lain) melanjutkan dari posisi terakhir tanpa mengulang kuis yang sudah benar.
+  - Bila koneksi putus mendadak, paling banyak mundur sekitar 10 detik.
+- Langkah "Video" tercatat otomatis saat video selesai; tombol "Mark as Watched" tidak ada untuk video interaktif.
+- **Kuis akhir modul baru bisa dinilai setelah video selesai** (`module_video_quiz_ready` di `gradePublishedModuleQuiz`). Penulis modul dan admin (pratinjau) tidak dikunci.
+- Modul tanpa video interaktif tetap memakai pemutar lama.
+
+**Pengaman sebenarnya ada di database** (pemutar di browser hanya kenyamanan):
+- Posisi terjauh hanya diakui maju sebanyak waktu nyata sejak laporan terakhir, plus 2 detik. Jeda dihitung paling lama 120 detik, dan membuka sesi baru tidak menghitung waktu sejak kunjungan lalu. Jadi mempercepat atau melompat lewat alat browser tidak diakui.
+- Posisi tidak bisa melewati titik kuis yang belum dijawab benar.
+- Jawaban dari percobaan lama ditolak (`stale_question`), sehingga dua tab atau klik ganda tidak salah menilai.
+- Satu jawaban diproses pada satu waktu per peserta (kunci baris).
+- Peserta hanya bisa membaca progres miliknya. Tulis langsung ke tabel dan panggilan fungsi dari browser ditolak.
+- Video diganti trainer (versi baru disetujui): progres peserta mulai dari awal untuk video baru, karena menit kuis tidak cocok lagi.
+
+**Batasan yang disampaikan jujur ke pemilik proyek:**
+- Sistem tidak bisa memastikan peserta benar-benar memperhatikan (video bisa diputar sambil ditinggal di tab yang sama). Penahannya: jeda otomatis saat pindah tab dan kuis sela.
+- Tanpa streaming adaptif: koneksi lambat akan buffering.
+- Perilaku di HP (terutama iPhone, layar penuh bawaan) perlu uji perangkat asli.
+- Video 1 jam tidak muat 50 MB dengan kualitas layak (sekitar 110 kbps). Perlu keputusan mentor: durasi dipendekkan (sekitar 15–25 menit), paket Supabase dinaikkan, atau layanan video khusus. Kuota transfer bulanan juga perlu dicek.
+- Halaman review admin belum menampilkan isi soal (kuis akhir dan kuis sela). Reviewer melihatnya lewat pratinjau modul setelah tayang. Usulan lanjutan.
+
+**Migrasi `20261202010000_interactive_video.sql`** (pengecek baris 97):
+- bucket `module-attachments` 50 MB dan menerima `text/vtt`;
+- `_assert_module_attachments` 50 MB, ditambah pemeriksaan video interaktif dan subtitle milik sendiri;
+- tabel `module_video_answer_keys`, `module_video_progress`, `module_video_checkpoint_state` dengan RLS;
+- pemicu kunci jawaban;
+- `_kr_module_public_metadata` membuang rancangan video dari salinan Knowledge Hub;
+- fungsi `module_video_session/heartbeat/question/answer/quiz_ready` (hanya service role).
+
+**Uji:**
+- `npm run test:interactive-video`: 41/41 (format waktu, validasi titik kuis, subtitle, perilaku pemutar, pemeriksaan payload, pesan error).
+- `npm run test:interactive-video-live`: dijalankan setelah migrasi (bucket, kunci, akses, lompat/percepat, titik kuis, mundur, percobaan lama, lanjut di perangkat lain, kuis akhir terkunci, batas jeda, pengacakan, video diganti, hak langsung dari browser, batas 50 MB).
+- Regresi lulus: module-update 24/24, admin-module-revision 18/18, module-limits 18/18, learning-progress 12/12, form-validation 159/159, lifecycle, kh-roles 20/20.
+- `tsc`, eslint, dan `npm run build` lulus.
+
+---
+
 ## 2cv. Formulir pendaftaran memeriksa isian seperti formulir pada umumnya (1 Des; permintaan pemilik proyek, Slide 42)
 
 **Sebelumnya:**
@@ -3226,6 +3306,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai). **Sudah dijalankan di intern-update (1 Des).**
 - `20261201020000_review_record_rpc.sql` (rekomendasi reviewer hanya lewat `review_record_save` dan `review_record_withdraw`; tulis langsung ke `review_records` dicabut; menarik rekomendasi mengembalikan permintaan ke tahap review; data *decision_pending* tanpa rekomendasi dirapikan). Lihat bagian 2cn. Jalankan setelah `20261126010000`, **bersamaan dengan kode branch ini**: sesudah migrasi, simpan draf versi lama (tulis langsung) ditolak database. Pengecek: baris 95. **Sudah dijalankan di intern-update (1 Des).**
 - `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96. **Sudah dijalankan di intern-update (1 Des).**
+- `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Belum dijalankan.**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

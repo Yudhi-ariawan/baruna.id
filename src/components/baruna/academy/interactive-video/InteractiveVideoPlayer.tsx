@@ -1,0 +1,542 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { AlertTriangle, CheckCircle2, CloudOff, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import {
+  answerInteractiveVideoCheckpoint,
+  getInteractiveVideoQuestion,
+  getInteractiveVideoSession,
+  reportInteractiveVideoProgress,
+  type InteractiveVideoQuestion,
+  type InteractiveVideoSession,
+} from "@/lib/learning/interactive-video.functions";
+import {
+  RESYNC_TOLERANCE_SECONDS,
+  VIDEO_ERROR_TEXT,
+  VIDEO_HEARTBEAT_MS,
+  clampSeek,
+  formatClock,
+  isReloadVideoError,
+  nextGate,
+  reachedGate,
+  seekLimit,
+  watchedPercent,
+  type VideoSessionState,
+} from "@/lib/learning/interactive-video";
+import { CheckpointQuestion, type QuestionFeedback } from "./CheckpointQuestion";
+import { VideoControls } from "./VideoControls";
+import { useVideoSubtitles } from "./useVideoSubtitles";
+
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * Video modul yang tidak bisa dipercepat atau dilompati, dengan kuis sela yang
+ * harus dijawab benar. Progres (posisi dan kuis yang lulus) disimpan di server;
+ * server pula yang memutuskan berapa jauh tontonan diakui. Modul tanpa video
+ * interaktif menampilkan `fallback` (pemutar lama).
+ */
+export function InteractiveVideoPlayer({
+  moduleId,
+  fallback,
+  onStatus,
+}: {
+  moduleId: string;
+  fallback: ReactNode;
+  onStatus?: (status: { enabled: boolean; completed: boolean }) => void;
+}) {
+  const { language } = useLanguage();
+  const isId = language === "id";
+  const T = (id: string, en: string) => (isId ? id : en);
+
+  const startFn = useServerFn(getInteractiveVideoSession);
+  const beatFn = useServerFn(reportInteractiveVideoProgress);
+  const questionFn = useServerFn(getInteractiveVideoQuestion);
+  const answerFn = useServerFn(answerInteractiveVideoCheckpoint);
+
+  const [session, setSession] = useState<InteractiveVideoSession | null>(null);
+  const [server, setServer] = useState<VideoSessionState>({ enabled: false });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [fatal, setFatal] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [activeSubtitle, setActiveSubtitle] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+
+  const [gateOpen, setGateOpen] = useState(false);
+  const [question, setQuestion] = useState<InteractiveVideoQuestion | null>(null);
+  const [questionLoading, setQuestionLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<QuestionFeedback>(null);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const serverRef = useRef<VideoSessionState>({ enabled: false });
+  const localWatchedRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const gateOpenRef = useRef(false);
+  const resumedRef = useRef(false);
+  const beatChain = useRef<Promise<void>>(Promise.resolve());
+  const onStatusRef = useRef(onStatus);
+  onStatusRef.current = onStatus;
+
+  const subtitles = useVideoSubtitles(session?.subtitles);
+
+  const applyState = useCallback((s: VideoSessionState) => {
+    serverRef.current = { ...serverRef.current, ...s };
+    setServer(serverRef.current);
+    onStatusRef.current?.({ enabled: true, completed: Boolean(serverRef.current.completed) });
+  }, []);
+
+  // ------------------------------------------------------------ session start
+  useEffect(() => {
+    let cancelled = false;
+    setSession(null);
+    setLoadError(null);
+    setFatal(null);
+    resumedRef.current = false;
+    startFn({ data: { moduleId } })
+      .then((s) => {
+        if (cancelled) return;
+        setSession(s);
+        if (!s.enabled) {
+          onStatusRef.current?.({ enabled: false, completed: false });
+          return;
+        }
+        localWatchedRef.current = s.furthest ?? 0;
+        applyState(s);
+      })
+      .catch((e) => !cancelled && setLoadError(errText(e)));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moduleId, reloadKey]);
+
+  const limitNow = () => {
+    const st = serverRef.current;
+    if (st.completed) return st.duration ?? Infinity;
+    return seekLimit(st.furthest ?? 0, localWatchedRef.current, nextGate(st));
+  };
+
+  // ------------------------------------------------------------ heartbeat
+  const sendBeat = useCallback(
+    (position: number) => {
+      const key = serverRef.current.videoKey;
+      if (!key) return beatChain.current;
+      beatChain.current = beatChain.current.then(async () => {
+        try {
+          const s = await beatFn({ data: { moduleId, videoKey: key, position: Math.max(0, position) } });
+          setOffline(false);
+          applyState(s);
+          const v = videoRef.current;
+          const furthest = s.furthest ?? 0;
+          if (v && !s.completed && !gateOpenRef.current && v.currentTime > furthest + RESYNC_TOLERANCE_SECONDS) {
+            v.currentTime = furthest;
+            localWatchedRef.current = furthest;
+            setNotice(
+              T(
+                `Sebagian tontonan belum tercatat server (koneksi sempat terputus). Video kembali ke ${formatClock(furthest)}, posisi terakhir yang tercatat.`,
+                `Part of your viewing was not recorded (connection lost). The video returned to ${formatClock(furthest)}, the last recorded position.`,
+              ),
+            );
+          }
+        } catch (e) {
+          const msg = errText(e);
+          if (isReloadVideoError(msg)) {
+            videoRef.current?.pause();
+            setFatal(msg);
+          } else {
+            setOffline(true);
+          }
+        }
+      });
+      return beatChain.current;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [moduleId, beatFn, applyState, isId],
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const v = videoRef.current;
+      if (v && !v.paused && !v.ended) void sendBeat(v.currentTime);
+    }, VIDEO_HEARTBEAT_MS);
+    return () => window.clearInterval(id);
+  }, [sendBeat]);
+
+  // Leaving the page pauses the video (the time away is not counted as watching).
+  useEffect(() => {
+    const onHide = () => {
+      const v = videoRef.current;
+      if (document.visibilityState === "hidden" && v && !v.paused) {
+        v.pause();
+        setNotice(T("Video dijeda karena Anda meninggalkan halaman ini.", "The video was paused because you left this page."));
+      }
+    };
+    document.addEventListener("visibilitychange", onHide);
+    const onFs = () => setFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      document.removeEventListener("fullscreenchange", onFs);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isId]);
+
+  // ------------------------------------------------------------ checkpoints
+  const loadQuestion = async (checkpointId: string) => {
+    const key = serverRef.current.videoKey;
+    if (!key) return;
+    setQuestionLoading(true);
+    try {
+      const q = await questionFn({ data: { moduleId, videoKey: key, checkpointId } });
+      if (q.passed) {
+        // Answered on another device: refresh the state and continue.
+        await sendBeat(videoRef.current?.currentTime ?? q.at);
+        closeGate(true);
+        return;
+      }
+      setQuestion(q);
+    } catch (e) {
+      const msg = errText(e);
+      if (msg.includes(VIDEO_ERROR_TEXT.notReached)) {
+        const back = serverRef.current.furthest ?? 0;
+        closeGate(false);
+        if (videoRef.current) videoRef.current.currentTime = back;
+        localWatchedRef.current = back;
+        setNotice(
+          T(
+            `${msg} Video kembali ke ${formatClock(back)}; lanjutkan menonton sampai titik kuis.`,
+            `The server has not recorded you reaching this checkpoint. The video returned to ${formatClock(back)}.`,
+          ),
+        );
+      } else if (isReloadVideoError(msg)) {
+        setFatal(msg);
+      } else {
+        setFeedback({ kind: "error", text: msg });
+      }
+    } finally {
+      setQuestionLoading(false);
+    }
+  };
+
+  const openGate = async (gate: { id: string; at: number }) => {
+    const v = videoRef.current;
+    gateOpenRef.current = true;
+    setGateOpen(true);
+    setQuestion(null);
+    setFeedback(null);
+    if (v) {
+      v.pause();
+      if (v.currentTime > gate.at) v.currentTime = gate.at;
+      const iosVideo = v as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean; webkitExitFullscreen?: () => void };
+      if (iosVideo.webkitDisplayingFullscreen) iosVideo.webkitExitFullscreen?.();
+    }
+    await sendBeat(gate.at); // the server must have credited the gate before it hands out the question
+    await loadQuestion(gate.id);
+  };
+
+  function closeGate(resume: boolean) {
+    gateOpenRef.current = false;
+    setGateOpen(false);
+    setQuestion(null);
+    setFeedback(null);
+    if (resume) void videoRef.current?.play().catch(() => undefined);
+  }
+
+  const submitAnswer = async (choice: number) => {
+    const key = serverRef.current.videoKey;
+    if (!question || !key || submitting) return;
+    setSubmitting(true);
+    try {
+      const r = await answerFn({
+        data: { moduleId, videoKey: key, checkpointId: question.checkpointId, attempt: question.attempt, choice },
+      });
+      applyState(r.state);
+      if (r.correct) {
+        setFeedback({ kind: "correct", text: T("Benar! Video dilanjutkan.", "Correct! The video continues.") });
+        window.setTimeout(() => closeGate(true), 900);
+      } else if (r.rewindTo !== null && r.rewindTo !== undefined) {
+        const to = Number(r.rewindTo);
+        localWatchedRef.current = to;
+        closeGate(false);
+        if (videoRef.current) videoRef.current.currentTime = to;
+        setNotice(
+          T(
+            `Jawaban belum tepat. Video kembali ke ${formatClock(to)}: tonton ulang bagian ini, lalu soal muncul lagi dengan urutan pilihan berbeda.`,
+            `Not quite. The video returned to ${formatClock(to)}: watch this part again; the question will return with the options in a different order.`,
+          ),
+        );
+      } else {
+        setFeedback({
+          kind: "wrong",
+          text: T("Jawaban belum tepat. Coba lagi — urutan pilihan sudah diacak ulang.", "Not quite. Try again — the options were reshuffled."),
+        });
+        await loadQuestion(question.checkpointId);
+        setFeedback({
+          kind: "wrong",
+          text: T("Jawaban belum tepat. Coba lagi — urutan pilihan sudah diacak ulang.", "Not quite. Try again — the options were reshuffled."),
+        });
+      }
+    } catch (e) {
+      const msg = errText(e);
+      if (msg.includes(VIDEO_ERROR_TEXT.stale)) {
+        await loadQuestion(question.checkpointId);
+        setFeedback({ kind: "error", text: msg });
+      } else if (isReloadVideoError(msg)) {
+        setFatal(msg);
+      } else {
+        setFeedback({ kind: "error", text: msg });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // ------------------------------------------------------------ video events
+  const onLoadedMetadata = () => {
+    const v = videoRef.current;
+    if (!v || resumedRef.current) return;
+    resumedRef.current = true;
+    const st = serverRef.current;
+    const start = st.completed ? 0 : Math.min(st.resumeAt ?? 0, limitNow());
+    if (start > 1) {
+      v.currentTime = start;
+      setNotice(T(`Melanjutkan dari ${formatClock(start)} (tersimpan di server).`, `Resuming from ${formatClock(start)} (saved on the server).`));
+    }
+    lastTimeRef.current = start;
+  };
+
+  const onTimeUpdate = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    const t = v.currentTime;
+    setCurrent(t);
+    const st = serverRef.current;
+    if (!st.completed) {
+      const gate = nextGate(st);
+      if (gate && reachedGate(t, gate) && !gateOpenRef.current) {
+        void openGate(gate);
+        return;
+      }
+      // Normal playback (small steps) extends what was watched; seeks do not.
+      if (!v.seeking && t >= lastTimeRef.current && t - lastTimeRef.current < 1.5) {
+        localWatchedRef.current = Math.max(localWatchedRef.current, Math.min(t, gate ? gate.at : t));
+      }
+    }
+    lastTimeRef.current = t;
+  };
+
+  const onSeeking = () => {
+    const v = videoRef.current;
+    if (!v || serverRef.current.completed) return;
+    const limit = limitNow();
+    if (v.currentTime > limit + 0.5) {
+      v.currentTime = limit;
+      setNotice(T("Bagian yang belum ditonton tidak bisa dilompati.", "You cannot skip ahead to a part you have not watched."));
+    }
+  };
+
+  const onRateChange = () => {
+    const v = videoRef.current;
+    if (v && (v.playbackRate !== 1 || v.defaultPlaybackRate !== 1)) {
+      v.playbackRate = 1;
+      v.defaultPlaybackRate = 1;
+      setNotice(T("Kecepatan video dikunci 1x.", "Playback speed is locked at 1x."));
+    }
+  };
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v || gateOpenRef.current) return;
+    if (v.paused) {
+      setNotice(null);
+      void v.play().catch(() => undefined);
+    } else v.pause();
+  };
+
+  const seekTo = (target: number) => {
+    const v = videoRef.current;
+    if (!v || gateOpenRef.current) return;
+    const limit = limitNow();
+    if (target > limit + 0.5) {
+      setNotice(T("Bagian yang belum ditonton tidak bisa dilompati.", "You cannot skip ahead to a part you have not watched."));
+    }
+    v.currentTime = clampSeek(target, limit);
+    lastTimeRef.current = v.currentTime;
+  };
+
+  const toggleFullscreen = async () => {
+    const el = containerRef.current;
+    const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (el?.requestFullscreen) await el.requestFullscreen();
+      else v?.webkitEnterFullscreen?.();
+    } catch {
+      v?.webkitEnterFullscreen?.();
+    }
+  };
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    for (const track of Array.from(v.textTracks)) {
+      track.mode = track.language === activeSubtitle ? "showing" : "disabled";
+    }
+  }, [activeSubtitle, subtitles]);
+
+  // ------------------------------------------------------------ render
+  if (loadError) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" /> {loadError}</p>
+        <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-bold">
+          <RefreshCw className="h-3.5 w-3.5" /> {T("Coba lagi", "Try again")}
+        </button>
+      </div>
+    );
+  }
+  if (!session) {
+    return (
+      <div className="grid aspect-video w-full place-items-center rounded-xl bg-slate-950 text-slate-300">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+  if (!session.enabled) return <>{fallback}</>;
+  if (fatal) {
+    return (
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">{fatal}</p>
+        <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white">
+          <RefreshCw className="h-3.5 w-3.5" /> {T("Muat ulang video", "Reload video")}
+        </button>
+      </div>
+    );
+  }
+  if (!session.videoUrl) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        {T("Berkas video tidak dapat dibuka. Hubungi admin BARUNA.", "The video file cannot be opened. Contact the BARUNA admin.")}
+      </div>
+    );
+  }
+
+  const duration = server.duration ?? 0;
+  const checkpoints = server.checkpoints ?? [];
+  const passedCount = checkpoints.filter((c) => c.passed).length;
+  const limit = server.completed ? duration : seekLimit(server.furthest ?? 0, localWatchedRef.current, nextGate(server));
+
+  return (
+    <div className="space-y-3">
+      {notice && (
+        <p role="status" className="rounded-lg border border-marine/30 bg-marine/5 px-3 py-2 text-xs text-navy">{notice}</p>
+      )}
+      <div
+        ref={containerRef}
+        className={`relative w-full overflow-hidden bg-black ${fullscreen ? "flex h-screen flex-col" : "aspect-video rounded-xl"}`}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <video
+          ref={videoRef}
+          src={session.videoUrl}
+          preload="metadata"
+          playsInline
+          disablePictureInPicture
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          className="h-full w-full flex-1 object-contain"
+          onClick={togglePlay}
+          onLoadedMetadata={onLoadedMetadata}
+          onTimeUpdate={onTimeUpdate}
+          onSeeking={onSeeking}
+          onRateChange={onRateChange}
+          onPlay={() => {
+            if (gateOpenRef.current) videoRef.current?.pause();
+            else setPlaying(true);
+          }}
+          onPause={() => {
+            setPlaying(false);
+            if (videoRef.current && !gateOpenRef.current) void sendBeat(videoRef.current.currentTime);
+          }}
+          onEnded={() => {
+            setPlaying(false);
+            void sendBeat(duration);
+          }}
+          onVolumeChange={() => setMuted(Boolean(videoRef.current?.muted))}
+        >
+          {subtitles.map((s) => (
+            <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
+          ))}
+        </video>
+        {gateOpen && (
+          <CheckpointQuestion
+            question={question}
+            loading={questionLoading}
+            submitting={submitting}
+            feedback={feedback}
+            isId={isId}
+            onSubmit={submitAnswer}
+          />
+        )}
+        <div className="absolute inset-x-0 bottom-0 z-10">
+          <VideoControls
+            isId={isId}
+            playing={playing}
+            current={current}
+            duration={duration}
+            limit={limit}
+            markers={checkpoints}
+            muted={muted}
+            fullscreen={fullscreen}
+            subtitles={subtitles}
+            activeSubtitle={activeSubtitle}
+            disabled={gateOpen}
+            onTogglePlay={togglePlay}
+            onSeek={seekTo}
+            onBack={() => seekTo(Math.max(0, (videoRef.current?.currentTime ?? 0) - 10))}
+            onToggleMute={() => {
+              if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
+            }}
+            onToggleFullscreen={toggleFullscreen}
+            onSubtitle={setActiveSubtitle}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {server.completed ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+            <CheckCircle2 className="h-3.5 w-3.5" /> {T("Video selesai ditonton — boleh diulang bagian mana pun.", "Video completed — you may rewatch any part.")}
+          </span>
+        ) : (
+          <span>
+            {T("Ditonton", "Watched")}: <strong className="text-navy">{watchedPercent(server.furthest ?? 0, duration)}%</strong>
+          </span>
+        )}
+        {checkpoints.length > 0 && (
+          <span>
+            {T("Kuis sela", "Checkpoints")}: <strong className="text-navy">{passedCount}/{checkpoints.length}</strong>
+          </span>
+        )}
+        {offline && (
+          <span className="inline-flex items-center gap-1 text-amber-700">
+            <CloudOff className="h-3.5 w-3.5" /> {T("Koneksi terputus — progres dikirim ulang otomatis.", "Offline — progress will be resent automatically.")}
+          </span>
+        )}
+      </div>
+      <p className="flex items-start gap-1.5 rounded-lg bg-muted/40 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-marine" />
+        {T(
+          "Aturan video ini: kecepatan dikunci 1x, bagian yang belum ditonton tidak bisa dilompati, video berhenti saat Anda meninggalkan halaman, dan kuis sela harus dijawab benar untuk melanjutkan. Progres dan kuis yang sudah benar tersimpan di server, jadi bisa dilanjutkan dari perangkat lain tanpa mengulang. Kuis akhir terbuka setelah video selesai.",
+          "Rules: speed is locked at 1x, unwatched parts cannot be skipped, the video pauses when you leave the page, and checkpoint questions must be answered correctly to continue. Progress and correct answers are saved on the server, so you can continue on another device without repeating. The final quiz opens after the video.",
+        )}
+      </p>
+    </div>
+  );
+}

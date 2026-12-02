@@ -541,6 +541,9 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     // Grading reveals the answer keys, so it follows the same rule as the material.
     await assertModuleContentAccess(context.userId, data.moduleId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // A module with an interactive video: the final quiz opens after the video.
+    const { assertVideoDoneBeforeQuiz } = await import("./interactive-video.server");
+    await assertVideoDoneBeforeQuiz(supabaseAdmin, context.userId, data.moduleId);
     const { parseQuizQuestions, publishedQuizSource } = await import("./published-module.server");
     const { data: mod, error: modErr } = await supabaseAdmin
       .from("module_registry")
