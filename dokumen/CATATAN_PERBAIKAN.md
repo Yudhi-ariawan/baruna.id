@@ -1741,8 +1741,8 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - `npm run test:interactive-video`: 41/41 (format waktu, validasi titik kuis, subtitle, perilaku pemutar, pemeriksaan payload, pesan error).
-- `npm run test:interactive-video-live`: dijalankan setelah migrasi (bucket, kunci, akses, lompat/percepat, titik kuis, mundur, percobaan lama, lanjut di perangkat lain, kuis akhir terkunci, batas jeda, pengacakan, video diganti, hak langsung dari browser, batas 50 MB).
-- Regresi lulus: module-update 24/24, admin-module-revision 18/18, module-limits 18/18, learning-progress 12/12, form-validation 159/159, lifecycle, kh-roles 20/20.
+- `npm run test:interactive-video-live`: **43/43** setelah migrasi dijalankan 2 Des (bucket, kunci, akses, lompat/percepat, titik kuis, mundur, percobaan lama, lanjut di perangkat lain, kuis akhir terkunci, batas jeda, pengacakan, video diganti, hak langsung dari browser, batas 50 MB).
+- Regresi lulus (juga setelah migrasi): module-update 24/24, admin-module-revision 18/18, module-limits 18/18, learning-progress 12/12, version-history 16/16, form-validation 159/159, lifecycle, kh-roles 20/20.
 - `tsc`, eslint, dan `npm run build` lulus.
 
 ---
@@ -3306,7 +3306,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261201010000_review_assignment_close_on_decision.sql` (penugasan reviewer ditutup otomatis saat pengajuan disetujui, ditolak, ditarik, atau diarsipkan; data lama ikut ditutup; reviewer tidak bisa ditugaskan atau diganti di pengajuan yang sudah selesai). Lihat bagian 2cm. Jalankan setelah `20261126010000`. Pengecek: baris 94 (juga memeriksa tidak ada penugasan aktif di pengajuan yang sudah selesai). **Sudah dijalankan di intern-update (1 Des).**
 - `20261201020000_review_record_rpc.sql` (rekomendasi reviewer hanya lewat `review_record_save` dan `review_record_withdraw`; tulis langsung ke `review_records` dicabut; menarik rekomendasi mengembalikan permintaan ke tahap review; data *decision_pending* tanpa rekomendasi dirapikan). Lihat bagian 2cn. Jalankan setelah `20261126010000`, **bersamaan dengan kode branch ini**: sesudah migrasi, simpan draf versi lama (tulis langsung) ditolak database. Pengecek: baris 95. **Sudah dijalankan di intern-update (1 Des).**
 - `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96. **Sudah dijalankan di intern-update (1 Des).**
-- `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Belum dijalankan.**
+- `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Sudah dijalankan di intern-update (2 Des).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

@@ -13,7 +13,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
-- migrasi baru `20261202010000` (video interaktif + batas video 50 MB) **belum dijalankan**;
+- migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 43/43;
 - pengecek `check_migrations.sql` kini 97 baris;
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–97 harus dijalankan di sana sebelum merge.
@@ -358,7 +358,7 @@ Semua temuan audit 10 Nov sudah diperbaiki dan dipindah ke bagian A. Yang masih 
   - Formulir Submit Module dan bucket `module-attachments` menulis batas video 100 MB, tetapi batas global proyek Supabase intern-update hanya **50 MB**. Diuji 2 Des dengan file sementara: 45 MB diterima, 60 MB ditolak "The object exceeded the maximum allowed size". Berkas uji sudah dihapus.
   - Akibatnya, trainer yang mengunggah video 51–100 MB akan gagal di tengah proses. Belum pernah terjadi karena bucket itu belum berisi video sama sekali.
   - Perbaikan cepat: samakan batas di aplikasi menjadi 50 MB. Batas yang lebih besar bergantung pada paket Supabase atau penyimpanan video lain (keputusan mentor). Menyangkut fitur video interaktif yang diminta trainer.
-  - **Sudah diperbaiki di kode (2 Des, CATATAN 2cw):** formulir, pesan error, dan pemeriksa server kini 50 MB. Bucket dan pemeriksa database ikut 50 MB lewat migrasi `20261202010000` (pengecek baris 97), **belum dijalankan**. Unggahan video kini bisa dilanjutkan bila koneksi putus, tanpa menaikkan batas.
+  - **Sudah diperbaiki di kode (2 Des, CATATAN 2cw):** formulir, pesan error, dan pemeriksa server kini 50 MB. Bucket dan pemeriksa database ikut 50 MB lewat migrasi `20261202010000` (pengecek baris 97), sudah dijalankan 2 Des (uji langsung 43/43). Unggahan video kini bisa dilanjutkan bila koneksi putus, tanpa menaikkan batas.
   - Masih perlu keputusan mentor: video sekitar 1 jam tidak muat 50 MB dengan kualitas layak. Pilihannya durasi video dipendekkan (sekitar 15–25 menit), paket Supabase dinaikkan, atau layanan video khusus. Kuota transfer bulanan juga perlu dicek.
 
 - **Error hidrasi React bila bahasa Indonesia dipilih (18 Nov, CATATAN_PERBAIKAN 2br):** di semua halaman publik, termasuk Beranda dan About, browser mencatat *React error #418* bila pengguna pernah memilih bahasa Indonesia. Dengan bahasa Inggris atau tanpa pilihan, tidak ada error. Penyebabnya, `LanguageContext` membaca pilihan bahasa dari `localStorage` saat render pertama, sehingga teks dari server (Inggris) berbeda dengan teks di browser (Indonesia). Halaman tetap tampil benar karena React merender ulang di browser, tetapi kerja ganda ini memperlambat tampilan pertama. Ditemukan saat uji CMS; masalah ini sudah ada sebelumnya dan belum diperbaiki.

@@ -15,7 +15,7 @@ const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : " 
 async function persona(label) {
   const email = `tdd-video-${label}-${stamp}@example.test`;
   const { data: u, error } = await svc.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true,
-    user_metadata: { display_name: `TDD ${label}`, phone: "+6281234567890" } });
+    user_metadata: { display_name: `TDD ${label}`, organization: "KKP", job_title: "Staf", phone: "+6281234567890" } });
   if (error) throw new Error(error.message);
   users.push(u.user.id);
   const c = createClient(URL_, ANON, { auth: { persistSession: false } });
@@ -120,7 +120,7 @@ try {
   const wrongIdx = q.options.findIndex((o) => o !== "Vessel");
   let r = await answer(learner, A.id, pathA, "cp1", 0, wrongIdx);
   check(r.correct === false && r.rewindTo === 0 && r.state.furthest === 0, "jawaban salah (aturan mundur): kembali ke 0");
-  check(/stale_question/.test(await rpcErr("module_video_answer", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1", _attempt: 0, _choice: 0 })), "jawaban untuk percobaan lama ditolak (stale_question)");
+  check(/checkpoint_not_reached|stale_question/.test(await rpcErr("module_video_answer", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1", _attempt: 0, _choice: 0 })), "setelah mundur, jawaban ulang ditolak sampai menonton lagi");
   check(/checkpoint_not_reached/.test(await rpcErr("module_video_question", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1" })), "setelah mundur, soal belum boleh dilihat lagi");
   await ageSeconds(learner, A.id, 35);
   await beat(learner, A.id, pathA, 30);
@@ -172,6 +172,7 @@ try {
     if (r.correct || r.rewindTo !== null) break;
   }
   check(r.correct === false && r.rewindTo === null && r.state.furthest === 200, "aturan coba lagi: salah tidak memundurkan video");
+  check(/stale_question/.test(await rpcErr("module_video_answer", { _uid: learner2.id, _module_id: B.id, _video_key: pathB, _checkpoint_id: "cpB", _attempt: 0, _choice: 0 })), "jawaban untuk percobaan lama (tab lain / klik ganda) ditolak (stale_question)");
   check(orders.size > 1, `urutan pilihan diacak ulang per percobaan (${orders.size} urutan berbeda dari 6 percobaan)`);
   const qL1 = await question(learner, B.id, pathB, "cpB").catch(() => null);
   check(qL1 === null, "peserta lain belum sampai titik: soal tidak diberikan");
@@ -188,7 +189,8 @@ try {
 
   console.log("Hak langsung dari browser");
   const { data: own } = await learner.c.from("module_video_progress").select("user_id, module_id");
-  check(own?.length >= 2 && own.every((x) => x.user_id === learner.id), "peserta hanya membaca progres miliknya");
+  const { count: otherRows } = await svc.from("module_video_progress").select("user_id", { count: "exact", head: true }).eq("user_id", learner2.id);
+  check(own?.length >= 1 && own.every((x) => x.user_id === learner.id) && otherRows >= 1, `peserta hanya membaca progres miliknya (${own?.length} baris; baris peserta lain ${otherRows} tidak terlihat)`);
   const { error: upErr } = await learner.c.from("module_video_progress").update({ furthest_seconds: 9999 }).eq("user_id", learner.id);
   const { data: after } = await svc.from("module_video_progress").select("furthest_seconds").eq("user_id", learner.id).eq("module_id", A.id).single();
   check(Boolean(upErr) && after.furthest_seconds === 120, "peserta tidak bisa mengubah progres langsung");
