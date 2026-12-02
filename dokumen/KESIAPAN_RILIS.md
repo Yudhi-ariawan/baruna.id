@@ -353,6 +353,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 
 Semua temuan audit 10 Nov sudah diperbaiki dan dipindah ke bagian A. Yang masih perlu: uji dua perangkat sungguhan (bagian C).
 
+- **Batas unggah video modul tidak sesuai kenyataan (ditemukan 2 Des):**
+  - Formulir Submit Module dan bucket `module-attachments` menulis batas video 100 MB, tetapi batas global proyek Supabase intern-update hanya **50 MB**. Diuji 2 Des dengan file sementara: 45 MB diterima, 60 MB ditolak "The object exceeded the maximum allowed size". Berkas uji sudah dihapus.
+  - Akibatnya, trainer yang mengunggah video 51–100 MB akan gagal di tengah proses. Belum pernah terjadi karena bucket itu belum berisi video sama sekali.
+  - Perbaikan cepat: samakan batas di aplikasi menjadi 50 MB. Batas yang lebih besar bergantung pada paket Supabase atau penyimpanan video lain (keputusan mentor). Menyangkut fitur video interaktif yang diminta trainer.
+
 - **Error hidrasi React bila bahasa Indonesia dipilih (18 Nov, CATATAN_PERBAIKAN 2br):** di semua halaman publik, termasuk Beranda dan About, browser mencatat *React error #418* bila pengguna pernah memilih bahasa Indonesia. Dengan bahasa Inggris atau tanpa pilihan, tidak ada error. Penyebabnya, `LanguageContext` membaca pilihan bahasa dari `localStorage` saat render pertama, sehingga teks dari server (Inggris) berbeda dengan teks di browser (Indonesia). Halaman tetap tampil benar karena React merender ulang di browser, tetapi kerja ganda ini memperlambat tampilan pertama. Ditemukan saat uji CMS; masalah ini sudah ada sebelumnya dan belum diperbaiki.
 
 
