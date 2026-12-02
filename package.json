@@ -80,6 +80,7 @@
     "test:interactive-video": "node scripts/test-interactive-video.mjs",
     "test:interactive-video-live": "node --env-file-if-exists=.env scripts/test-interactive-video-live.mjs",
     "test:module-form-autosave": "node scripts/test-module-form-autosave.mjs",
+    "test:readiness-filter": "node scripts/test-readiness-filter.mjs",
     "test:contact-validation": "node scripts/test-contact-validation.mjs",
     "uat:sheet": "python scripts/uat/build_uat_workbook.py",
     "test:management-report-live": "node --env-file-if-exists=.env scripts/test-management-report-live.mjs",
