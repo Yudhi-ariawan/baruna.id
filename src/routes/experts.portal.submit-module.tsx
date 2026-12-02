@@ -43,6 +43,10 @@ import { StepSyllabus } from "@/components/baruna/experts/submit-module/StepSyll
 import { StepFiles } from "@/components/baruna/experts/submit-module/StepFiles";
 import { StepEthics } from "@/components/baruna/experts/submit-module/StepEthics";
 import { FieldErrorSummary } from "@/components/baruna/forms/FieldError";
+import { getActiveUserId } from "@/lib/authSession";
+import { comparableJson, formContent, pendingFilesOf, type ModuleFormSnapshot } from "@/lib/experts/module-form-autosave";
+import { useModuleFormAutosave } from "@/components/baruna/experts/submit-module/useModuleFormAutosave";
+import { AutosaveRestoreBanner, RepickFilesNotice } from "@/components/baruna/experts/submit-module/AutosaveNotices";
 import { focusField } from "@/components/baruna/forms/field-errors";
 import {
   firstModuleStepWithErrors,
@@ -171,6 +175,43 @@ function SubmitModulePage() {
       }));
     }
   }, [activeDraft?.id, trainer?.fullName]);
+
+  // Autosave on this device (restored only on request; cleared after a successful save).
+  const draftComparable = useMemo(() => {
+    if (!activeDraft) return null;
+    const parsed = parseModuleDraft(activeDraft, trainer?.fullName);
+    return comparableJson(
+      formContent({ fields: parsed.fields, quiz: parsed.quiz, videoUrl: parsed.videoUrl ?? "", interactive: parseInteractiveVideo(activeDraft.payload) }),
+    );
+  }, [activeDraft, trainer?.fullName]);
+  const autosave = useModuleFormAutosave({
+    userId: getActiveUserId(),
+    draftId: activeDraft?.id ?? draftId ?? null,
+    ready: portal.data !== undefined && (!draftId || Boolean(activeDraft)),
+    draftUpdatedAt: activeDraft?.updatedAt ?? null,
+    draftComparable,
+    content: formContent({ fields: formFields, quiz: quizQuestions, videoUrl, interactive }),
+    pendingFiles: pendingFilesOf(attachedFiles, interactive),
+    step: currentStep,
+    apply: (snap: ModuleFormSnapshot) => {
+      setFormFields(snap.fields);
+      setQuizQuestions(snap.quiz);
+      setVideoUrl(snap.videoUrl);
+      setInteractive({ ...snap.interactive, subtitles: snap.interactive.subtitles.map((x) => ({ ...x })) });
+      setCurrentStep(snap.step);
+    },
+  });
+
+  // Closing the page while files upload would lose the save in progress.
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saving]);
 
   const updateField = (key: keyof ModuleFormFields, val: string | number) => {
     setFormFields((prev) => ({ ...prev, [key]: val }));
@@ -336,6 +377,7 @@ function SubmitModulePage() {
         queryKey: ["experts", "trainer-portal-dashboard"],
       });
 
+      autosave.clear();
       if (submitIntent) {
         setSubmitted(true);
       } else {
@@ -417,6 +459,11 @@ function SubmitModulePage() {
           />
         )}
 
+        {autosave.pending && !submitted && !savedAsDraft && (
+          <AutosaveRestoreBanner isId={isId} snapshot={autosave.pending} onRestore={autosave.restore} onDiscard={autosave.discard} />
+        )}
+        <RepickFilesNotice isId={isId} files={autosave.filesToRepick} onClose={autosave.dismissRepick} />
+
         {/* Limit Warning */}
         {!gate.allowed && (
           <div className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4">
@@ -452,6 +499,12 @@ function SubmitModulePage() {
                   {isId ? `Langkah ${currentStep} dari ${STEPS.length}` : `Step ${currentStep} of ${STEPS.length}`}
                 </span>
                 <span>
+                  {autosave.savedAt && (
+                    <span className="mr-2 font-normal normal-case text-emerald-700">
+                      {isId ? "Tersimpan otomatis di perangkat ini" : "Autosaved on this device"}{" "}
+                      {new Date(autosave.savedAt).toLocaleTimeString(isId ? "id-ID" : "en-GB", { hour: "2-digit", minute: "2-digit" })} ·
+                    </span>
+                  )}
                   {Math.round((currentStep / STEPS.length) * 100)}% {isId ? "Selesai" : "Completed"}
                 </span>
               </div>

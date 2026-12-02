@@ -1667,6 +1667,40 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cx. Formulir Submit Module tersimpan otomatis di perangkat trainer (2 Des; permintaan pemilik proyek)
+
+**Masalah:**
+- Isian Submit Module (termasuk soal kuis akhir dan kuis sela video) baru masuk database setelah Simpan berhasil.
+- Bila halaman tertutup atau dimuat ulang sebelum itu, misalnya koneksi jelek saat mengunggah video lalu trainer menekan F5, semua ketikan hilang.
+
+**Sekarang:**
+- **Simpan otomatis di browser** (localStorage) sekitar 1 detik setelah setiap perubahan:
+  - Isinya: isian langkah 1–4, soal kuis akhir, tautan video, pengaturan video interaktif, kuis sela, dan nama/kode bahasa subtitle.
+  - Kunci per pengguna per draf (`baruna:module-form:<user>:<draf|new>`).
+  - Tanda "Tersimpan otomatis di perangkat ini HH:MM" tampil di kartu langkah.
+  - Formulir kosong tidak disimpan.
+- **Berkas tidak bisa disimpan browser** (video, PDF, subtitle baru). Namanya dicatat, dan setelah dipulihkan muncul daftar "Pilih ulang berkas berikut di langkah 3". Unggahan video yang terputus tetap lanjut dari bagian terakhir bila berkas yang sama dipilih (2cw).
+- **Pemulihan hanya atas pilihan trainer.** Saat halaman dibuka lagi muncul banner "Ada isian yang belum tersimpan di perangkat ini" dengan tombol **Pulihkan isian** / **Buang**. Tidak ditawarkan bila:
+  - draf di server lebih baru (disimpan dari perangkat lain sesudahnya, agar tidak menimpa);
+  - isinya sama dengan draf server;
+  - salinan lebih dari 7 hari;
+  - datanya rusak.
+- **Dihapus otomatis** setelah Simpan draf atau Kirim berhasil.
+- **Peringatan browser** bila halaman hendak ditutup saat unggahan/penyimpanan sedang berjalan.
+- Bila penyimpanan browser tidak tersedia (mode privat, penuh), formulir tetap berjalan; hanya simpan otomatis yang tidak aktif.
+
+**Berkas:**
+- `src/lib/experts/module-form-autosave.ts` (aturan);
+- `src/components/baruna/experts/submit-module/useModuleFormAutosave.ts`;
+- `AutosaveNotices.tsx`;
+- `src/routes/experts.portal.submit-module.tsx`.
+
+**Catatan keamanan:** salinan berisi kunci jawaban kuis milik trainer sendiri, tersimpan di browser perangkat itu sampai disimpan, dibuang, atau 7 hari. Di komputer bersama, trainer sebaiknya menyelesaikan Simpan atau menekan Buang.
+
+**Uji:** `npm run test:module-form-autosave` 20/20 (kunci, isi tanpa berkas, formulir kosong, salinan kedaluwarsa/rusak/versi lain, kapan pemulihan ditawarkan); form-validation 159/159; test:interactive-video 41/41; `tsc`, eslint, dan build lulus. Uji manual: lihat langkah A di bawah.
+
+---
+
 ## 2cw. Video interaktif modul: tidak bisa dipercepat/dilompati, kuis sela wajib benar, progres di server; batas video disamakan 50 MB (2 Des; permintaan trainer lewat pemilik proyek, Slide 41 dan 11–25)
 
 **Permintaan:**
