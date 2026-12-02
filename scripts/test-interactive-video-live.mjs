@@ -199,6 +199,23 @@ try {
   const { error: keyRead } = await learner.c.from("module_video_answer_keys").select("*");
   check(Boolean(keyRead), "kunci jawaban tidak bisa dibaca peserta");
 
+  console.log("Balapan (dua tab / klik ganda) dan beban");
+  await session(learner2, A.id);
+  await ageSeconds(learner2, A.id, 40);
+  const beats = await Promise.allSettled(Array.from({ length: 20 }, () => beat(learner2, A.id, pathA, 45)));
+  const { data: p2 } = await svc.from("module_video_progress").select("furthest_seconds").eq("user_id", learner2.id).eq("module_id", A.id).single();
+  check(beats.every((b) => b.status === "fulfilled") && Number(p2.furthest_seconds) === 30, `20 laporan posisi bersamaan: semua diterima, posisi tetap berhenti di titik kuis (${p2.furthest_seconds})`);
+  q = await question(learner2, A.id, pathA, "cp1");
+  const wrong = q.options.findIndex((o) => o !== "Vessel");
+  const races = await Promise.allSettled(Array.from({ length: 5 }, () => answer(learner2, A.id, pathA, "cp1", 0, wrong)));
+  const accepted = races.filter((x) => x.status === "fulfilled");
+  const { data: st2 } = await svc.from("module_video_checkpoint_state").select("wrong_attempts").eq("user_id", learner2.id).eq("module_id", A.id).eq("checkpoint_id", "cp1").single();
+  check(accepted.length === 1 && st2.wrong_attempts === 1, `5 jawaban salah bersamaan: hanya 1 diproses, percobaan dihitung sekali (${accepted.length} diterima, ${st2.wrong_attempts} percobaan)`);
+  const t0 = Date.now();
+  const load = await Promise.allSettled(Array.from({ length: 60 }, (_, i) => beat(i % 2 ? learner2 : learner, i % 2 ? B.id : A.id, i % 2 ? newPath : pathA, 10)));
+  const ms = Date.now() - t0;
+  check(load.every((b) => b.status === "fulfilled"), `60 laporan posisi serentak tanpa error (${ms} ms total, ~${Math.round(ms / 60)} ms rata-rata bila berurutan)`);
+
   console.log("Pemeriksa lampiran (50 MB, video milik sendiri)");
   const big = await rpcErr("_assert_module_attachments", { _payload: { attachments: [{ fileName: "v.mp4", fileSize: 60 * 1024 * 1024, path: `users/${author.id}/modules/x/v.mp4` }] }, _uid: author.id, _submit: true });
   const ok45 = await rpcErr("_assert_module_attachments", { _payload: { attachments: [{ fileName: "v.mp4", fileSize: 45 * 1024 * 1024, path: `users/${author.id}/modules/x/v.mp4` }] }, _uid: author.id, _submit: true });

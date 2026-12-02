@@ -81,6 +81,9 @@ export function InteractiveVideoPlayer({
   const gateOpenRef = useRef(false);
   const resumedRef = useRef(false);
   const beatChain = useRef<Promise<void>>(Promise.resolve());
+  const lastPosRef = useRef(0);
+  const lastMediaErrorAt = useRef(0);
+  const [mediaError, setMediaError] = useState<string | null>(null);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
 
@@ -89,7 +92,11 @@ export function InteractiveVideoPlayer({
   const applyState = useCallback((s: VideoSessionState) => {
     serverRef.current = { ...serverRef.current, ...s };
     setServer(serverRef.current);
-    onStatusRef.current?.({ enabled: true, completed: Boolean(serverRef.current.completed) });
+    try {
+      onStatusRef.current?.({ enabled: true, completed: Boolean(serverRef.current.completed) });
+    } catch {
+      // A parent bookkeeping error must never stop the player or look like "offline".
+    }
   }, []);
 
   // ------------------------------------------------------------ session start
@@ -104,7 +111,11 @@ export function InteractiveVideoPlayer({
         if (cancelled) return;
         setSession(s);
         if (!s.enabled) {
-          onStatusRef.current?.({ enabled: false, completed: false });
+          try {
+            onStatusRef.current?.({ enabled: false, completed: false });
+          } catch {
+            /* see applyState */
+          }
           return;
         }
         localWatchedRef.current = s.furthest ?? 0;
@@ -159,6 +170,18 @@ export function InteractiveVideoPlayer({
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [moduleId, beatFn, applyState, isId],
+  );
+
+  // Leaving Tab 1 (or the page) unmounts the player: send the last position first.
+  useEffect(
+    () => () => {
+      const key = serverRef.current.videoKey;
+      if (key && lastPosRef.current > 0 && !serverRef.current.completed) {
+        void beatFn({ data: { moduleId, videoKey: key, position: lastPosRef.current } }).catch(() => undefined);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [moduleId],
   );
 
   useEffect(() => {
@@ -231,6 +254,7 @@ export function InteractiveVideoPlayer({
     setGateOpen(true);
     setQuestion(null);
     setFeedback(null);
+    setQuestionLoading(true);
     if (v) {
       v.pause();
       if (v.currentTime > gate.at) v.currentTime = gate.at;
@@ -317,6 +341,7 @@ export function InteractiveVideoPlayer({
     if (!v) return;
     const t = v.currentTime;
     setCurrent(t);
+    lastPosRef.current = t;
     const st = serverRef.current;
     if (!st.completed) {
       const gate = nextGate(st);
@@ -349,6 +374,30 @@ export function InteractiveVideoPlayer({
       v.defaultPlaybackRate = 1;
       setNotice(T("Kecepatan video dikunci 1x.", "Playback speed is locked at 1x."));
     }
+  };
+
+  /**
+   * The signed video link lives 4 hours; a page left open longer (or a dropped
+   * connection) makes the browser fail on the next range request. Fetch a fresh
+   * session once (it resumes from the server position); a second failure within a
+   * minute is shown, e.g. a format this browser cannot play.
+   */
+  const onMediaError = () => {
+    const now = Date.now();
+    if (now - lastMediaErrorAt.current > 60_000) {
+      lastMediaErrorAt.current = now;
+      const pos = lastPosRef.current;
+      if (pos > 0 && serverRef.current.videoKey) void sendBeat(pos);
+      setNotice(T("Sambungan video diperbarui; melanjutkan dari posisi terakhir yang tersimpan.", "Video connection refreshed; resuming from the last saved position."));
+      setReloadKey((k) => k + 1);
+      return;
+    }
+    setMediaError(
+      T(
+        "Video tidak dapat diputar di browser ini (koneksi terputus atau format tidak didukung). Coba muat ulang halaman, atau gunakan Chrome/Edge/Safari terbaru.",
+        "The video cannot be played in this browser (connection lost or unsupported format). Reload the page or use a recent Chrome/Edge/Safari.",
+      ),
+    );
   };
 
   const togglePlay = () => {
@@ -438,6 +487,9 @@ export function InteractiveVideoPlayer({
       {notice && (
         <p role="status" className="rounded-lg border border-marine/30 bg-marine/5 px-3 py-2 text-xs text-navy">{notice}</p>
       )}
+      {mediaError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{mediaError}</p>
+      )}
       <div
         ref={containerRef}
         className={`relative w-full overflow-hidden bg-black ${fullscreen ? "flex h-screen flex-col" : "aspect-video rounded-xl"}`}
@@ -469,6 +521,7 @@ export function InteractiveVideoPlayer({
             void sendBeat(duration);
           }}
           onVolumeChange={() => setMuted(Boolean(videoRef.current?.muted))}
+          onError={onMediaError}
         >
           {subtitles.map((s) => (
             <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
@@ -482,6 +535,13 @@ export function InteractiveVideoPlayer({
             feedback={feedback}
             isId={isId}
             onSubmit={submitAnswer}
+            onRetry={() => {
+              const gate = nextGate(serverRef.current);
+              if (gate) {
+                setFeedback(null);
+                void sendBeat(gate.at).then(() => loadQuestion(gate.id));
+              }
+            }}
           />
         )}
         <div className="absolute inset-x-0 bottom-0 z-10">

@@ -296,7 +296,15 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
     );
     if (status.enabled && status.completed && !enrollment?.completedSteps?.video) {
       setCompletedSteps((prev) => (prev.video ? prev : { ...prev, video: true }));
-      updateShortCourseSteps(module.id, { video: true });
+      // Only a local enrollment record can be updated (admin/author preview has none);
+      // the server progress is the record that counts, so a failure here is harmless.
+      if (enrollment?.explicitlyEnrolled) {
+        try {
+          updateShortCourseSteps(module.id, { video: true });
+        } catch {
+          /* local copy only */
+        }
+      }
     }
   };
 

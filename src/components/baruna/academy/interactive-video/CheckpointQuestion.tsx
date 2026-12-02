@@ -12,6 +12,7 @@ export function CheckpointQuestion({
   feedback,
   isId,
   onSubmit,
+  onRetry,
 }: {
   question: InteractiveVideoQuestion | null;
   loading: boolean;
@@ -19,6 +20,8 @@ export function CheckpointQuestion({
   feedback: QuestionFeedback;
   isId: boolean;
   onSubmit: (choice: number) => void;
+  /** Fetch the question again (e.g. after a dropped connection). */
+  onRetry: () => void;
 }) {
   const [choice, setChoice] = useState<number | null>(null);
   const [shownFor, setShownFor] = useState<string>("");
@@ -40,11 +43,11 @@ export function CheckpointQuestion({
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-marine">
           <HelpCircle className="h-4 w-4" /> {isId ? "Kuis sela — jawab benar untuk melanjutkan" : "Checkpoint quiz — answer correctly to continue"}
         </p>
-        {loading || !question ? (
+        {loading ? (
           <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> {isId ? "Memuat soal..." : "Loading question..."}
           </p>
-        ) : (
+        ) : !question ? null : (
           <>
             <h3 id="checkpoint-question-title" className="mt-3 text-sm font-bold leading-relaxed text-navy sm:text-base">
               {question.question}
@@ -86,7 +89,16 @@ export function CheckpointQuestion({
             <span>{feedback.text}</span>
           </p>
         )}
-        <div className="mt-4 flex justify-end">
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          {!question && !loading && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-xs font-bold text-navy hover:bg-muted"
+            >
+              {isId ? "Muat ulang soal" : "Reload question"}
+            </button>
+          )}
           <button
             type="button"
             disabled={choice === null || submitting || loading || !question}

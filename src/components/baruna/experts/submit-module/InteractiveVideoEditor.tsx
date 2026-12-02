@@ -41,6 +41,7 @@ export function InteractiveVideoEditor({
   const T = (id: string, en: string) => (isId ? id : en);
   const previewRef = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const existingPath = existingVideo?.path && !existingVideo.path.startsWith("http") ? existingVideo.path : undefined;
   const hasUploadedVideo = Boolean(videoFile || existingPath) && !hasOnlineLink;
 
@@ -138,15 +139,25 @@ export function InteractiveVideoEditor({
                   playsInline
                   className="aspect-video w-full rounded-lg bg-black"
                   onLoadedMetadata={(e) => {
+                    setPreviewError(null);
                     const d = e.currentTarget.duration;
                     if (Number.isFinite(d) && d > 0) setForm((f) => ({ ...f, durationSeconds: Math.round(d * 10) / 10 }));
                   }}
+                  onError={() =>
+                    setPreviewError(
+                      T(
+                        "Browser tidak bisa memutar berkas ini, jadi durasinya tidak terbaca (sering terjadi pada .mov atau HEVC dari iPhone). Peserta juga tidak akan bisa memutarnya. Ubah ke MP4 (H.264) lalu unggah ulang.",
+                        "The browser cannot play this file, so its duration cannot be read (common for .mov or HEVC from iPhones). Participants could not play it either. Convert to MP4 (H.264) and upload again.",
+                      ),
+                    )
+                  }
                 />
               ) : (
                 <div className="grid aspect-video w-full place-items-center rounded-lg bg-slate-900 text-xs text-slate-300">
                   {T("Memuat pratinjau video...", "Loading video preview...")}
                 </div>
               )}
+              <FieldError msg={previewError ?? undefined} />
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                 <span>
                   {T("Durasi", "Duration")}: <strong className="text-navy">{form.durationSeconds ? formatClock(form.durationSeconds) : "—"}</strong>

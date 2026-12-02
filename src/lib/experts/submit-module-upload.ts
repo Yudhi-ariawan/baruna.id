@@ -8,6 +8,15 @@ import type {
   ModuleResource,
 } from "@/components/baruna/experts/submit-module/config";
 
+/**
+ * Files already uploaded in this page session. Pressing Save again after a failed
+ * save (validation, lost connection after the upload) reuses the stored object
+ * instead of uploading a 50 MB video again to a new path and leaving the first
+ * copy behind in storage.
+ */
+const uploadedFiles = new WeakMap<File, string>();
+const uploadedSubtitles = new WeakMap<File, SubtitleTrack>();
+
 type UploadArgs = {
   uid: string | undefined;
   /** Folder segment under users/<uid>/modules/. */
@@ -73,8 +82,10 @@ export async function uploadModuleAttachments({
 
       // Single official bucket. Videos use the resumable (TUS) upload: a dropped
       // connection continues from the last 6 MB part instead of starting over.
-      let finalPath = storagePath;
-      if (contentType.startsWith("video/")) {
+      let finalPath = uploadedFiles.get(f) ?? storagePath;
+      if (uploadedFiles.has(f)) {
+        // Already stored during an earlier attempt in this session.
+      } else if (contentType.startsWith("video/")) {
         try {
           const res = await uploadResumable({
             bucket: MODULE_ATTACHMENTS_BUCKET,
@@ -106,6 +117,7 @@ export async function uploadModuleAttachments({
         }
       }
 
+      uploadedFiles.set(f, finalPath);
       completedCount++;
       onProgress(
         isId
@@ -181,6 +193,11 @@ export async function uploadSubtitles({
       if (s.existing?.path) out.push({ ...s.existing, lang: s.lang, label: s.label.trim() });
       continue;
     }
+    const done = uploadedSubtitles.get(s.file);
+    if (done) {
+      out.push({ ...done, lang: s.lang, label: s.label.trim() });
+      continue;
+    }
     if (!uid) throw new Error(isId ? "Sesi login berakhir. Silakan masuk kembali." : "Your session has expired.");
     if (s.file.size > SUBTITLE_MAX_BYTES) {
       throw new Error(isId ? `Subtitle "${s.file.name}" melebihi 1 MB.` : `Subtitle "${s.file.name}" exceeds 1 MB.`);
@@ -194,7 +211,9 @@ export async function uploadSubtitles({
     if (error) {
       throw new Error(isId ? `Gagal mengunggah subtitle "${s.file.name}": ${error.message}` : `Failed to upload subtitle "${s.file.name}": ${error.message}`);
     }
-    out.push({ lang: s.lang, label: s.label.trim(), path, bucket: MODULE_ATTACHMENTS_BUCKET, fileName: s.file.name });
+    const track = { lang: s.lang, label: s.label.trim(), path, bucket: MODULE_ATTACHMENTS_BUCKET, fileName: s.file.name };
+    uploadedSubtitles.set(s.file, track);
+    out.push(track);
   }
   return out;
 }

@@ -68,7 +68,7 @@ export async function uploadResumable({
       onProgress: (sent, total) => onProgress?.(total > 0 ? Math.floor((sent / total) * 100) : 0),
       onError: (err) => {
         const body = (err as { originalResponse?: { getBody?: () => string } }).originalResponse?.getBody?.() ?? "";
-        const tooLarge = /maximum allowed size|Payload too large|413/i.test(`${err.message} ${body}`);
+        const tooLarge = /maximum allowed size|Maximum size exceeded|Payload too large|413/i.test(`${err.message} ${body}`);
         reject(new Error(tooLarge ? "Berkas melebihi batas unggah proyek (50 MB)." : err.message));
       },
       onSuccess: () => resolve(),

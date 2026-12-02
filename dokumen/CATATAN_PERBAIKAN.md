@@ -1741,7 +1741,26 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - `npm run test:interactive-video`: 41/41 (format waktu, validasi titik kuis, subtitle, perilaku pemutar, pemeriksaan payload, pesan error).
-- `npm run test:interactive-video-live`: **43/43** setelah migrasi dijalankan 2 Des (bucket, kunci, akses, lompat/percepat, titik kuis, mundur, percobaan lama, lanjut di perangkat lain, kuis akhir terkunci, batas jeda, pengacakan, video diganti, hak langsung dari browser, batas 50 MB).
+- `npm run test:interactive-video-live`: **46/46** (termasuk uji balapan dan beban) setelah migrasi dijalankan 2 Des (bucket, kunci, akses, lompat/percepat, titik kuis, mundur, percobaan lama, lanjut di perangkat lain, kuis akhir terkunci, batas jeda, pengacakan, video diganti, hak langsung dari browser, batas 50 MB).
+- **Audit bom waktu 2 Des (sebelum uji manual)**:
+  - Diperbaiki:
+    - Pemutar tidak lagi gagal tampil setelah video selesai bagi akun tanpa catatan pendaftaran lokal (admin/penulis pratinjau). Sebelumnya `updateShortCourseSteps` melempar `course_not_enrolled` dari dalam pembaruan status, sehingga muncul error atau indikator "offline" terus-menerus.
+    - Tautan video bertanda tangan (4 jam) yang kedaluwarsa atau sambungan yang putus kini memuat ulang sesi sekali dan melanjutkan dari posisi server. Kegagalan kedua dalam 1 menit ditampilkan sebagai pesan.
+    - Soal kuis sela yang gagal dimuat kini punya tombol "Muat ulang soal" (sebelumnya peserta terkunci sampai memuat ulang halaman).
+    - Berpindah tab ruang belajar mengirim posisi terakhir lebih dulu.
+    - Simpan ulang setelah gagal tidak lagi mengunggah ulang video 50 MB ke berkas baru. Berkas yang sudah terunggah di sesi halaman yang sama dipakai lagi, sehingga tidak ada salinan yatim yang menghabiskan kuota penyimpanan.
+    - Video yang tidak bisa diputar browser (.mov/HEVC) kini diberi pesan agar diubah ke MP4 (H.264).
+    - Pesan 413 "Maximum size exceeded" dari TUS dikenali sebagai "melebihi 50 MB".
+  - Dibuktikan:
+    - Unggahan TUS bekerja di proyek intern-update: 10 byte diterima, 60 MB langsung ditolak 413 sebelum data dikirim.
+    - Draf pembaruan modul (jalur trainer `trainer_open_module_update` dan jalur admin) mengambil `video_checkpoints` dari revisi yang disetujui, yang masih berisi kunci jawaban, jadi trainer tidak perlu menandai ulang jawaban.
+    - Migrasi aman dijalankan ulang (IF NOT EXISTS / OR REPLACE / DROP IF EXISTS).
+    - Uji balapan dan beban: 20 laporan posisi bersamaan, 5 jawaban salah bersamaan (hanya 1 diproses), dan 60 laporan serentak tanpa error.
+  - Sisa risiko yang diterima:
+    - Bila berkas video dihapus dari penyimpanan, peserta tidak bisa menyelesaikan video sehingga kuis akhir terkunci. Admin perlu mengganti video lewat revisi.
+    - Migrasi baru yang menyalin definisi lama `_assert_module_attachments` atau `_kr_module_public_metadata` akan diam-diam mengembalikan batas 100 MB atau kebocoran rancangan video. Pengecek baris 97 akan menampilkan BELUM DIJALANKAN bila itu terjadi.
+    - Subtitle .srt berenkode non-UTF-8 bisa tampil dengan huruf rusak.
+    - `bun.lock` tidak ikut diperbarui (sama dengan pembaruan dependensi sebelumnya, `d5c2930`); periksa build Lovable setelah push.
 - Regresi lulus (juga setelah migrasi): module-update 24/24, admin-module-revision 18/18, module-limits 18/18, learning-progress 12/12, version-history 16/16, form-validation 159/159, lifecycle, kh-roles 20/20.
 - `tsc`, eslint, dan `npm run build` lulus.
 
