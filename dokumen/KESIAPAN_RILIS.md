@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 1 Desember 2026, mencakup pekerjaan sampai 1 Desember)
+# Kesiapan Rilis BARUNA (diperbarui 2 Desember 2026, mencakup pekerjaan sampai 2 Desember)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -112,6 +112,28 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Video pembelajaran interaktif (2 Des, permintaan trainer; Slide 41 dan 11–25, CATATAN_PERBAIKAN 2cw):**
+  - Trainer mengunggah video ke BARUNA (maks. 50 MB), menaruh kuis sela di menit tertentu (2–6 pilihan, satu benar), memilih aturan jawaban salah (mundur ke titik sebelumnya atau coba lagi), dan menambahkan subtitle .vtt/.srt.
+  - Peserta:
+    - video tidak bisa dipercepat atau dilompati, dan berhenti saat pindah tab;
+    - kuis sela wajib dijawab benar, pilihannya diacak per peserta dan per percobaan;
+    - kunci jawaban hanya ada di server;
+    - kuis akhir modul terbuka setelah video selesai.
+  - Progres (posisi dan kuis yang sudah benar) tersimpan di server. Bila koneksi putus atau pindah perangkat, peserta melanjutkan tanpa mengulang.
+  - Unggahan video bisa dilanjutkan bila koneksi putus (per potongan 6 MB). Batas unggah tidak naik.
+  - Batas video disamakan 50 MB di formulir, server, bucket, dan database (temuan bagian E).
+  - Migrasi `20261202010000` (pengecek baris 97) sudah dijalankan 2 Des.
+  - Bukti: `test:interactive-video` 41/41, uji langsung database 46/46 (termasuk balapan dua tab/klik ganda dan 60 laporan posisi serentak), regresi modul lulus, serta `tsc`, lint, dan build lulus.
+  - Audit bom waktu sebelum uji manual memperbaiki 7 celah, antara lain pemutar error bagi akun pratinjau, tautan video kedaluwarsa setelah 4 jam, dan unggahan ganda yang menyisakan berkas di penyimpanan.
+  - **Belum diuji manual** (dijadwalkan 3 Des): laptop dan HP, unggah dengan koneksi diputus. Bahan uji: video 3 menit (0,6 MB dan 35,7 MB), berkas 60 MB yang harus ditolak, dan subtitle.
+  - Perlu keputusan mentor: video sekitar 1 jam tidak muat 50 MB dengan kualitas layak (bagian E).
+- **Formulir Submit Module tersimpan otomatis (2 Des, CATATAN_PERBAIKAN 2cx):**
+  - Isian trainer, termasuk soal kuis akhir dan kuis sela, tersimpan otomatis di browser perangkat itu. Setelah halaman tertutup atau dimuat ulang, trainer memilih **Pulihkan** atau **Buang**.
+  - Berkas tidak bisa disimpan browser, jadi namanya ditampilkan untuk dipilih ulang.
+  - Tidak menimpa draf yang lebih baru dari perangkat lain, dan dihapus setelah Simpan/Kirim berhasil.
+  - Ada peringatan bila halaman ditutup saat unggahan berjalan.
+  - Bukti: `test:module-form-autosave` 20/20, form-validation 159/159, build lulus.
+  - **Belum diuji manual** (dijadwalkan 3 Des bersama uji video interaktif).
 - **Formulir pendaftaran memeriksa isian (1 Des, Slide 42, CATATAN_PERBAIKAN 2cv):**
   - Telepon dengan pilihan kode negara dan jumlah angka per negara (Indonesia 9–12, diawali 8).
   - Email harus berformat `nama@domain.akhiran`, dengan saran bila salah ketik (gmial.com).
