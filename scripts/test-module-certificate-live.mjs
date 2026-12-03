@@ -104,6 +104,8 @@ try {
   check(!m.error && m.data.passed === true && m.data.status === "none" && m.data.currentIdentity?.nama === "Budi Santoso, S.Pi", `lulus, belum diajukan, identitas dari biodata (${m.error ?? m.data.currentIdentity?.nama})`);
   let r = await submit(belum, undefined);
   check(/lulus kuis akhir/.test(r.error ?? ""), "belum lulus tidak bisa mengajukan");
+  r = await submit(peserta, { pangkatGolongan: "Jenderal Bintang Lima" });
+  check(/daftar yang sama dengan profil/.test(r.error ?? ""), "pangkat di luar daftar profil ditolak server");
   r = await submit(peserta, { nama: "Budi Santoso, S.Pi., M.Si" });
   check(!r.error && r.data.status === "pending_review" && r.data.identityChanged === true, `perbaikan nama + ajukan: menunggu persetujuan (${r.error ?? "ok"})`);
   const { data: bioRow } = await svc.from("participant_biodata").select("nama").eq("user_id", peserta.id).single();

@@ -10,6 +10,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { BiodataInputSchema } from "@/lib/academy/participant-biodata.functions";
+import { PANGKAT_GOLONGAN_OPTIONS } from "@/lib/academy/participant-biodata.types";
 import {
   CERTIFICATE_IDENTITY_FIELDS,
   certificateErrorText,
@@ -77,6 +78,10 @@ export const submitModuleCertificate = createServerFn({ method: "POST" })
     const db = await admin();
     let changed = false;
     const edits = (data.edits ?? {}) as Partial<Record<keyof CertificateIdentity, string>>;
+    // Same list as the profile/biodata dropdown, so the certificate cannot carry a different value.
+    if (edits.pangkatGolongan !== undefined && !(PANGKAT_GOLONGAN_OPTIONS as readonly string[]).includes(edits.pangkatGolongan.trim())) {
+      throw new Error("Pangkat/golongan harus dipilih dari daftar yang sama dengan profil akun.");
+    }
     if (Object.keys(edits).length) {
       const { data: bio, error } = await db.from("participant_biodata").select("*").eq("user_id", context.userId).maybeSingle();
       if (error) throw new Error(`Gagal membaca biodata: ${error.message}`);

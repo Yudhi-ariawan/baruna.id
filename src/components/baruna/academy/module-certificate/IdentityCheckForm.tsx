@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Eye, FileText, Loader2, Send } from "lucide-react";
 import { FieldError } from "@/components/baruna/forms/FieldError";
 import { fieldErrorCls } from "@/components/baruna/forms/field-errors";
+import { PANGKAT_GOLONGAN_OPTIONS } from "@/lib/academy/participant-biodata.types";
 import {
   CERTIFICATE_IDENTITY_FIELDS,
   IDENTITY_LABEL,
@@ -12,6 +13,8 @@ import {
   type CertificateIdentityField,
 } from "@/lib/learning/module-certificate";
 
+/** Same order as the account profile form (Nama; NIP, Pangkat; Tempat, Tanggal lahir; Instansi, Jabatan). */
+const FIELD_ORDER: CertificateIdentityField[] = ["nama", "nip", "pangkatGolongan", "tempatLahir", "tanggalLahir", "instansiUnitKerja", "jabatan"];
 const inp = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine focus:ring-1 focus:ring-marine";
 
 /**
@@ -71,6 +74,11 @@ export function IdentityCheckForm({
         e.preventDefault();
         setTried(true);
         if (Object.keys(identityFormErrors(form)).length) return;
+        // A stored rank outside the profile list must be replaced before submitting.
+        if (!(PANGKAT_GOLONGAN_OPTIONS as readonly string[]).includes(form.pangkatGolongan)) {
+          document.querySelector<HTMLElement>("[data-field=\"pangkatGolongan\"] select")?.focus();
+          return;
+        }
         onSubmit(edits);
       }}
     >
@@ -80,19 +88,35 @@ export function IdentityCheckForm({
         </p>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {CERTIFICATE_IDENTITY_FIELDS.map((k) => (
-          <label key={k} className={`block text-xs font-semibold text-navy ${k === "nama" || k === "instansiUnitKerja" ? "sm:col-span-2" : ""}`} data-field={k}>
-            {IDENTITY_LABEL[k]}
-            <input
-              type={k === "tanggalLahir" ? "date" : "text"}
-              value={form[k]}
-              onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
-              maxLength={k === "instansiUnitKerja" ? 200 : 160}
-              className={`mt-1 ${inp}${fieldErrorCls(errors[k])}${edits[k] !== undefined ? " border-marine bg-marine/5" : ""}`}
-            />
-            <FieldError msg={errors[k]} />
-          </label>
-        ))}
+        {FIELD_ORDER.map((k) => {
+          const cls = `mt-1 ${inp}${fieldErrorCls(errors[k])}${edits[k] !== undefined ? " border-marine bg-marine/5" : ""}`;
+          // The same list as the profile and biodata forms; a stored value outside it is
+          // still shown (so nothing silently changes) and must be replaced.
+          const legacyRank = k === "pangkatGolongan" && form[k] && !(PANGKAT_GOLONGAN_OPTIONS as readonly string[]).includes(form[k]);
+          return (
+            <label key={k} className={`block text-xs font-semibold text-navy ${k === "nama" ? "sm:col-span-2" : ""}`} data-field={k}>
+              {IDENTITY_LABEL[k]}
+              {k === "pangkatGolongan" ? (
+                <select value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} className={cls}>
+                  <option value="">-- Pilih Pangkat / Golongan --</option>
+                  {legacyRank ? <option value={form[k]}>{form[k]} (tidak ada di daftar)</option> : null}
+                  {PANGKAT_GOLONGAN_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={k === "tanggalLahir" ? "date" : "text"}
+                  value={form[k]}
+                  onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
+                  maxLength={k === "instansiUnitKerja" ? 200 : 160}
+                  className={cls}
+                />
+              )}
+              <FieldError msg={errors[k] ?? (legacyRank ? "Pilih pangkat/golongan dari daftar." : undefined)} />
+            </label>
+          );
+        })}
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         {changedCount > 0

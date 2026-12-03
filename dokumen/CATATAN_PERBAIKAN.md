@@ -1724,6 +1724,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - kolom yang diubah ditandai **DIUBAH**, dengan keterangan "x kolom diubah, belum disimpan";
   - ada tombol **Lihat pratinjau** (gulir ke pratinjau) dan **Pratinjau PDF** (PDF dengan nomor "PRATINJAU — BELUM TERBIT") sebelum mengajukan.
   - Dicek di Chrome otomatis tanpa mengirim apa pun: nama yang diketik langsung muncul di pratinjau.
+- **Temuan uji manual (3 Des), isian sama dengan profil:**
+  - **Pangkat/golongan** kini dropdown dengan daftar yang persis sama dengan profil dan biodata (`PANGKAT_GOLONGAN_OPTIONS`, 26 pilihan);
+  - urutan kolom mengikuti halaman profil (Nama; NIP, Pangkat; Tempat, Tanggal lahir; Instansi, Jabatan);
+  - nilai lama di luar daftar tetap tampil dengan tanda, dan pengajuan tertahan sampai diganti;
+  - server menolak pangkat di luar daftar.
+  - `test:module-certificate-live` kini 25/25.
 - Build lulus.
 
 ---
