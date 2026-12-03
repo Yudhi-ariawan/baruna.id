@@ -1736,6 +1736,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - tampilan sertifikat dan PDF hanya ada setelah disetujui dan bernomor resmi (komponen `CertificatePreview` kini mewajibkan nomor);
   - kolom yang diubah tetap ditandai di formulir (bingkai biru) dan ada keterangan "x kolom diubah";
   - pertanyaan untuk mentor dicatat di MENUNGGU_ARAHAN_MENTOR butir 15.
+- **Temuan uji manual (3 Des), admin:** tombol **Setujui** langsung menerbitkan sertifikat dalam satu klik, sehingga admin tidak sempat memilih **Minta perbaikan data**. Padahal terbitnya permanen (nomor resmi, identitas dibekukan). Sekarang:
+  - tombol bernama **Setujui & terbitkan**;
+  - sebelum terbit muncul konfirmasi berisi identitas lengkap peserta, peringatan bahwa identitas tidak bisa diubah lagi, dan arahan memilih Batal lalu **Minta perbaikan data** bila ada yang salah;
+  - **Setujui terpilih** juga meminta konfirmasi.
 - Build lulus.
 
 ---

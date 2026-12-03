@@ -26,6 +26,24 @@ const TABS: Array<{ key: Status; label: string }> = [
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const fmt = (d: string | null) => (d ? dateFmt.format(new Date(d)) : "-");
 
+/** Issuing is final (number assigned, identity frozen), so approval always asks first. */
+function confirmApprove(i: ModuleCompletionItem): boolean {
+  const id = i.identity;
+  return window.confirm(
+    `Terbitkan sertifikat untuk:\n\n` +
+      `Nama: ${id.nama || "-"}\nNIP: ${id.nip || "-"}\nPangkat/gol.: ${id.pangkatGolongan || "-"}\n` +
+      `Tempat, tgl lahir: ${id.tempatLahir || "-"}, ${formatTanggalIndo(id.tanggalLahir) || "-"}\n` +
+      `Jabatan: ${id.jabatan || "-"}\nInstansi: ${id.instansiUnitKerja || "-"}\n\n` +
+      `Setelah terbit, identitas di sertifikat TIDAK BISA diubah lagi.\n` +
+      `Bila ada yang salah, pilih Batal lalu klik "Minta perbaikan data".`,
+  );
+}
+const confirmApproveMany = (n: number) =>
+  window.confirm(
+    `Terbitkan ${n} sertifikat sekaligus?\n\nIdentitas tiap peserta dibekukan dan tidak bisa diubah setelah terbit. ` +
+      `Pastikan identitas semua yang dipilih sudah diperiksa; yang perlu dibetulkan jangan dipilih, gunakan "Minta perbaikan data".`,
+  );
+
 function IdentityGrid({ i }: { i: ModuleCompletionItem }) {
   const id = i.identity;
   const rows: Array<[string, string]> = [
@@ -121,7 +139,7 @@ export function ModuleCompletionsPanel() {
       {canDecide && tab === "pending_review" && pageSelectable.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={allOnPage} onChange={toggleAll} /> Pilih semua di halaman ini</label>
-          <button type="button" disabled={busy || selected.size === 0} onClick={() => manyM.mutate([...selected])}
+          <button type="button" disabled={busy || selected.size === 0} onClick={() => { if (confirmApproveMany(selected.size)) manyM.mutate([...selected]); }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-marine px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
             {manyM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Setujui terpilih ({selected.size})
           </button>
@@ -156,9 +174,9 @@ export function ModuleCompletionsPanel() {
               </div>
               {decidable(i) ? (
                 <div className="flex shrink-0 gap-2">
-                  <button type="button" disabled={busy} onClick={() => decideM.mutate({ item: i, decision: "approve", note: null })}
+                  <button type="button" disabled={busy} onClick={() => { if (confirmApprove(i)) decideM.mutate({ item: i, decision: "approve", note: null }); }}
                     className="inline-flex items-center gap-1 rounded-lg bg-marine px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Setujui
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Setujui &amp; terbitkan
                   </button>
                   <button type="button" disabled={busy} onClick={() => { setFixFor(fixFor === i.id ? null : i.id); setNote(""); }}
                     className="inline-flex items-center gap-1 rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-800 disabled:opacity-50">
