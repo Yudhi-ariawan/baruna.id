@@ -94,9 +94,8 @@ export const reportInteractiveVideoProgress = createServerFn({ method: "POST" })
 export type InteractiveVideoQuestion = {
   checkpointId: string;
   at: number;
-  question: string;
-  /** Urutan acak untuk peserta ini pada percobaan ini. */
-  options: string[];
+  /** Semua soal di titik ini; urutan soal dan pilihan acak untuk peserta ini pada percobaan ini. */
+  questions: Array<{ question: string; options: string[] }>;
   attempt: number;
   passed: boolean;
 };
@@ -114,8 +113,12 @@ export const getInteractiveVideoQuestion = createServerFn({ method: "POST" })
   );
 
 export type InteractiveVideoAnswer = {
+  /** True hanya bila semua soal di titik ini benar. */
   correct: boolean;
   alreadyPassed: boolean;
+  /** Jumlah soal yang salah (tidak disebut soal yang mana). */
+  wrongCount: number;
+  total: number;
   /** Detik tujuan mundur bila salah dan aturannya "ulang tonton". */
   rewindTo: number | null;
   state: VideoSessionState;
@@ -127,7 +130,8 @@ export const answerInteractiveVideoCheckpoint = createServerFn({ method: "POST" 
     VideoRef.extend({
       checkpointId: z.string().min(1).max(100),
       attempt: z.number().int().min(0).max(10_000),
-      choice: z.number().int().min(0).max(5),
+      /** Satu pilihan per soal, dalam urutan soal yang ditampilkan. */
+      choices: z.array(z.number().int().min(0).max(5)).min(1).max(10),
     }).parse(d),
   )
   .handler(async ({ data, context }): Promise<InteractiveVideoAnswer> =>
@@ -137,6 +141,6 @@ export const answerInteractiveVideoCheckpoint = createServerFn({ method: "POST" 
       _video_key: data.videoKey,
       _checkpoint_id: data.checkpointId,
       _attempt: data.attempt,
-      _choice: data.choice,
+      _choices: data.choices,
     }),
   );

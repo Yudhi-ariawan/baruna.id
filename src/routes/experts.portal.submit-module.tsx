@@ -44,6 +44,7 @@ import { StepFiles } from "@/components/baruna/experts/submit-module/StepFiles";
 import { StepEthics } from "@/components/baruna/experts/submit-module/StepEthics";
 import { FieldErrorSummary } from "@/components/baruna/forms/FieldError";
 import { getActiveUserId } from "@/lib/authSession";
+import { toCheckpointDraft } from "@/lib/learning/interactive-video";
 import { comparableJson, formContent, pendingFilesOf, type ModuleFormSnapshot } from "@/lib/experts/module-form-autosave";
 import { useModuleFormAutosave } from "@/components/baruna/experts/submit-module/useModuleFormAutosave";
 import { AutosaveRestoredNotice, RepickFilesNotice } from "@/components/baruna/experts/submit-module/AutosaveNotices";
@@ -197,7 +198,12 @@ function SubmitModulePage() {
       setFormFields(snap.fields);
       setQuizQuestions(snap.quiz);
       setVideoUrl(snap.videoUrl);
-      setInteractive({ ...snap.interactive, subtitles: snap.interactive.subtitles.map((x) => ({ ...x })) });
+      setInteractive({
+        ...snap.interactive,
+        // Copies saved before 3 Des held one question per checkpoint.
+        checkpoints: snap.interactive.checkpoints.map(toCheckpointDraft),
+        subtitles: snap.interactive.subtitles.map((x) => ({ ...x })),
+      });
       setCurrentStep(snap.step);
     },
   });

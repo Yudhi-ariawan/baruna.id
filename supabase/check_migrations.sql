@@ -416,7 +416,15 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_heartbeat' AND prosrc LIKE '%_module_video_next_gate%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_answer' AND prosrc LIKE '%stale_question%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_quiz_ready')
-      AND NOT has_table_privilege('authenticated', 'public.module_video_progress', 'UPDATE'))
+      AND NOT has_table_privilege('authenticated', 'public.module_video_progress', 'UPDATE')),
+  (98, '20261203010000_interactive_video_multi_question',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_video_config' AND prosrc LIKE '%questions%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_registry_extract_video_keys' AND prosrc LIKE '%questions%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_video_state' AND prosrc LIKE '%questionCount%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_answer'
+                    AND pg_get_function_identity_arguments(oid) LIKE '%integer[]%')
+      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_answer'
+                        AND pg_get_function_identity_arguments(oid) NOT LIKE '%integer[]%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

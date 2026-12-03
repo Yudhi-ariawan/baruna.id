@@ -1667,6 +1667,43 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2da. Video interaktif: beberapa soal per titik kuis dan tanda kuis di video (3 Des; permintaan pemilik proyek)
+
+**Permintaan:** satu titik kuis berisi beberapa soal (misalnya 5), kalau ada yang salah video kembali, dan peserta tahu di menit berapa ada soal.
+
+**Trainer (Submit Module langkah 3):**
+- Tiap titik kuis kini berisi **1–10 soal**: tombol "Tambah soal di titik ini (n/10)", dan tiap soal bisa dihapus.
+- Kesalahan isian ditunjuk per soal ("Kuis sela 0:30, soal 2 — jawaban benar").
+- Komponen: `CheckpointEditorCard` (menit + daftar soal) dan `QuestionEditor` (satu soal).
+
+**Peserta:**
+- Di titik kuis, semua soal tampil sekaligus dengan penghitung "x dari n dijawab". Tombol Kirim aktif setelah semua dijawab.
+- **Semua harus benar** untuk melanjutkan. Bila ada yang salah:
+  - server hanya memberi tahu jumlahnya ("2 dari 5 jawaban belum tepat"), bukan soal mana;
+  - percobaan dihitung salah (aturan mundur/coba lagi seperti sebelumnya);
+  - percobaan berikutnya mengacak ulang **urutan soal dan urutan pilihan**.
+- **Tanda kuis di video:**
+  - penanda di garis waktu lebih tebal, dengan keterangan menit dan jumlah soal;
+  - daftar "Kuis sela di video ini" di bawah video (menit · jumlah soal · lulus/berikutnya);
+  - lencana kuning **"Kuis sela dalam N detik · n soal"** muncul 5 detik sebelum video berhenti.
+- Komponen baru: `CheckpointList.tsx`.
+
+**Data dan kompatibilitas:**
+- Bentuk baru `video_checkpoints = [{ id, at, questions: [{ id, question, options, correctAnswer }] }]`.
+- Bentuk lama 2 Des (satu soal langsung di titik) tetap dibaca sebagai satu soal, di database (`_module_video_config`) dan di formulir (`toCheckpointDraft`, juga untuk draf dan simpanan otomatis lama).
+- Kunci jawaban disimpan per soal `{ id, q, correctAnswer }`; baris lama tanpa `q` dibaca sebagai soal pertama.
+- `module_video_answer` kini menerima `_choices integer[]`; fungsi lama `_choice integer` dihapus.
+
+**Migrasi `20261203010000_interactive_video_multi_question.sql`** (pengecek baris 98): pemicu kunci jawaban, `_module_video_config`, `_module_video_state` (+ `questionCount`), `module_video_question`, `module_video_answer`.
+
+**Uji:**
+- `test:interactive-video` 46/46: 5 soal per titik sah, kesalahan per soal, titik tanpa soal, lebih dari 10 soal ditolak, bentuk lama dibaca sebagai 1 soal.
+- `test:interactive-video-live`: dijalankan setelah migrasi. Titik baru 2 soal dan titik lama 1 soal dalam satu modul, jumlah soal di keadaan sesi, jawaban harus lengkap, laporan "1 dari 2 salah", acak ulang, balapan.
+
+**Catatan:** `InteractiveVideoPlayer.tsx` sekitar 600 baris, di atas anjuran 400–500. Logika sesi/heartbeat sebaiknya dipisah ke hook tersendiri pada perapian berikutnya.
+
+---
+
 ## 2cz. Kuis akhir modul diacak per peserta; Tempel Cepat tidak lagi salah membaca kunci (3 Des; permintaan pemilik proyek)
 
 **Sebelumnya:** semua peserta melihat soal dan pilihan kuis akhir modul (Submit Module langkah 2) dalam urutan yang sama persis dengan yang ditulis trainer. Kunci jawaban aman di server, tetapi jawaban bisa dibagikan seperti "soal 3 = C".
@@ -3444,6 +3481,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261201020000_review_record_rpc.sql` (rekomendasi reviewer hanya lewat `review_record_save` dan `review_record_withdraw`; tulis langsung ke `review_records` dicabut; menarik rekomendasi mengembalikan permintaan ke tahap review; data *decision_pending* tanpa rekomendasi dirapikan). Lihat bagian 2cn. Jalankan setelah `20261126010000`, **bersamaan dengan kode branch ini**: sesudah migrasi, simpan draf versi lama (tulis langsung) ditolak database. Pengecek: baris 95. **Sudah dijalankan di intern-update (1 Des).**
 - `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96. **Sudah dijalankan di intern-update (1 Des).**
 - `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Sudah dijalankan di intern-update (2 Des).**
+- `20261203010000_interactive_video_multi_question.sql` (video interaktif: 1–10 soal per titik kuis, semua harus benar; kunci per soal; jumlah soal untuk penanda di video; `module_video_answer` menerima `_choices integer[]`; bentuk lama satu soal tetap dibaca). Lihat bagian 2da. **Jalankan setelah `20261202010000`, bersamaan dengan kode branch ini** (kode lama memanggil `module_video_answer` dengan `_choice`). Pengecek: baris 98. **Belum dijalankan.**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

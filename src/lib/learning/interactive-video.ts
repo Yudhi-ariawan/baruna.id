@@ -14,6 +14,8 @@ export const VIDEO_HEARTBEAT_MS = 10_000;
 /** Jarak minimal antar titik kuis, agar peserta tidak ditanya beruntun. */
 export const CHECKPOINT_MIN_GAP_SECONDS = 15;
 export const MAX_CHECKPOINTS = 30;
+/** Soal per titik kuis (migrasi 20261203010000). */
+export const MAX_QUESTIONS_PER_CHECKPOINT = 10;
 export const MAX_SUBTITLES = 3;
 export const SUBTITLE_MAX_BYTES = 1024 * 1024;
 /** Durasi video terpanjang yang diterima formulir (3 jam). */
@@ -58,12 +60,18 @@ export function isReloadVideoError(message: string): boolean {
   return message.includes(VIDEO_ERROR_TEXT.changed) || message.includes(VIDEO_ERROR_TEXT.notInteractive);
 }
 
-export type VideoCheckpointDraft = {
+export type VideoQuestionDraft = {
   id: string;
-  at: number;
   question: string;
   options: string[];
   correctAnswer: number;
+};
+
+/** Satu titik kuis: video berhenti di `at` dan SEMUA soal harus dijawab benar. */
+export type VideoCheckpointDraft = {
+  id: string;
+  at: number;
+  questions: VideoQuestionDraft[];
 };
 
 export type SubtitleTrack = {
@@ -91,13 +99,37 @@ export type VideoSessionState = {
   resumeAt?: number;
   completed?: boolean;
   completedAt?: string | null;
-  checkpoints?: Array<{ id: string; at: number; passed: boolean; wrongAttempts: number }>;
+  checkpoints?: Array<{ id: string; at: number; passed: boolean; wrongAttempts: number; questionCount?: number }>;
 };
 
-export function newCheckpointId(): string {
+function newId(prefix: string): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (c?.randomUUID) return `cp-${c.randomUUID()}`;
-  return `cp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  if (c?.randomUUID) return `${prefix}-${c.randomUUID()}`;
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+export const newCheckpointId = () => newId("cp");
+export const newQuestionId = () => newId("q");
+
+export function emptyQuestion(): VideoQuestionDraft {
+  return { id: newQuestionId(), question: "", options: ["", "", "", ""], correctAnswer: -1 };
+}
+
+/**
+ * Titik kuis dari data tersimpan, termasuk bentuk lama 2 Des (satu soal langsung di
+ * titik: { id, at, question, options, correctAnswer }), yang dibaca sebagai satu soal.
+ */
+export function toCheckpointDraft(raw: unknown): VideoCheckpointDraft {
+  const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const question = (q: Record<string, unknown>, i: number): VideoQuestionDraft => ({
+    id: typeof q.id === "string" && q.id ? q.id : `q-${i + 1}`,
+    question: String(q.question ?? ""),
+    options: Array.isArray(q.options) ? q.options.map((o) => String(o ?? "")) : ["", ""],
+    correctAnswer: Number.isInteger(q.correctAnswer) ? Number(q.correctAnswer) : -1,
+  });
+  const questions = Array.isArray(c.questions)
+    ? (c.questions as unknown[]).map((q, i) => question((q && typeof q === "object" ? q : {}) as Record<string, unknown>, i))
+    : [question(c, 0)];
+  return { id: String(c.id ?? ""), at: Number(c.at ?? 0), questions };
 }
 
 /** 75 -> "1:15", 3725 -> "1:02:05". */
@@ -124,7 +156,8 @@ export function parseClock(text: string): number | null {
 
 /**
  * Kesalahan isian video interaktif, dengan kunci per isian
- * (`vcp-<id>-at|question|options|correct`, `vcp-general`). Kosong = valid.
+ * (`vcp-<id>-at`, `vcp-<id>-questions`, `vcp-<id>-q<n>-question|options|correct`,
+ * `vcp-general`). Kosong = valid.
  */
 export function videoCheckpointErrors(
   checkpoints: VideoCheckpointDraft[],
@@ -161,19 +194,29 @@ export function videoCheckpointErrors(
         `Checkpoints must be at least ${CHECKPOINT_MIN_GAP_SECONDS} seconds apart.`,
       );
     }
-    const q = (cp.question ?? "").trim();
-    if (q.length < 3 || q.length > 500) {
-      errors[k("question")] = T("Pertanyaan wajib diisi (3–500 karakter).", "Question is required (3–500 characters).");
+    const questions = cp.questions ?? [];
+    if (questions.length < 1 || questions.length > MAX_QUESTIONS_PER_CHECKPOINT) {
+      errors[k("questions")] = T(
+        `Isi 1–${MAX_QUESTIONS_PER_CHECKPOINT} soal di titik ini.`,
+        `Add 1–${MAX_QUESTIONS_PER_CHECKPOINT} questions at this checkpoint.`,
+      );
     }
-    const opts = (cp.options ?? []).map((o) => String(o ?? "").trim());
-    if (opts.length < 2 || opts.length > 6 || opts.some((o) => !o || o.length > 200)) {
-      errors[k("options")] = T("Isi 2–6 pilihan jawaban (masing-masing maks. 200 karakter).", "Provide 2–6 answer options (max 200 characters each).");
-    } else if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) {
-      errors[k("options")] = T("Pilihan jawaban tidak boleh sama.", "Answer options must be different.");
-    }
-    if (!Number.isInteger(cp.correctAnswer) || cp.correctAnswer < 0 || cp.correctAnswer >= opts.length) {
-      errors[k("correct")] = T("Tandai satu jawaban yang benar.", "Mark the correct answer.");
-    }
+    questions.forEach((q, qi) => {
+      const kq = (f: string) => `vcp-${cp.id}-q${qi}-${f}`;
+      const text = (q.question ?? "").trim();
+      if (text.length < 3 || text.length > 500) {
+        errors[kq("question")] = T("Pertanyaan wajib diisi (3–500 karakter).", "Question is required (3–500 characters).");
+      }
+      const opts = (q.options ?? []).map((o) => String(o ?? "").trim());
+      if (opts.length < 2 || opts.length > 6 || opts.some((o) => !o || o.length > 200)) {
+        errors[kq("options")] = T("Isi 2–6 pilihan jawaban (masing-masing maks. 200 karakter).", "Provide 2–6 answer options (max 200 characters each).");
+      } else if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) {
+        errors[kq("options")] = T("Pilihan jawaban tidak boleh sama.", "Answer options must be different.");
+      }
+      if (!Number.isInteger(q.correctAnswer) || q.correctAnswer < 0 || q.correctAnswer >= opts.length) {
+        errors[kq("correct")] = T("Tandai satu jawaban yang benar.", "Mark the correct answer.");
+      }
+    });
   });
   return errors;
 }
@@ -185,9 +228,12 @@ export function normalizeCheckpoints(checkpoints: VideoCheckpointDraft[]): Video
     .map((cp) => ({
       id: cp.id,
       at: Math.round(cp.at * 10) / 10,
-      question: cp.question.trim(),
-      options: cp.options.map((o) => String(o ?? "").trim()),
-      correctAnswer: cp.correctAnswer,
+      questions: cp.questions.map((q) => ({
+        id: q.id,
+        question: q.question.trim(),
+        options: q.options.map((o) => String(o ?? "").trim()),
+        correctAnswer: q.correctAnswer,
+      })),
     }));
 }
 
@@ -257,7 +303,7 @@ export function videoInteractivePayloadError(payload: Record<string, unknown>, s
   }
   if (new Set(subs.map((s) => s.lang)).size !== subs.length) return "Satu bahasa hanya boleh satu subtitle.";
   if (cps !== undefined && !Array.isArray(cps)) return "Daftar kuis sela tidak valid.";
-  const list = (Array.isArray(cps) ? cps : []) as VideoCheckpointDraft[];
+  const list = (Array.isArray(cps) ? cps : []).map(toCheckpointDraft);
   if (!submit) return list.length > MAX_CHECKPOINTS ? `Paling banyak ${MAX_CHECKPOINTS} titik kuis.` : null;
   const errors = videoCheckpointErrors(list, duration, true);
   const first = Object.values(errors)[0];

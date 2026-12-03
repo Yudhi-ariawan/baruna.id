@@ -7,6 +7,7 @@ import {
   CHECKPOINT_MIN_GAP_SECONDS,
   MAX_CHECKPOINTS,
   formatClock,
+  emptyQuestion,
   newCheckpointId,
   type VideoCheckpointDraft,
 } from "@/lib/learning/interactive-video";
@@ -79,7 +80,7 @@ export function InteractiveVideoEditor({
         ...f,
         checkpoints: [
           ...f.checkpoints,
-          { id: newCheckpointId(), at: when, question: "", options: ["", "", "", ""], correctAnswer: -1 },
+          { id: newCheckpointId(), at: when, questions: [emptyQuestion()] },
         ].sort((a, b) => a.at - b.at),
       };
     });

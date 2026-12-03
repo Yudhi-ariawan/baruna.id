@@ -24,6 +24,7 @@ import {
   type VideoSessionState,
 } from "@/lib/learning/interactive-video";
 import { CheckpointQuestion, type QuestionFeedback } from "./CheckpointQuestion";
+import { CheckpointCountdown, CheckpointList } from "./CheckpointList";
 import { VideoControls } from "./VideoControls";
 import { useVideoSubtitles } from "./useVideoSubtitles";
 
@@ -273,17 +274,25 @@ export function InteractiveVideoPlayer({
     if (resume) void videoRef.current?.play().catch(() => undefined);
   }
 
-  const submitAnswer = async (choice: number) => {
+  const submitAnswer = async (choices: number[]) => {
     const key = serverRef.current.videoKey;
     if (!question || !key || submitting) return;
     setSubmitting(true);
     try {
       const r = await answerFn({
-        data: { moduleId, videoKey: key, checkpointId: question.checkpointId, attempt: question.attempt, choice },
+        data: { moduleId, videoKey: key, checkpointId: question.checkpointId, attempt: question.attempt, choices },
       });
       applyState(r.state);
+      // How many were wrong, never which one (that would hand out the keys).
+      const wrongText =
+        r.total > 1
+          ? T(`${r.wrongCount} dari ${r.total} jawaban belum tepat.`, `${r.wrongCount} of ${r.total} answers are not correct.`)
+          : T("Jawaban belum tepat.", "Not quite.");
       if (r.correct) {
-        setFeedback({ kind: "correct", text: T("Benar! Video dilanjutkan.", "Correct! The video continues.") });
+        setFeedback({
+          kind: "correct",
+          text: r.total > 1 ? T(`Semua ${r.total} jawaban benar! Video dilanjutkan.`, `All ${r.total} answers correct! The video continues.`) : T("Benar! Video dilanjutkan.", "Correct! The video continues."),
+        });
         window.setTimeout(() => closeGate(true), 900);
       } else if (r.rewindTo !== null && r.rewindTo !== undefined) {
         const to = Number(r.rewindTo);
@@ -292,20 +301,14 @@ export function InteractiveVideoPlayer({
         if (videoRef.current) videoRef.current.currentTime = to;
         setNotice(
           T(
-            `Jawaban belum tepat. Video kembali ke ${formatClock(to)}: tonton ulang bagian ini, lalu soal muncul lagi dengan urutan pilihan berbeda.`,
-            `Not quite. The video returned to ${formatClock(to)}: watch this part again; the question will return with the options in a different order.`,
+            `${wrongText} Video kembali ke ${formatClock(to)}: tonton ulang bagian ini, lalu soal muncul lagi dengan urutan soal dan pilihan berbeda.`,
+            `${wrongText} The video returned to ${formatClock(to)}: watch this part again; the questions will return in a different order.`,
           ),
         );
       } else {
-        setFeedback({
-          kind: "wrong",
-          text: T("Jawaban belum tepat. Coba lagi — urutan pilihan sudah diacak ulang.", "Not quite. Try again — the options were reshuffled."),
-        });
+        const text = T(`${wrongText} Coba lagi — urutan soal dan pilihan sudah diacak ulang.`, `${wrongText} Try again — questions and options were reshuffled.`);
         await loadQuestion(question.checkpointId);
-        setFeedback({
-          kind: "wrong",
-          text: T("Jawaban belum tepat. Coba lagi — urutan pilihan sudah diacak ulang.", "Not quite. Try again — the options were reshuffled."),
-        });
+        setFeedback({ kind: "wrong", text });
       }
     } catch (e) {
       const msg = errText(e);
@@ -479,8 +482,14 @@ export function InteractiveVideoPlayer({
 
   const duration = server.duration ?? 0;
   const checkpoints = server.checkpoints ?? [];
-  const passedCount = checkpoints.filter((c) => c.passed).length;
-  const limit = server.completed ? duration : seekLimit(server.furthest ?? 0, localWatchedRef.current, nextGate(server));
+  const upcomingGate = server.completed ? null : nextGate(server);
+  const limit = server.completed ? duration : seekLimit(server.furthest ?? 0, localWatchedRef.current, upcomingGate);
+  // A heads-up a few seconds before the video stops for a checkpoint.
+  const secondsToGate = upcomingGate ? upcomingGate.at - current : Infinity;
+  const countdown =
+    upcomingGate && playing && !gateOpen && secondsToGate > 0 && secondsToGate <= 5
+      ? { seconds: Math.ceil(secondsToGate), count: checkpoints.find((c) => c.id === upcomingGate.id)?.questionCount ?? 1 }
+      : null;
 
   return (
     <div className="space-y-3">
@@ -544,6 +553,7 @@ export function InteractiveVideoPlayer({
             }}
           />
         )}
+        {countdown && <CheckpointCountdown isId={isId} seconds={countdown.seconds} count={countdown.count} />}
         <div className="absolute inset-x-0 bottom-0 z-10">
           <VideoControls
             isId={isId}
@@ -579,17 +589,13 @@ export function InteractiveVideoPlayer({
             {T("Ditonton", "Watched")}: <strong className="text-navy">{watchedPercent(server.furthest ?? 0, duration)}%</strong>
           </span>
         )}
-        {checkpoints.length > 0 && (
-          <span>
-            {T("Kuis sela", "Checkpoints")}: <strong className="text-navy">{passedCount}/{checkpoints.length}</strong>
-          </span>
-        )}
         {offline && (
           <span className="inline-flex items-center gap-1 text-amber-700">
             <CloudOff className="h-3.5 w-3.5" /> {T("Koneksi terputus — progres dikirim ulang otomatis.", "Offline — progress will be resent automatically.")}
           </span>
         )}
       </div>
+      <CheckpointList isId={isId} checkpoints={checkpoints} nextId={upcomingGate?.id ?? null} />
       <p className="flex items-start gap-1.5 rounded-lg bg-muted/40 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-marine" />
         {T(

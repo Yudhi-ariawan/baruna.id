@@ -61,8 +61,12 @@ async function ageSeconds(p, moduleId, seconds) {
 const session = (p, m) => rpc("module_video_session", { _uid: p.id, _module_id: m });
 const beat = (p, m, key, pos) => rpc("module_video_heartbeat", { _uid: p.id, _module_id: m, _video_key: key, _position: pos });
 const question = (p, m, key, cp) => rpc("module_video_question", { _uid: p.id, _module_id: m, _video_key: key, _checkpoint_id: cp });
-const answer = (p, m, key, cp, attempt, choice) =>
-  rpc("module_video_answer", { _uid: p.id, _module_id: m, _video_key: key, _checkpoint_id: cp, _attempt: attempt, _choice: choice });
+const answer = (p, m, key, cp, attempt, choices) =>
+  rpc("module_video_answer", { _uid: p.id, _module_id: m, _video_key: key, _checkpoint_id: cp, _attempt: attempt, _choices: choices });
+// Jawaban benar per teks soal (soal dan pilihan tampil teracak).
+const RIGHT = { "What is a ship?": "Vessel", "Back of a ship?": "Stern", "Front of a ship?": "Bow", "Daily rise of sea level?": "Tide" };
+const rightChoices = (qq) => qq.questions.map((x) => x.options.indexOf(RIGHT[x.question]));
+const firstWrong = (qq) => qq.questions.map((x, i) => (i === 0 ? x.options.findIndex((o) => o !== RIGHT[x.question]) : x.options.indexOf(RIGHT[x.question])));
 
 const OPTS1 = ["Vessel", "Harbour", "Net", "Crew"];
 const OPTS2 = ["Bow", "Stern", "Port", "Starboard"];
@@ -82,16 +86,22 @@ try {
   check(bucket?.allowed_mime_types?.includes("text/vtt") && bucket?.allowed_mime_types?.includes("video/mp4"), "bucket menerima text/vtt dan tetap menerima video/mp4");
 
   const A = await moduleWith(author, pathA, "rewind", 120, [
-    { id: "cp1", at: 30, question: "What is a ship?", options: OPTS1, correctAnswer: 0 },
+    // Bentuk baru: 2 soal di satu titik.
+    { id: "cp1", at: 30, questions: [
+      { id: "a1", question: "What is a ship?", options: OPTS1, correctAnswer: 0 },
+      { id: "a2", question: "Back of a ship?", options: ["Bow", "Stern", "Deck", "Hull"], correctAnswer: 1 },
+    ] },
+    // Bentuk lama (2 Des): satu soal langsung di titik, tetap harus berjalan.
     { id: "cp2", at: 90, question: "Front of a ship?", options: OPTS2, correctAnswer: 0 },
   ]);
   const B = await moduleWith(author, pathB, "retry", 300, [
-    { id: "cpB", at: 200, question: "Daily rise of sea level?", options: OPTSB, correctAnswer: 0 },
+    { id: "cpB", at: 200, questions: [{ id: "b1", question: "Daily rise of sea level?", options: OPTSB, correctAnswer: 0 }] },
   ]);
   const stored = A.metadata.video_checkpoints;
-  check(stored.length === 2 && stored.every((c) => !("correctAnswer" in c)), "kunci jawaban dibuang dari module_registry.metadata");
+  check(stored.length === 2 && stored.every((c) => !("correctAnswer" in c)) && stored[0].questions.every((x) => !("correctAnswer" in x)), "kunci jawaban dibuang dari module_registry.metadata (bentuk baru dan lama)");
   const { data: keyRow } = await svc.from("module_video_answer_keys").select("checkpoints").eq("module_id", A.id).single();
-  check(keyRow?.checkpoints?.length === 2 && keyRow.checkpoints.every((k) => k.correctAnswer === 0), "kunci jawaban tersimpan di module_video_answer_keys");
+  const keyOf = (id, qi) => keyRow?.checkpoints?.find((k) => k.id === id && Number(k.q ?? 0) === qi)?.correctAnswer;
+  check(keyRow?.checkpoints?.length === 3 && keyOf("cp1", 0) === 0 && keyOf("cp1", 1) === 1 && keyOf("cp2", 0) === 0, "kunci jawaban tersimpan per soal di module_video_answer_keys (3 soal)");
   const pub = await rpc("_kr_module_public_metadata", { _m: { title: "x", video_checkpoints: [1], video_interactive: {} } });
   check(!("video_checkpoints" in pub) && !("video_interactive" in pub) && pub.title === "x", "salinan Knowledge Hub tidak membawa rancangan video");
 
@@ -101,7 +111,8 @@ try {
   check(/module_access_denied/.test(await rpcErr("module_video_session", { _uid: outsider.id, _module_id: A.id })), "bukan peserta ditolak");
   const s0 = await session(learner, A.id);
   check(s0.enabled === true && s0.videoKey === pathA && s0.duration === 120 && s0.furthest === 0, "peserta disetujui membuka sesi (durasi 120, posisi 0)");
-  check(s0.checkpoints.length === 2 && s0.checkpoints.every((c) => !("question" in c) && !("correct" in c)), "keadaan sesi tanpa soal dan tanpa kunci");
+  check(s0.checkpoints.length === 2 && s0.checkpoints.every((c) => !("question" in c) && !("questions" in c) && !("correct" in c)), "keadaan sesi tanpa soal dan tanpa kunci");
+  check(s0.checkpoints[0].questionCount === 2 && s0.checkpoints[1].questionCount === 1, "keadaan sesi memuat jumlah soal per titik (penanda di video: 2 dan 1)");
 
   console.log("Tidak bisa dipercepat / dilompati");
   let st = await beat(learner, A.id, pathA, 100);
@@ -114,21 +125,22 @@ try {
   console.log("Kuis sela");
   check(/checkpoint_not_reached/.test(await rpcErr("module_video_question", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp2" })), "soal titik 2 belum boleh dilihat");
   let q = await question(learner, A.id, pathA, "cp1");
-  check(q.attempt === 0 && q.options.length === 4 && [...q.options].sort().join() === [...OPTS1].sort().join() && !("correct" in q), "soal titik 1 tanpa kunci, pilihan lengkap");
+  check(q.attempt === 0 && q.questions.length === 2 && q.questions.every((x) => x.options.length === 4 && !("correct" in x)) && [...q.questions.find((x) => x.question === "What is a ship?").options].sort().join() === [...OPTS1].sort().join(), "titik 1: 2 soal tanpa kunci, pilihan lengkap");
   const q2 = await question(learner, A.id, pathA, "cp1");
-  check(q2.options.join() === q.options.join(), "urutan pilihan tetap selama percobaan sama");
-  const wrongIdx = q.options.findIndex((o) => o !== "Vessel");
-  let r = await answer(learner, A.id, pathA, "cp1", 0, wrongIdx);
+  check(JSON.stringify(q2.questions) === JSON.stringify(q.questions), "urutan soal dan pilihan tetap selama percobaan sama");
+  check(/invalid_choice/.test(await rpcErr("module_video_answer", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1", _attempt: 0, _choices: [0] })), "jawaban harus untuk semua soal di titik itu");
+  let r = await answer(learner, A.id, pathA, "cp1", 0, firstWrong(q));
+  check(r.wrongCount === 1 && r.total === 2, "satu dari dua soal salah: dilaporkan 1 dari 2 salah");
   check(r.correct === false && r.rewindTo === 0 && r.state.furthest === 0, "jawaban salah (aturan mundur): kembali ke 0");
-  check(/checkpoint_not_reached|stale_question/.test(await rpcErr("module_video_answer", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1", _attempt: 0, _choice: 0 })), "setelah mundur, jawaban ulang ditolak sampai menonton lagi");
+  check(/checkpoint_not_reached|stale_question/.test(await rpcErr("module_video_answer", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1", _attempt: 0, _choices: [0, 0] })), "setelah mundur, jawaban ulang ditolak sampai menonton lagi");
   check(/checkpoint_not_reached/.test(await rpcErr("module_video_question", { _uid: learner.id, _module_id: A.id, _video_key: pathA, _checkpoint_id: "cp1" })), "setelah mundur, soal belum boleh dilihat lagi");
   await ageSeconds(learner, A.id, 35);
   await beat(learner, A.id, pathA, 30);
   q = await question(learner, A.id, pathA, "cp1");
   check(q.attempt === 1, "setelah menonton ulang: percobaan ke-2");
-  r = await answer(learner, A.id, pathA, "cp1", 1, q.options.indexOf("Vessel"));
+  r = await answer(learner, A.id, pathA, "cp1", 1, rightChoices(q));
   check(r.correct === true && r.state.checkpoints.find((c) => c.id === "cp1").passed, "jawaban benar: titik 1 lulus");
-  r = await answer(learner, A.id, pathA, "cp1", 1, 3);
+  r = await answer(learner, A.id, pathA, "cp1", 1, [3, 3]);
   check(r.correct === true && r.alreadyPassed === true, "titik yang sudah lulus tidak ditanyakan lagi");
 
   console.log("Progres di server (lanjut di perangkat lain)");
@@ -140,7 +152,7 @@ try {
   st = await beat(learner, A.id, pathA, 120);
   check(st.furthest === 90 && st.completed === false, "berhenti di titik 2, belum selesai");
   q = await question(learner, A.id, pathA, "cp2");
-  r = await answer(learner, A.id, pathA, "cp2", 0, q.options.indexOf("Bow"));
+  r = await answer(learner, A.id, pathA, "cp2", 0, rightChoices(q));
   check(r.correct && r.state.completed === false, "titik 2 lulus, video belum selesai (belum sampai akhir)");
   check((await rpc("module_video_quiz_ready", { _uid: learner.id, _module_id: A.id })) === false, "kuis akhir masih terkunci");
   await ageSeconds(learner, A.id, 31);
@@ -167,12 +179,12 @@ try {
   const orders = new Set();
   for (let i = 0; i < 6; i++) {
     q = await question(learner2, B.id, pathB, "cpB");
-    orders.add(q.options.join("|"));
-    r = await answer(learner2, B.id, pathB, "cpB", q.attempt, q.options.findIndex((o) => o !== "Tide"));
+    orders.add(q.questions[0].options.join("|"));
+    r = await answer(learner2, B.id, pathB, "cpB", q.attempt, firstWrong(q));
     if (r.correct || r.rewindTo !== null) break;
   }
   check(r.correct === false && r.rewindTo === null && r.state.furthest === 200, "aturan coba lagi: salah tidak memundurkan video");
-  check(/stale_question/.test(await rpcErr("module_video_answer", { _uid: learner2.id, _module_id: B.id, _video_key: pathB, _checkpoint_id: "cpB", _attempt: 0, _choice: 0 })), "jawaban untuk percobaan lama (tab lain / klik ganda) ditolak (stale_question)");
+  check(/stale_question/.test(await rpcErr("module_video_answer", { _uid: learner2.id, _module_id: B.id, _video_key: pathB, _checkpoint_id: "cpB", _attempt: 0, _choices: [0] })), "jawaban untuk percobaan lama (tab lain / klik ganda) ditolak (stale_question)");
   check(orders.size > 1, `urutan pilihan diacak ulang per percobaan (${orders.size} urutan berbeda dari 6 percobaan)`);
   const qL1 = await question(learner, B.id, pathB, "cpB").catch(() => null);
   check(qL1 === null, "peserta lain belum sampai titik: soal tidak diberikan");
@@ -206,7 +218,7 @@ try {
   const { data: p2 } = await svc.from("module_video_progress").select("furthest_seconds").eq("user_id", learner2.id).eq("module_id", A.id).single();
   check(beats.every((b) => b.status === "fulfilled") && Number(p2.furthest_seconds) === 30, `20 laporan posisi bersamaan: semua diterima, posisi tetap berhenti di titik kuis (${p2.furthest_seconds})`);
   q = await question(learner2, A.id, pathA, "cp1");
-  const wrong = q.options.findIndex((o) => o !== "Vessel");
+  const wrong = firstWrong(q);
   const races = await Promise.allSettled(Array.from({ length: 5 }, () => answer(learner2, A.id, pathA, "cp1", 0, wrong)));
   const accepted = races.filter((x) => x.status === "fulfilled");
   const { data: st2 } = await svc.from("module_video_checkpoint_state").select("wrong_attempts").eq("user_id", learner2.id).eq("module_id", A.id).eq("checkpoint_id", "cp1").single();

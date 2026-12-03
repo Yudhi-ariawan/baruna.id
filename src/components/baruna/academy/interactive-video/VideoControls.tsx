@@ -1,7 +1,7 @@
 import { Captions, Lock, Maximize2, Minimize2, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { formatClock } from "@/lib/learning/interactive-video";
 
-type Marker = { id: string; at: number; passed: boolean };
+type Marker = { id: string; at: number; passed: boolean; questionCount?: number };
 
 /**
  * Kontrol pemutar sendiri (tanpa kontrol bawaan browser, yang punya menu
@@ -56,8 +56,8 @@ export function VideoControls({
         {markers.map((m) => (
           <span
             key={m.id}
-            title={`${isId ? "Kuis sela" : "Checkpoint"} ${formatClock(m.at)}${m.passed ? (isId ? " (lulus)" : " (passed)") : ""}`}
-            className={`absolute top-1 h-3.5 w-1.5 -translate-x-1/2 rounded-sm ${m.passed ? "bg-emerald-400" : "bg-amber-400"}`}
+            title={`${isId ? "Kuis sela" : "Checkpoint"} ${formatClock(m.at)} · ${m.questionCount ?? 1} ${isId ? "soal" : "question(s)"}${m.passed ? (isId ? " (lulus)" : " (passed)") : ""}`}
+            className={`absolute top-0.5 h-4 w-2 -translate-x-1/2 rounded-sm ring-2 ring-black/60 ${m.passed ? "bg-emerald-400" : "bg-amber-400"}`}
             style={{ left: `${pct(m.at)}%` }}
           />
         ))}

@@ -8,6 +8,7 @@ import {
   isReloadVideoError,
   nextGate,
   normalizeCheckpoints,
+  toCheckpointDraft,
   parseClock,
   reachedGate,
   seekLimit,
@@ -32,18 +33,31 @@ check(parseClock("90") === 90, "90 = 90 detik");
 check(parseClock("1:75") === null && parseClock("abc") === null && parseClock("") === null, "isian salah = null");
 
 console.log("Validasi titik kuis");
-const cp = (id, at, extra = {}) => ({ id, at, question: "Apa arti 'vessel'?", options: ["Kapal", "Pelabuhan", "Jaring"], correctAnswer: 0, ...extra });
+// cp(id, at, ubahan-soal-pertama, soal-tambahan[]) dalam bentuk baru (beberapa soal per titik).
+const q = (id, extra = {}) => ({ id, question: "Apa arti 'vessel'?", options: ["Kapal", "Pelabuhan", "Jaring"], correctAnswer: 0, ...extra });
+const cp = (id, at, extra = {}, more = []) => ({ id, at, questions: [q("q1", extra), ...more] });
 check(Object.keys(videoCheckpointErrors([cp("a", 30), cp("b", 90)], 120)).length === 0, "dua titik sah tanpa kesalahan");
 check(Boolean(videoCheckpointErrors([cp("a", 30), cp("b", 30 + CHECKPOINT_MIN_GAP_SECONDS - 1)], 120)["vcp-b-at"]), "jarak < 15 detik ditolak");
 check(Boolean(videoCheckpointErrors([cp("a", 119.5)], 120)["vcp-a-at"]), "titik di akhir video ditolak");
 check(Boolean(videoCheckpointErrors([cp("a", 0)], 120)["vcp-a-at"]), "menit kosong ditolak");
-check(Boolean(videoCheckpointErrors([cp("a", 30, { options: ["Kapal", "kapal"] })], 120)["vcp-a-options"]), "pilihan kembar ditolak");
-check(Boolean(videoCheckpointErrors([cp("a", 30, { options: ["Kapal"] })], 120)["vcp-a-options"]), "pilihan < 2 ditolak");
-check(Boolean(videoCheckpointErrors([cp("a", 30, { correctAnswer: -1 })], 120)["vcp-a-correct"]), "tanpa jawaban benar ditolak");
-check(Boolean(videoCheckpointErrors([cp("a", 30, { question: "x" })], 120)["vcp-a-question"]), "pertanyaan terlalu pendek ditolak");
+check(Boolean(videoCheckpointErrors([cp("a", 30, { options: ["Kapal", "kapal"] })], 120)["vcp-a-q0-options"]), "pilihan kembar ditolak");
+check(Boolean(videoCheckpointErrors([cp("a", 30, { options: ["Kapal"] })], 120)["vcp-a-q0-options"]), "pilihan < 2 ditolak");
+check(Boolean(videoCheckpointErrors([cp("a", 30, { correctAnswer: -1 })], 120)["vcp-a-q0-correct"]), "tanpa jawaban benar ditolak");
+check(Boolean(videoCheckpointErrors([cp("a", 30, { question: "x" })], 120)["vcp-a-q0-question"]), "pertanyaan terlalu pendek ditolak");
 check(Boolean(videoCheckpointErrors([cp("a", 30)], null)["vcp-general"]), "durasi belum terbaca ditolak");
+
+console.log("Beberapa soal per titik");
+const five = cp("a", 30, {}, [2, 3, 4, 5].map((n) => q(`q${n}`, { question: `Soal nomor ${n}?`, correctAnswer: n % 3 })));
+check(five.questions.length === 5 && Object.keys(videoCheckpointErrors([five], 120)).length === 0, "titik dengan 5 soal sah");
+const bad = cp("a", 30, {}, [q("q2", { correctAnswer: -1 })]);
+check(Boolean(videoCheckpointErrors([bad], 120)["vcp-a-q1-correct"]) && !videoCheckpointErrors([bad], 120)["vcp-a-q0-correct"], "kesalahan ditunjuk per soal (soal ke-2 tanpa jawaban benar)");
+check(Boolean(videoCheckpointErrors([{ id: "a", at: 30, questions: [] }], 120)["vcp-a-questions"]), "titik tanpa soal ditolak");
+const eleven = cp("a", 30, {}, Array.from({ length: 10 }, (_, i) => q(`x${i}`, { question: `Soal tambahan ${i}?` })));
+check(Boolean(videoCheckpointErrors([eleven], 120)["vcp-a-questions"]), "lebih dari 10 soal di satu titik ditolak");
+const legacy = toCheckpointDraft({ id: "old", at: 45, question: "Lama?", options: ["Ya", "Tidak"], correctAnswer: 1 });
+check(legacy.questions.length === 1 && legacy.questions[0].question === "Lama?" && legacy.questions[0].correctAnswer === 1 && legacy.at === 45, "bentuk lama (1 soal langsung di titik, 2 Des) dibaca sebagai 1 soal");
 const norm = normalizeCheckpoints([cp("b", 90.04, { question: "  Q2  ", options: [" A ", "B"] }), cp("a", 30)]);
-check(norm[0].id === "a" && norm[1].question === "Q2" && norm[1].options[0] === "A" && norm[1].at === 90, "normalisasi: urut, rapi, dibulatkan");
+check(norm[0].id === "a" && norm[1].questions[0].question === "Q2" && norm[1].questions[0].options[0] === "A" && norm[1].at === 90, "normalisasi: urut, rapi, dibulatkan");
 
 console.log("Subtitle");
 const srt = String.fromCharCode(0xfeff) + "1\r\n00:00:01,000 --> 00:00:04,500\r\nHello sailors\r\n\r\n2\r\n00:00:05,000 --> 00:00:07,000\r\nWelcome";

@@ -5,6 +5,7 @@ import {
   normalizeCheckpoints,
   videoCheckpointErrors,
   isLanguageCode,
+  toCheckpointDraft,
   type OnWrongRule,
   type SubtitleTrack,
   type VideoCheckpointDraft,
@@ -47,13 +48,8 @@ export function parseInteractiveVideo(payload: unknown): InteractiveVideoForm {
     enabled: true,
     onWrong: vi.on_wrong === "retry" ? "retry" : "rewind",
     durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : null,
-    checkpoints: cps.map((c) => ({
-      id: String(c.id ?? ""),
-      at: Number(c.at ?? 0),
-      question: String(c.question ?? ""),
-      options: Array.isArray(c.options) ? c.options.map((o) => String(o ?? "")) : ["", ""],
-      correctAnswer: Number.isInteger(c.correctAnswer) ? Number(c.correctAnswer) : -1,
-    })),
+    // Old drafts (2 Des) held one question per checkpoint; read them as one question.
+    checkpoints: cps.map(toCheckpointDraft),
     subtitles: subs.map((s, i) => ({ key: `existing-${i}-${s.lang}`, lang: s.lang, label: s.label, existing: s })),
   };
 }
@@ -99,9 +95,13 @@ export function interactiveVideoLabels(form: InteractiveVideoForm, isId: boolean
   form.checkpoints.forEach((cp) => {
     const name = `${isId ? "Kuis sela" : "Checkpoint"} ${cp.at > 0 ? formatClock(cp.at) : "?"}`;
     labels[`vcp-${cp.id}-at`] = `${name} — ${isId ? "menit" : "time"}`;
-    labels[`vcp-${cp.id}-question`] = `${name} — ${isId ? "pertanyaan" : "question"}`;
-    labels[`vcp-${cp.id}-options`] = `${name} — ${isId ? "pilihan" : "options"}`;
-    labels[`vcp-${cp.id}-correct`] = `${name} — ${isId ? "jawaban benar" : "correct answer"}`;
+    labels[`vcp-${cp.id}-questions`] = `${name} — ${isId ? "jumlah soal" : "questions"}`;
+    cp.questions.forEach((_, qi) => {
+      const q = `${name}, ${isId ? "soal" : "Q"} ${qi + 1}`;
+      labels[`vcp-${cp.id}-q${qi}-question`] = `${q} — ${isId ? "pertanyaan" : "question"}`;
+      labels[`vcp-${cp.id}-q${qi}-options`] = `${q} — ${isId ? "pilihan" : "options"}`;
+      labels[`vcp-${cp.id}-q${qi}-correct`] = `${q} — ${isId ? "jawaban benar" : "correct answer"}`;
+    });
   });
   form.subtitles.forEach((s) => {
     labels[`vsub-${s.key}-lang`] = `Subtitle — ${isId ? "kode bahasa" : "language code"}`;
