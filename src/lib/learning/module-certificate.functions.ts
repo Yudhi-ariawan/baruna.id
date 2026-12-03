@@ -41,7 +41,7 @@ export const getMyModuleCertificate = createServerFn({ method: "GET" })
         .eq("user_id", context.userId).eq("code", data.moduleId).eq("completed", true).eq("completion_source", "server_quiz")
         .maybeSingle(),
       db.from("module_completions")
-        .select("status, identity, identity_changed, submitted_at, decided_at, decision_note, certificate_number, issued_at, score")
+        .select("status, identity, identity_changed, submitted_at, decided_at, decision_note, certificate_number, issued_at, score, module_title, learning_hours")
         .eq("user_id", context.userId).eq("module_id", data.moduleId).maybeSingle(),
       db.rpc("_module_identity_snapshot", { _uid: context.userId }),
     ]);
@@ -59,6 +59,8 @@ export const getMyModuleCertificate = createServerFn({ method: "GET" })
       decisionNote: (r?.decision_note as string | undefined) ?? null,
       certificateNumber: (r?.certificate_number as string | undefined) ?? null,
       issuedAt: (r?.issued_at as string | undefined) ?? null,
+      issuedModuleTitle: (r?.module_title as string | undefined) ?? null,
+      issuedHours: r?.learning_hours == null ? null : Number(r.learning_hours),
     };
   });
 
@@ -155,12 +157,19 @@ export const decideModuleCompletion = createServerFn({ method: "POST" })
 
 export const approveModuleCompletionsMany = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(d))
+  .validator((d) =>
+    z
+      .object({
+        // Each row carries the version the approver reviewed; changed rows are skipped.
+        items: z.array(z.object({ id: z.string().uuid(), expectedUpdatedAt: z.string().min(10) })).min(1).max(200),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const res = await rpcAsUser<{ approved: number; skipped: Array<{ id: string; reason: string }> }>(
       context,
       "module_completion_decide_many",
-      { _ids: data.ids },
+      { _items: data.items },
     );
     return { approved: res.approved, skipped: res.skipped.map((s) => ({ id: s.id, reason: certificateErrorText(s.reason) })) };
   });

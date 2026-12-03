@@ -1,4 +1,4 @@
-// Live test (migrasi 20261203020000): sertifikat modul mandiri lewat persetujuan, melalui
+// Live test (migrasi 20261203020000 + 20261203030000): sertifikat modul mandiri lewat persetujuan, melalui
 // aplikasi yang berjalan (npm run dev, atau CONSOLE_TEST_URL). Membuat modul tayang
 // sementara, peserta, dan approver sementara; menghapus semuanya di akhir.
 // Run: npm run test:module-certificate-live
@@ -152,15 +152,41 @@ try {
   check(!v.error && v.data.found === true && v.data.program.startsWith("TDD Sertifikat Modul") && v.data.holder.startsWith("B") && !v.data.holder.includes("udi"), `verifikasi publik tanpa login, nama disamarkan (${v.data?.holder})`);
   const bell = await get(peserta, NOTIF, "listMyNotifications", undefined);
   check((bell.data ?? []).some((n) => String(n.id).startsWith("module-cert-") && /Sertifikat terbit/.test(n.title)), "notifikasi lonceng: sertifikat terbit");
+  const wibYear = new Intl.DateTimeFormat("en", { timeZone: "Asia/Jakarta", year: "numeric" }).format(new Date());
+  check(String(number).startsWith(`BARUNA-MODUL-${wibYear}-`), `tahun nomor sertifikat memakai WIB (${wibYear})`);
+
+  console.log("Judul dan JP dibekukan saat terbit (migrasi 20261203030000)");
+  const origTitle = `TDD Sertifikat Modul ${stamp}`;
+  check(m.data.issuedModuleTitle === origTitle && m.data.issuedHours === 2, `judul dan JP tersimpan saat terbit (${m.data.issuedModuleTitle}, ${m.data.issuedHours} JP)`);
+  // A later approved revision overwrites the module row; the issued certificate must not follow.
+  const { error: revErr } = await svc.from("module_registry").update({ title: `${origTitle} v2`, estimated_learning_hours: 12 }).eq("id", moduleId);
+  if (revErr) throw new Error(`revisi modul: ${revErr.message}`);
+  m = await my(peserta);
+  check(m.data.issuedModuleTitle === origTitle && m.data.issuedHours === 2, "revisi modul tidak mengubah judul/JP sertifikat yang sudah terbit");
+  const v2 = await get(null, LEARN, "verifyCertificate", { number });
+  check(v2.data?.program === origTitle, `verifikasi publik tetap memakai judul saat terbit (${v2.data?.program})`);
 
   console.log("Setujui banyak sekaligus");
   r = await submit(kedua, undefined);
   ov = await overview(approver, "pending_review");
-  const ids = ov.data.items.filter((i) => i.moduleId === moduleId).map((i) => i.id);
-  r = await post(approver, CERT, "approveModuleCompletionsMany", { ids });
-  check(!r.error && r.data.approved === 1, `1 pengajuan disetujui sekaligus (${r.error ?? r.data.approved})`);
-  const { data: rows } = await svc.from("module_completions").select("certificate_number").eq("module_id", moduleId);
+  let seen = ov.data.items.filter((i) => i.moduleId === moduleId).map((i) => ({ id: i.id, expectedUpdatedAt: i.updatedAt }));
+  r = await post(approver, CERT, "approveModuleCompletionsMany", { ids: seen.map((x) => x.id) });
+  check(Boolean(r.error), "bentuk lama (hanya id, tanpa versi) ditolak");
+  // The participant changes the request after the approver loaded the list.
+  r = await submit(kedua, { jabatan: "Analis Perikanan" });
+  check(!r.error && r.data.status === "pending_review", "peserta kedua mengubah jabatan setelah daftar dimuat");
+  r = await post(approver, CERT, "approveModuleCompletionsMany", { items: seen });
+  check(!r.error && r.data.approved === 0 && r.data.skipped.length === 1 && /berubah/.test(r.data.skipped[0].reason),
+    `setujui sekaligus melewati pengajuan yang berubah (${r.error ?? JSON.stringify(r.data?.skipped?.[0]?.reason)})`);
+  ov = await overview(approver, "pending_review");
+  seen = ov.data.items.filter((i) => i.moduleId === moduleId).map((i) => ({ id: i.id, expectedUpdatedAt: i.updatedAt }));
+  r = await post(approver, CERT, "approveModuleCompletionsMany", { items: seen });
+  check(!r.error && r.data.approved === 1, `1 pengajuan disetujui sekaligus setelah dimuat ulang (${r.error ?? r.data.approved})`);
+  const { data: rows } = await svc.from("module_completions").select("certificate_number, user_id, identity, module_title, learning_hours").eq("module_id", moduleId);
   check(rows.length === 2 && new Set(rows.map((x) => x.certificate_number)).size === 2, "dua sertifikat, nomor berbeda");
+  const second = rows.find((x) => x.user_id === kedua.id);
+  check(second?.identity?.jabatan === "Analis Perikanan" && second?.module_title === `${origTitle} v2` && Number(second?.learning_hours) === 12,
+    "yang terbit memakai jabatan terbaru dan judul/JP modul pada saat disetujui");
   const { count: audits } = await svc.from("governance_audit_log").select("id", { count: "exact", head: true }).eq("entity_type", "module_completion").in("actor_id", users);
   check(audits >= 6, `jejak audit tercatat (${audits} kejadian)`);
 } catch (err) {

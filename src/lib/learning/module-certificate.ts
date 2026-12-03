@@ -52,6 +52,9 @@ export type MyModuleCertificate = {
   decisionNote: string | null;
   certificateNumber: string | null;
   issuedAt: string | null;
+  /** Judul modul dan JP yang dibekukan saat terbit (null sebelum terbit). */
+  issuedModuleTitle: string | null;
+  issuedHours: number | null;
 };
 
 export type ModuleCompletionItem = {

@@ -14,7 +14,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 99 baris (semua sudah dijalankan di intern-update, terakhir 99 pada 3 Des);
+- pengecek `check_migrations.sql` kini 100 baris (1–99 sudah dijalankan di intern-update; baris 100 `20261203030000` dibuat 3 Des, menunggu dijalankan);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 

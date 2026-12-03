@@ -98,7 +98,16 @@ export function ModuleCompletionsPanel() {
     onError: (e) => { toast.error(e instanceof Error ? e.message : String(e)); void qc.invalidateQueries({ queryKey: ["governance", "module-completions"] }); },
   });
   const manyM = useMutation({
-    mutationFn: (ids: string[]) => manyFn({ data: { ids } }),
+    // Send the version shown on screen; rows the participant changed since then are skipped.
+    mutationFn: (ids: string[]) =>
+      manyFn({
+        data: {
+          items: ids.flatMap((id) => {
+            const row = items.find((x) => x.id === id);
+            return row ? [{ id, expectedUpdatedAt: row.updatedAt }] : [];
+          }),
+        },
+      }),
     onSuccess: (r) => {
       toast.success(`${r.approved} sertifikat terbit.`);
       if (r.skipped.length) toast.warning(`${r.skipped.length} dilewati: ${r.skipped[0].reason}`);

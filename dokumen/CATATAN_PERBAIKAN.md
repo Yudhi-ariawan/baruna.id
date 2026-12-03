@@ -1667,6 +1667,35 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dc. Sertifikat modul mandiri: tiga celah dari audit bom waktu (3 Des; permintaan pemilik proyek)
+
+Audit sebelum uji manual admin menemukan dua celah nyata dan satu kecil. Ketiganya ditutup dengan migrasi `20261203030000_module_certificate_freeze.sql` (pengecek baris 100).
+
+1. **Judul dan JP sertifikat yang sudah terbit masih bisa berubah.**
+   - Sebelumnya hanya identitas yang dibekukan; judul modul dan JP dibaca langsung dari `module_registry`.
+   - Revisi modul yang disetujui menimpa judul dan `estimated_learning_hours` di baris yang sama (`20261020030000`), sehingga PDF unduh ulang dan verifikasi publik ikut berubah.
+   - **Sekarang:** kolom `module_title` dan `learning_hours` di `module_completions` diisi saat disetujui. JP kosong atau 0 memakai 8, sama dengan pemutar.
+   - Sertifikat yang sudah terbit diisi dengan nilai saat migrasi dijalankan.
+   - Tab 5 peserta, PDF, antrean konsol, verifikasi publik, dan notifikasi lonceng memakai nilai yang dibekukan.
+   - Batasan di database: status `approved` wajib punya judul dan JP.
+2. **"Setujui terpilih" tidak memeriksa data basi.**
+   - Setujui satuan menolak data yang berubah sejak dimuat; versi sekaligus tidak.
+   - Akibatnya, peserta yang mengubah data setelah admin memuat daftar bisa mendapat sertifikat dengan identitas yang belum dilihat admin.
+   - **Sekarang:** `module_completion_decide_many(_items jsonb)` menerima `[{id, expectedUpdatedAt}]`. Versi lama `uuid[]` dihapus.
+   - Baris yang berubah dilewati dengan alasan "data berubah", dan setiap pemanggil wajib menyertakan versi.
+3. **Tahun pada nomor sertifikat memakai UTC.** Sekarang memakai WIB (`Asia/Jakarta`), jadi persetujuan 1 Januari pukul 00.00–06.59 WIB tidak lagi bernomor tahun sebelumnya.
+
+**Belum ditutup (dicatat):**
+- Antrean konsol dibatasi 500 baris per tab tanpa pencarian; pekerjaan lanjutan sebelum tab Disetujui mencapai 500.
+- Simpan biodata dan pengajuan dua langkah terpisah; bila pengajuan gagal, biodata sudah berubah, tetapi mengulang aman.
+- Hapus akun atau modul ikut menghapus sertifikat terbit (CASCADE, sama dengan sertifikat Course Offering). Ini soal kebijakan penyimpanan, ditanyakan di MENUNGGU_ARAHAN_MENTOR butir 15(d).
+
+**Diperiksa aman:** klik ganda/dua tab (kunci per peserta-modul), dua admin bersamaan (kunci baris), nomor unik, admin tidak bisa memutuskan miliknya, RLS hanya baca milik sendiri, catatan audit tidak menghalangi hapus akun (pelaku di-set NULL), tidak ada fungsi atau tabel serupa di `main`, pas foto tidak tertimpa (nama berkas baru tiap unggah).
+
+**Uji:** `test:module-certificate-live` ditambah uji tahun WIB, pembekuan judul/JP setelah revisi modul, verifikasi publik memakai judul saat terbit, bentuk lama tanpa versi ditolak, setujui sekaligus melewati pengajuan yang berubah, dan yang terbit memakai judul/JP saat disetujui.
+
+---
+
 ## 2db. Sertifikat modul mandiri lewat periksa identitas dan persetujuan (3 Des; Slide 24 PB-ACA-05, backlog FB-20; keputusan pemilik proyek)
 
 **Sebelumnya:**
@@ -3582,6 +3611,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Sudah dijalankan di intern-update (2 Des).**
 - `20261203010000_interactive_video_multi_question.sql` (video interaktif: 1–10 soal per titik kuis, semua harus benar; kunci per soal; jumlah soal untuk penanda di video; `module_video_answer` menerima `_choices integer[]`; bentuk lama satu soal tetap dibaca). Lihat bagian 2da. **Jalankan setelah `20261202010000`, bersamaan dengan kode branch ini** (kode lama memanggil `module_video_answer` dengan `_choice`). Pengecek: baris 98. **Sudah dijalankan di intern-update (3 Des).**
 - `20261203020000_module_certificates.sql` (sertifikat modul mandiri lewat periksa identitas dan persetujuan: tabel `module_completions`, pengajuan khusus service role, keputusan Approver/Admin satu atau banyak, antrean konsol, verifikasi publik membaca sertifikat modul). Lihat bagian 2db. Jalankan setelah `20261021100000` (catatan lulus kuis) dan `20261020040000` (biodata), **bersamaan dengan kode branch ini**. Pengecek: baris 99. **Sudah dijalankan di intern-update (3 Des).**
+- `20261203030000_module_certificate_freeze.sql` (sertifikat modul mandiri: judul modul dan JP dibekukan saat terbit, sertifikat yang sudah terbit diisi nilai saat ini; "Setujui terpilih" memeriksa data basi per baris (`module_completion_decide_many(_items jsonb)`, versi `uuid[]` dihapus); tahun nomor sertifikat memakai WIB; verifikasi publik memakai judul yang dibekukan). Lihat bagian 2dc. **Jalankan setelah `20261203020000`.** Pengecek: baris 100.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

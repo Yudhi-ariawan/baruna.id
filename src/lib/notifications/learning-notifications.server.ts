@@ -134,16 +134,16 @@ export async function buildModuleCertificateNotifications(userId: string): Promi
   const db = supabaseAdmin as any;
   const { data, error } = await db
     .from("module_completions")
-    .select("id, module_id, status, decided_at, decision_note, certificate_number, module_registry(title)")
+    .select("id, module_id, status, decided_at, decision_note, certificate_number, module_title, module_registry(title)")
     .eq("user_id", userId)
     .in("status", ["approved", "data_fix"])
     .not("decided_at", "is", null)
     .order("decided_at", { ascending: false })
     .limit(100);
   if (error) throw new Error(error.message);
-  type Row = { id: string; module_id: string; status: string; decided_at: string; decision_note: string | null; certificate_number: string | null; module_registry: { title: string } | null };
+  type Row = { id: string; module_id: string; status: string; decided_at: string; decision_note: string | null; certificate_number: string | null; module_title: string | null; module_registry: { title: string } | null };
   return ((data ?? []) as Row[]).map((c) => {
-    const title = c.module_registry?.title ?? "Modul";
+    const title = c.module_title ?? c.module_registry?.title ?? "Modul";
     const approved = c.status === "approved";
     return {
       id: `module-cert-${c.id}-${c.status}-${c.decided_at}`,

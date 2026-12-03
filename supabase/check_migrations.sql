@@ -432,7 +432,14 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_overview')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_decide_many')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'verify_certificate' AND prosrc LIKE '%module_completions%')
-      AND NOT has_table_privilege('authenticated', 'public.module_completions', 'INSERT'))
+      AND NOT has_table_privilege('authenticated', 'public.module_completions', 'INSERT')),
+  (100, '20261203030000_module_certificate_freeze',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'module_completions' AND column_name = 'module_title')
+      AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'module_completions' AND column_name = 'learning_hours')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_completion_decide_one' AND prosrc LIKE '%Asia/Jakarta%' AND prosrc LIKE '%learning_hours = v_hours%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_decide_many' AND pg_get_function_identity_arguments(oid) = '_items jsonb')
+      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_decide_many' AND pg_get_function_identity_arguments(oid) <> '_items jsonb')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'verify_certificate' AND prosrc LIKE '%mc.module_title%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

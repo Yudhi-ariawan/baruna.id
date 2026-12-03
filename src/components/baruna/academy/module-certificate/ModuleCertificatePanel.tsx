@@ -111,7 +111,10 @@ export function ModuleCertificatePanel({
 
   if (c.status === "approved" && c.submittedIdentity && c.certificateNumber) {
     const id = c.submittedIdentity;
-    const data = certificateData(id, moduleTitle, hours, c.certificateNumber, c.issuedAt);
+    // Title and JP frozen at issuance; a later module revision does not change this certificate.
+    const issuedTitle = c.issuedModuleTitle ?? moduleTitle;
+    const issuedHours = c.issuedHours ?? hours;
+    const data = certificateData(id, issuedTitle, issuedHours, c.certificateNumber, c.issuedAt);
     return (
       <div>
         <Steps at={3} />
@@ -121,7 +124,7 @@ export function ModuleCertificatePanel({
             Disetujui {c.decidedAt ? formatTanggalIndo(c.decidedAt.slice(0, 10)) : ""}. Identitas di sertifikat ini dibekukan saat disetujui.
           </p>
         </div>
-        <CertificatePreview identity={id} moduleTitle={moduleTitle} hours={hours} certificateNumber={c.certificateNumber} issuedAt={c.issuedAt} />
+        <CertificatePreview identity={id} moduleTitle={issuedTitle} hours={issuedHours} certificateNumber={c.certificateNumber} issuedAt={c.issuedAt} />
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button type="button" onClick={() => { downloadCertificatePdf(data); barunaToast("Sertifikat diunduh."); }}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-xs font-bold text-white hover:bg-emerald-700">
