@@ -1694,7 +1694,9 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Berkas: `src/lib/release/status-audit.ts`, `useStatusAudit.ts`, `StatusChangeNotice.tsx`.
 - `test:status-audit` 12/12, termasuk pratinjau dengan dokumen asli: dari `c54e070` (akhir 1 Des) ke 3 Des ada 2 kartu baru hijau dan 1 bug baru.
 
-**Temuan saat menguji:** tabel ringkasan Feature Gap Matrix area B menulis 5 🟡 dan 1 "⏳ saja", padahal barisnya berisi 6 🟡 dan 0 "⏳ saja" (B4 dan B17 sama-sama "🟡 ⏳"). Total yang benar menurut baris: 44 ✅ / 31 🟡 / 10 ⬜ / 1 ⏳ saja (86 butir). Dokumen pribadi belum diubah, menunggu pemilik proyek.
+**Temuan saat menguji:** tabel ringkasan Feature Gap Matrix area B menulis 5 🟡 dan 1 "⏳ saja", padahal barisnya berisi 6 🟡 dan 0 "⏳ saja" (B4 dan B17 sama-sama "🟡 ⏳"). Total yang benar menurut baris: 44 ✅ / 31 🟡 / 10 ⬜ / 1 ⏳ saja (86 butir). Penyebab: B2 (*Completion rule*) berubah dari ⏳ ke 🟡 pada 23 Nov (commit pribadi `191239b`), tetapi ringkasannya tidak diperbarui. **Dibetulkan 3 Des** atas persetujuan pemilik proyek: baris B menjadi 6 🟡 / 0 ⏳ saja / 2 ikut menunggu, total 31 🟡 / 1 ⏳ saja / 10 ikut menunggu.
+
+**Titik audit awal 1 Des (3 Des):** atas permintaan pemilik proyek, perangkat yang belum punya titik audit memakai keadaan akhir 1 Des sebagai pembanding, bukan keadaan saat halaman pertama dibuka. Keadaan itu dibuat dari isi dokumen pada akhir 1 Des (lihat bagian berikut). Setelah "Tandai sudah diaudit", titik audit berpindah ke keadaan terbaru seperti biasa.
 
 ---
 

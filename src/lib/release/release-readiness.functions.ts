@@ -15,7 +15,7 @@ export const getReleaseReadiness = createServerFn({ method: "POST" })
   .validator((input) =>
     z.object({ username: z.string().min(1).max(100), password: z.string().min(1).max(200) }).parse(input),
   )
-  .handler(async ({ data }): Promise<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes }> => {
+  .handler(async ({ data }): Promise<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes; auditSeed: string | null }> => {
     const user = process.env.RELEASE_PAGE_USER;
     const pass = process.env.RELEASE_PAGE_PASSWORD;
     if (!user || !pass) {
@@ -53,5 +53,12 @@ export const getReleaseReadiness = createServerFn({ method: "POST" })
     const roadmap = roadmapLoad ? buildRoadmapReport(await roadmapLoad(), board, curriculumLoad ? await curriculumLoad() : "") : null;
     // Sections of CATATAN_PERBAIKAN.md, so evidence codes ("2z", "2bj–2bm") can be opened on the page.
     const { default: catatan } = await import("../../../dokumen/CATATAN_PERBAIKAN.md?raw");
-    return { markdown, board, outputs: toCurriculumDocs(files), roadmap, notes: parseCatatanNotes(catatan) };
+    // First audit point for the status-change notice (private folder; scripts/release/build-audit-seed.mjs).
+    const seedLoaders = import.meta.glob("../../../dokumen/output/audit/TITIK_AUDIT_AWAL.json", { query: "?raw", import: "default" }) as Record<
+      string,
+      () => Promise<string>
+    >;
+    const seedLoad = Object.values(seedLoaders)[0];
+    const auditSeed = seedLoad ? await seedLoad() : null;
+    return { markdown, board, outputs: toCurriculumDocs(files), roadmap, notes: parseCatatanNotes(catatan), auditSeed };
   });

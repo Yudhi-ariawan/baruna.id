@@ -7,6 +7,7 @@ import { parseReadiness } from "../src/lib/release/readiness-board.ts";
 import {
   CHANGE_GROUPS,
   buildSnapshot,
+  chooseBaseline,
   collectStatuses,
   describeLevel,
   diffStatuses,
@@ -58,6 +59,46 @@ if (oldMd) {
     if (!items.length) continue;
     console.log(`  ${g.title} (${items.length})`);
     items.forEach((c) => console.log(`    - ${c.label}: ${describeLevel(c.from)} → ${describeLevel(c.to)}`));
+  }
+}
+
+console.log("\nPemilihan titik audit (berkas titik audit awal vs yang tersimpan di perangkat)");
+const seedSnap = { v: 1, savedAt: "2026-12-01T16:59:00Z", entries: {}, origin: "seed", label: "Akhir 1 Des 2026" };
+const autoLater = { v: 1, savedAt: "2026-12-03T01:00:00Z", entries: {}, origin: "auto" };
+const legacyLater = { v: 1, savedAt: "2026-12-03T01:00:00Z", entries: {} };
+const userLater = { v: 1, savedAt: "2026-12-03T01:00:00Z", entries: {}, origin: "user" };
+check(chooseBaseline(null, seedSnap).use === "seed", "belum ada titik audit: pakai titik audit 1 Des");
+check(chooseBaseline(autoLater, seedSnap).use === "seed" && chooseBaseline(legacyLater, seedSnap).use === "seed", "titik otomatis yang lebih baru (termasuk versi lama tanpa asal) diganti titik 1 Des");
+check(chooseBaseline(userLater, seedSnap).use === "saved", "titik dari 'Tandai sudah diaudit' tidak pernah ditimpa");
+check(chooseBaseline({ ...seedSnap }, seedSnap).use === "saved", "titik 1 Des yang sudah tersimpan tetap dipakai");
+check(chooseBaseline(null, null).use === "none", "tanpa berkas titik audit awal: dibuat otomatis saat kunjungan pertama");
+
+let seedRaw = null;
+try {
+  seedRaw = readFileSync(new URL("../dokumen/output/audit/TITIK_AUDIT_AWAL.json", import.meta.url), "utf8");
+} catch {
+  console.log("  (lewati pratinjau: dokumen/output/audit/TITIK_AUDIT_AWAL.json tidak ada; hanya di repo pribadi)");
+}
+if (seedRaw) {
+  const { createJiti } = await import("jiti");
+  const jiti = createJiti(import.meta.url);
+  const { buildRoadmapReport } = await jiti.import("../src/lib/release/roadmap-weeks.ts");
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const board = parseReadiness(read("dokumen/KESIAPAN_RILIS.md"));
+  const current = collectStatuses({
+    board,
+    outputs: [{ month: 1, slug: "FEATURE_GAP_MATRIX", title: "", markdown: read("dokumen/output/bulan-1/FEATURE_GAP_MATRIX.md") }],
+    roadmap: buildRoadmapReport(read("dokumen/roadmap/RENCANA_HARIAN_KURIKULUM.md"), board, read("dokumen/roadmap/KURIKULUM_MATERI.md")),
+  });
+  const seed = parseSnapshot(seedRaw);
+  check(seed?.origin === "seed" && Object.keys(seed.entries).length > 150, `berkas titik audit awal terbaca (${seed?.label}, ${Object.keys(seed?.entries ?? {}).length} status)`);
+  const changes = diffStatuses(seed.entries, current);
+  console.log(`\n  Pratinjau notifikasi yang akan tampil (${seed.label} → sekarang): ${changes.length} perubahan`);
+  for (const g of CHANGE_GROUPS) {
+    const items = changes.filter((c) => c.kind === g.kind);
+    if (!items.length) continue;
+    console.log(`  ${g.title} (${items.length})`);
+    items.forEach((c) => console.log(`    - [${c.source}] ${c.label}: ${describeLevel(c.from)} → ${describeLevel(c.to)}`));
   }
 }
 

@@ -33,7 +33,7 @@ function ReleaseReadinessPage() {
   const fetchFn = useServerFn(getReleaseReadiness);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes } | null>(null);
+  const [doc, setDoc] = useState<{ markdown: string; board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; notes: CatatanNotes; auditSeed?: string | null } | null>(null);
   const [view, setView] = useState<View>("weeks");
   // Output document opened from the weekly report ("bulan-1/ERD"), shown in the outputs tab.
   const [focusDoc, setFocusDoc] = useState<string | null>(null);

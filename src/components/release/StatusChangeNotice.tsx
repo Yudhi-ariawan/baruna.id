@@ -29,6 +29,7 @@ function Level({ level }: { level: StatusLevel | null }) {
 }
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const pointName = (s: { savedAt: string; label?: string }) => s.label ?? fmt(s.savedAt);
 
 export function StatusChangeNotice({ audit }: { audit: StatusAudit }) {
   const [open, setOpen] = useState(true);
@@ -42,7 +43,7 @@ export function StatusChangeNotice({ audit }: { audit: StatusAudit }) {
         <span>
           {audit.firstRun
             ? `Titik audit pertama di perangkat ini dibuat ${fmt(audit.baseline.savedAt)}. Mulai sekarang, setiap perubahan status (kosong → kuning → hijau, kartu baru, atau yang mundur) di Papan, Gap Matrix, dan status Kurikulum akan muncul di sini.`
-            : `Tidak ada perubahan status sejak audit terakhir (${fmt(audit.baseline.savedAt)}).`}
+            : `Tidak ada perubahan status sejak titik audit ${pointName(audit.baseline)}.`}
           {!audit.storageOk && " Browser ini tidak mengizinkan penyimpanan, jadi titik audit tidak tersimpan."}
         </span>
       </p>
@@ -55,8 +56,13 @@ export function StatusChangeNotice({ audit }: { audit: StatusAudit }) {
         <button type="button" onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-left">
           <BellRing className="h-5 w-5 text-marine" />
           <span>
-            <span className="block text-sm font-extrabold text-navy">{n} perubahan status sejak audit terakhir</span>
-            <span className="block text-[11px] text-navy/70">Dibandingkan dengan titik audit {fmt(audit.baseline.savedAt)} (tersimpan di perangkat ini)</span>
+            <span className="block text-sm font-extrabold text-navy">
+              {n} perubahan status sejak {audit.baseline.origin === "seed" ? pointName(audit.baseline) : "audit terakhir"}
+            </span>
+            <span className="block text-[11px] text-navy/70">
+              Dibandingkan dengan titik audit {pointName(audit.baseline)}
+              {audit.baseline.origin === "seed" ? " (titik audit awal dari isi dokumen saat itu)" : " (tersimpan di perangkat ini)"}
+            </span>
           </span>
           {open ? <ChevronUp className="h-4 w-4 text-navy/60" /> : <ChevronDown className="h-4 w-4 text-navy/60" />}
         </button>

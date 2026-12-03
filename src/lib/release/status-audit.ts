@@ -14,7 +14,15 @@ import type { RoadmapReport } from "./roadmap-weeks";
 export type StatusLevel = "empty" | "waiting" | "yellow" | "green" | "manual" | "bug";
 export type StatusSource = "board" | "gap" | "roadmap";
 export type StatusEntry = { key: string; source: StatusSource; label: string; level: StatusLevel };
-export type StatusSnapshot = { v: 1; savedAt: string; entries: Record<string, StatusEntry> };
+export type StatusSnapshot = {
+  v: 1;
+  savedAt: string;
+  entries: Record<string, StatusEntry>;
+  /** auto = dibuat saat kunjungan pertama; seed = berkas titik audit awal; user = "Tandai sudah diaudit". */
+  origin?: "auto" | "seed" | "user";
+  /** Nama titik audit untuk tampilan, mis. "Akhir 1 Des 2026". */
+  label?: string;
+};
 
 export const SOURCE_LABEL: Record<StatusSource, string> = {
   board: "Papan",
@@ -146,8 +154,25 @@ export function describeLevel(level: StatusLevel | null): string {
   return level === null ? "Belum ada" : LEVEL_LABEL[level];
 }
 
-export function buildSnapshot(entries: Record<string, StatusEntry>, now = new Date()): StatusSnapshot {
-  return { v: 1, savedAt: now.toISOString(), entries };
+export function buildSnapshot(
+  entries: Record<string, StatusEntry>,
+  now = new Date(),
+  origin: StatusSnapshot["origin"] = "user",
+): StatusSnapshot {
+  return { v: 1, savedAt: now.toISOString(), entries, origin };
+}
+
+/**
+ * Titik audit yang dipakai: yang tersimpan di perangkat, kecuali bila itu dibuat
+ * otomatis dan berkas titik audit awal (seed) lebih tua. Titik audit yang ditandai
+ * pengguna tidak pernah ditimpa.
+ */
+export function chooseBaseline(saved: StatusSnapshot | null, seed: StatusSnapshot | null): { baseline: StatusSnapshot | null; use: "saved" | "seed" | "none" } {
+  if (saved && (saved.origin === "user" || !seed || Date.parse(seed.savedAt) >= Date.parse(saved.savedAt))) {
+    return { baseline: saved, use: "saved" };
+  }
+  if (seed) return { baseline: { ...seed, origin: "seed" }, use: "seed" };
+  return { baseline: null, use: "none" };
 }
 
 export function parseSnapshot(raw: string | null): StatusSnapshot | null {

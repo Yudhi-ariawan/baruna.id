@@ -4,6 +4,7 @@ import type { CurriculumDoc } from "@/lib/release/curriculum-outputs";
 import type { RoadmapReport } from "@/lib/release/roadmap-weeks";
 import {
   buildSnapshot,
+  chooseBaseline,
   collectStatuses,
   diffStatuses,
   parseSnapshot,
@@ -43,7 +44,9 @@ export type StatusAudit = {
 };
 
 /** doc null (belum masuk): tidak melakukan apa pun. */
-export function useStatusAudit(doc: { board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null } | null): StatusAudit {
+export function useStatusAudit(
+  doc: { board: ReadinessBoard; outputs: CurriculumDoc[]; roadmap: RoadmapReport | null; auditSeed?: string | null } | null,
+): StatusAudit {
   const current = useMemo(() => (doc ? collectStatuses(doc) : null), [doc]);
   const [baseline, setBaseline] = useState<StatusSnapshot | null>(null);
   const [firstRun, setFirstRun] = useState(false);
@@ -51,13 +54,14 @@ export function useStatusAudit(doc: { board: ReadinessBoard; outputs: Curriculum
 
   useEffect(() => {
     if (!current || baseline) return;
-    const saved = read();
-    if (saved) {
-      setBaseline(saved);
+    const chosen = chooseBaseline(read(), parseSnapshot(doc?.auditSeed ?? null));
+    if (chosen.baseline) {
+      if (chosen.use === "seed") setStorageOk(write(chosen.baseline));
+      setBaseline(chosen.baseline);
       return;
     }
-    // Never audited on this device: today's state becomes the first audit point.
-    const snap = buildSnapshot(current);
+    // Never audited on this device and no seed file: today's state becomes the first audit point.
+    const snap = buildSnapshot(current, new Date(), "auto");
     setStorageOk(write(snap));
     setBaseline(snap);
     setFirstRun(true);
@@ -74,7 +78,7 @@ export function useStatusAudit(doc: { board: ReadinessBoard; outputs: Curriculum
 
   const markAudited = useCallback(() => {
     if (!current) return;
-    const snap = buildSnapshot(current);
+    const snap = buildSnapshot(current, new Date(), "user");
     setStorageOk(write(snap));
     setBaseline(snap);
     setFirstRun(false);
