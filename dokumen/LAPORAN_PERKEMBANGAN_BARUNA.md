@@ -1,4 +1,4 @@
-# Laporan Perkembangan BARUNA (14 Oktober – 20 November 2026)
+# Laporan Perkembangan BARUNA (14 Oktober – 3 Desember 2026)
 
 Branch `intern-update`. Acuan: 51 slide proses bisnis. Rincian teknis per perbaikan ada di `CATATAN_PERBAIKAN.md`.
 Format tanggal di laporan ini: **tanggal/bulan/tahun** (04/11/2026 = 4 November 2026; di Windows tertulis 11/4/2026).
@@ -455,3 +455,94 @@ Format tanggal di laporan ini: **tanggal/bulan/tahun** (04/11/2026 = 4 November 
 - Butir lanjutan Slide 38 (catatan ketersediaan expert, daftar kandidat, konversi ke expert draft, penyetuju terpisah) menunggu arahan mentor.
 
 **Pengujian:** `test:service-requests` 19/45 sebelum migrasi `20261120010000` menjadi 45/45 sesudahnya; `test:service-request-notifications` 10/10; uji expert, siklus utama, Knowledge Hub, notifikasi, dan lencana lulus; `build` lulus. Diuji manual oleh saya: 10 langkah Penugasan Expert sesuai, dari kirim permintaan sampai selesai. Permintaan uji SR-2026-EDF9F78B disimpan sebagai bukti.
+
+## 20/11/2026 (lanjutan, Jumat, 20 November 2026)
+
+**Yang dibuat**
+- **Kolom Unggah PDF di Form Builder.** Formulir buatan admin kini bisa meminta lampiran PDF. Berkas disimpan di penyimpanan privat dan diperiksa lagi saat formulir dikirim. Operator mendapat keterangan bahwa kiriman hanya dibuka peninjau.
+- **Cek duplikat di Request a Training dan Knowledge Hub (Slide 25, 31).** Pengguna diperingatkan bila permintaan atau sumber yang sama sudah ada, termasuk tautan yang sama dalam bentuk lain (misalnya tautan YouTube dengan tambahan parameter).
+
+**Pengujian:** `test:cms` 54/54 dan uji lewat aplikasi 11/11 sesudah migrasi `20261120020000`; `test:duplicate-check` 22/22 sesudah migrasi `20261120030000` dan `20261120040000`; regresi lulus.
+
+## 23/11/2026 (Senin, 23 November 2026)
+
+**Yang dibuat**
+- **Hak Admin sesuai Slide 16.** Admin kini memegang hak penuh pengelolaan; Super Admin hanya menjadi pengaman untuk mengatur peran Admin/Super Admin.
+- **Aturan Kelulusan: minimal kehadiran per Course Offering (Slide 24).** Peserta yang kehadirannya kurang tidak bisa dinyatakan lulus.
+- **Penugasan Expert lanjutan (Slide 38):** catatan ketersediaan expert, usulan kandidat, dan persetujuan oleh orang kedua.
+- **Laporan per Minggu di halaman kesiapan rilis** mengikuti roadmap kurikulum, dan kode bukti bisa diklik untuk membuka Catatan Perbaikan.
+
+**Pengujian:** `test:admin-access` 23/23 (migrasi `20261123010000`), `test:completion-attendance` 16/16 (migrasi `20261123020000`), `test:service-requests` 66/66 dan notifikasinya 18/18 (migrasi `20261123030000`–`040000`); regresi lulus.
+
+## 24/11/2026 (Selasa, 24 November 2026)
+
+**Yang dibuat**
+- **Profile Claim (Slide 37/38):** admin bisa membuat profil expert tanpa akun, lalu pemiliknya mengklaim profil itu. Ada pemeriksaan kecocokan data dan penautan ke akun.
+
+**Yang diperbaiki**
+- **Kolom tanggal menolak tahun salah ketik** (misalnya 262026) dengan pesan yang jelas. Ini temuan uji manual Penugasan Expert.
+
+**Pengujian:** `test:profile-claim` 37/37 sesudah migrasi `20261124010000`–`020000`. Diuji manual oleh saya: Penugasan Expert lanjutan 9/9 langkah sesuai.
+
+## 26/11/2026 (Kamis, 26 November 2026)
+
+**Yang dibuat**
+- **Request a Training dengan TNA (Slide 25).** Permintaan pelatihan dianalisis kebutuhannya (TNA), diberi rekomendasi, lalu disetujui. Rekomendasi "program baru" otomatis menjadi draf Master Course, dan pemohon melihat hasil rekomendasinya.
+- **Laporan per Minggu** di halaman kesiapan rilis memakai tabel kurikulum (topik, deskripsi, output, bukti).
+
+**Yang diperbaiki**
+- Daftar reviewer menampilkan nama, bukan potongan ID.
+- Tombol Assign/ganti reviewer sempat gagal ("function not found"), dan tombol Reassign/Cancel reviewer tidak pernah tampil. Keduanya ditemukan saat uji manual TNA dan sudah diperbaiki.
+- Tampilan memuat (skeleton) di Konsol Kurasi tidak lagi menggambar menu publik di dalam konten.
+
+**Pengujian:** `test:tna` 58/58 sesudah migrasi `20261126010000`–`020000`; regresi permintaan pelatihan, konsol, dan notifikasi lulus. Diuji manual oleh saya: TNA langkah 1–10 sesuai.
+
+## 01/12/2026 (Selasa, 1 Desember 2026)
+
+**Yang dibuat**
+- **Penugasan reviewer tertutup otomatis** saat pengajuan selesai, dan rekomendasi reviewer hanya bisa disimpan atau ditarik lewat fungsi resmi.
+- **Notifikasi (3.2):** catatan pengiriman notifikasi dengan status terkirim/gagal dan percobaan ulang; **pengingat belajar** di lonceng (belum mulai, tidak aktif, kelas segera ditutup, tonggak 50%/100%); label "Info" untuk notifikasi informasi.
+- **Laporan Manajemen di Konsol Kurasi:** 19 indikator Academy, Permintaan Pelatihan, Knowledge Hub, dan Experts, dengan filter periode, grafik tren, dan kinerja layanan terhadap SLA.
+- **Pencarian dengan filter lanjutan** (jenis, topik, bahasa, tahun, negara, hanya terverifikasi) dan peringkat kecocokan.
+- **Akun:** lupa kata sandi lewat email, tombol tampilkan kata sandi, pesan Ubah Email sesuai hasil sebenarnya, dan formulir pendaftaran yang memeriksa nomor telepon dan email.
+- **Persiapan UAT:** rencana, 40 skenario per peran, dan lembar isian.
+
+**Yang diperbaiki**
+- Persetujuan ulang setelah revisi tidak lagi dihitung dua kali di Laporan Manajemen.
+
+**Pengujian:** `test:tna` 77/77 dan `test:training-requests` 34/34 (migrasi `20261201010000`, `20261201020000`); `test:notification-log` 20/20 (migrasi `20261201030000`); `test:learning-reminders` 22/22; `test:search` 22/22; `test:password-reset` 23/23; `test:contact-validation` 53/53; regresi lulus. Diuji manual oleh saya: Reassign/Cancel reviewer, skeleton konsol, notifikasi program baru, pengingat belajar, pendaftaran, dan lupa kata sandi.
+
+## 02/12/2026 (Rabu, 2 Desember 2026)
+
+**Yang dibuat**
+- **Video pembelajaran interaktif (permintaan trainer, Slide 41 dan 11–25).** Trainer mengunggah video dan menaruh kuis di menit tertentu. Peserta tidak bisa mempercepat atau melompati video, kuis sela wajib dijawab benar dengan kunci di server, dan progres tersimpan sehingga peserta melanjutkan tanpa mengulang. Ada subtitle, dan unggahan video bisa dilanjutkan bila koneksi putus.
+- **Formulir Submit Module tersimpan otomatis** di perangkat trainer, sehingga isian tidak hilang saat halaman tertutup atau dimuat ulang.
+- **Filter papan kesiapan rilis** per bulan, rentang tanggal, dan kata kunci.
+
+**Yang diperbaiki**
+- **Batas unggah video disamakan 50 MB** di formulir, server, dan penyimpanan. Sebelumnya formulir menulis 100 MB, padahal batas proyek 50 MB.
+
+**Pengujian:** uji langsung video interaktif 46/46 sesudah migrasi `20261202010000` (termasuk dua tab bersamaan dan 60 laporan posisi serentak); `test:module-form-autosave` 20/20; `test:readiness-filter` 11/11; regresi modul lulus.
+
+## 03/12/2026 (Kamis, 3 Desember 2026)
+
+**Yang dibuat**
+- **Pemberitahuan perubahan status** di halaman kesiapan rilis (kosong/kuning/hijau, baru, mundur) dibanding titik audit terakhir.
+- **Kuis akhir modul diacak per peserta.** Urutan soal dan pilihan berbeda untuk tiap peserta dan dinilai di server.
+- **Video interaktif lanjutan:** 1–10 soal per titik kuis dengan tanda posisi di video, Tempel Cepat dari naskah, soal tampil satu per satu, layar hasil saat jawaban salah, dan materi lain terkunci sampai video selesai.
+- **Sertifikat modul mandiri lewat persetujuan (Slide 24).** Peserta memeriksa identitasnya (perbaikan disimpan ke profil), lalu Approver/Admin menyetujui atau meminta perbaikan data. Sertifikat terbit dengan nomor unik yang bisa diverifikasi, identitas serta judul dan JP dibekukan saat terbit, dan ada konfirmasi sebelum menerbitkan.
+
+**Yang diperbaiki**
+- Hasil uji manual: isian formulir trainer dipulihkan otomatis setelah dimuat ulang; slot lampiran hanya menerima jenis berkasnya sendiri; isian pangkat di sertifikat memakai dropdown yang sama dengan profil.
+- Pratinjau sertifikat sebelum terbit **dihapus** agar tidak disalahgunakan. Pertanyaannya dicatat untuk mentor.
+- Audit sebelum uji: "Setujui terpilih" kini memeriksa data yang berubah, dan tahun nomor sertifikat memakai WIB.
+
+**Pelajaran yang didapat**
+- Uji manual oleh pengguna menemukan hal yang tidak tertangkap uji otomatis, seperti soal yang terpotong dan alur yang membingungkan.
+- Dokumen resmi seperti sertifikat butuh alur persetujuan dan data yang dibekukan saat terbit, bukan hanya tampilan.
+
+**Kendala**
+- Template sertifikat resmi, penandatangan, format nomor, boleh tidaknya pratinjau, dan lama penyimpanan sertifikat bila akun dihapus menunggu arahan mentor (MENUNGGU_ARAHAN_MENTOR butir 15).
+- Video sekitar satu jam tidak muat batas 50 MB dengan kualitas layak; perlu keputusan mentor.
+
+**Pengujian:** `test:quiz-shuffle` 23/23 dan lewat aplikasi 10/10; `test:status-audit` 18/18; uji langsung sertifikat modul 33/33 sesudah migrasi `20261203020000` dan `20261203030000`; uji tampilan otomatis alur Minta perbaikan data 30/30; migrasi `20261203010000` untuk beberapa soal per titik; regresi sertifikat dan kelulusan lulus; `build` lulus. Diuji manual oleh saya di laptop dan iPhone: unggah video, berkas 60 MB ditolak, unggahan berlanjut setelah koneksi putus, kuis sela, subtitle, video tidak bisa dipercepat, muat ulang melanjutkan posisi, serta alur sertifikat sampai terbit.
