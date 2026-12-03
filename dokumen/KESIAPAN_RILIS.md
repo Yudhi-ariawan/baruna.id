@@ -137,7 +137,10 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Migrasi `20261202010000` (pengecek baris 97) sudah dijalankan 2 Des.
   - Bukti: `test:interactive-video` 41/41, uji langsung database 46/46 (termasuk balapan dua tab/klik ganda dan 60 laporan posisi serentak), regresi modul lulus, serta `tsc`, lint, dan build lulus.
   - Audit bom waktu sebelum uji manual memperbaiki 7 celah, antara lain pemutar error bagi akun pratinjau, tautan video kedaluwarsa setelah 4 jam, dan unggahan ganda yang menyisakan berkas di penyimpanan.
-  - **Belum diuji manual** (dijadwalkan 3 Des): laptop dan HP, unggah dengan koneksi diputus. Bahan uji: video 3 menit (0,6 MB dan 35,7 MB), berkas 60 MB yang harus ditolak, dan subtitle.
+  - **Sebagian sudah diuji manual oleh pemilik proyek (3 Des):**
+    - Di laptop: isi formulir trainer dan unggah video, kuis sela beberapa soal per titik, jawaban salah menampilkan jumlah benar lalu mengulang, tab lain terkunci sampai video selesai. Temuan uji manual sudah diperbaiki (CATATAN 2da–2db).
+    - Di iPhone (lewat Wi-Fi yang sama): muat ulang di tengah video melanjutkan dari posisi terakhir, tidak mengulang dari awal.
+    - Belum: subtitle, unggah dengan koneksi diputus, berkas 60 MB yang harus ditolak. Bahan uji: video 3 menit (0,6 MB dan 35,7 MB) dan subtitle.
   - Perlu keputusan mentor: video sekitar 1 jam tidak muat 50 MB dengan kualitas layak (bagian E).
 - **Formulir Submit Module tersimpan otomatis (2 Des, CATATAN_PERBAIKAN 2cx):**
   - Isian trainer, termasuk soal kuis akhir dan kuis sela, tersimpan otomatis di browser perangkat itu. Setelah halaman tertutup atau dimuat ulang, trainer memilih **Pulihkan** atau **Buang**.
