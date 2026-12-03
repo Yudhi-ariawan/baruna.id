@@ -25,7 +25,8 @@ if (!url || !serviceKey || !anonKey) {
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 const stamp = Date.now();
-const password = "TddProfileClaim!2026#";
+// Random per run (like the other live tests); the temporary accounts are deleted at the end.
+const password = `Tdd-${Math.random().toString(36).slice(2)}-Aa1!`;
 const users = [];
 const expertIds = [];
 let passed = 0;
