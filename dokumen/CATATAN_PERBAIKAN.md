@@ -1687,6 +1687,13 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - daftar "Kuis sela di video ini" di bawah video (menit · jumlah soal · lulus/berikutnya);
   - lencana kuning **"Kuis sela dalam N detik · n soal"** muncul 5 detik sebelum video berhenti.
 - Komponen baru: `CheckpointList.tsx`.
+- **Temuan uji manual (3 Des):** lima soal sekaligus terpotong di area video, sehingga soal nomor 1 tidak terlihat. Sekarang:
+  - soal tampil **satu per satu** dengan "Soal 1 dari 5" dan garis progres;
+  - tombol Berikutnya aktif setelah soal dijawab, dan ada tombol Sebelumnya;
+  - di soal terakhir tombolnya Kirim Jawaban, dan semua jawaban dinilai sekaligus;
+  - percobaan baru mulai lagi dari soal 1;
+  - saat kuis muncul, area video memanjang (minimal 26rem) agar kartu soal muat di HP.
+- Dicek dengan Chrome otomatis sebagai peserta uji (hanya melihat, tanpa menjawab) di 1366×768, 1920×1080, dan 390×844: kartu soal muat di area video.
 
 **Data dan kompatibilitas:**
 - Bentuk baru `video_checkpoints = [{ id, at, questions: [{ id, question, options, correctAnswer }] }]`.

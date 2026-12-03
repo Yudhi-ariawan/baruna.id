@@ -501,7 +501,10 @@ export function InteractiveVideoPlayer({
       )}
       <div
         ref={containerRef}
-        className={`relative w-full overflow-hidden bg-black ${fullscreen ? "flex h-screen flex-col" : "aspect-video rounded-xl"}`}
+        className={`relative w-full overflow-hidden bg-black ${fullscreen ? "flex h-screen flex-col" : "aspect-video rounded-xl"}${
+          // The video is paused at a checkpoint: give the question card room on small screens.
+          gateOpen && !fullscreen ? " min-h-[26rem]" : ""
+        }`}
         onContextMenu={(e) => e.preventDefault()}
       >
         <video
