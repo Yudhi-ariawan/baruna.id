@@ -1708,7 +1708,17 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - `test:module-certificate` 15/15 (perubahan identitas, isian, pesan galat).
-- `test:module-certificate-live` dijalankan setelah migrasi.
+- `test:module-certificate-live` **24/24** setelah migrasi dijalankan 3 Des. Yang diuji:
+  - status dan identitas dari biodata; yang belum lulus ditolak;
+  - perbaikan nama tersimpan ke biodata; tulis langsung ditolak;
+  - peserta tidak bisa membuka antrean atau menyetujui;
+  - minta perbaikan (catatan wajib), perbaiki NIP, ajukan ulang;
+  - keputusan dengan data lama ditolak; disetujui dengan nomor unik; menyetujui dua kali ditolak;
+  - identitas dibekukan; tidak bisa mengajukan ulang setelah terbit;
+  - verifikasi publik dengan nama disamarkan; notifikasi lonceng;
+  - setujui sekaligus dengan nomor berbeda; 6 kejadian audit; data uji bersih.
+- Regresi lulus: completion-approval 26/26, certificate-path 27/27, certificate-sheet 13/13, console-badges 8/8, live-notifications 14/14, lifecycle.
+- Dicek di Chrome otomatis (hanya melihat): Tab 5 *peserta@example.com* menampilkan Periksa identitas; konsol admin menampilkan pilihan Modul Mandiri. Pratinjau di samping formulir terlalu sempit di layar 1366 px, jadi dipindah ke bawah formulir.
 - Build lulus.
 
 ---
@@ -3550,7 +3560,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96. **Sudah dijalankan di intern-update (1 Des).**
 - `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Sudah dijalankan di intern-update (2 Des).**
 - `20261203010000_interactive_video_multi_question.sql` (video interaktif: 1–10 soal per titik kuis, semua harus benar; kunci per soal; jumlah soal untuk penanda di video; `module_video_answer` menerima `_choices integer[]`; bentuk lama satu soal tetap dibaca). Lihat bagian 2da. **Jalankan setelah `20261202010000`, bersamaan dengan kode branch ini** (kode lama memanggil `module_video_answer` dengan `_choice`). Pengecek: baris 98. **Sudah dijalankan di intern-update (3 Des).**
-- `20261203020000_module_certificates.sql` (sertifikat modul mandiri lewat periksa identitas dan persetujuan: tabel `module_completions`, pengajuan khusus service role, keputusan Approver/Admin satu atau banyak, antrean konsol, verifikasi publik membaca sertifikat modul). Lihat bagian 2db. Jalankan setelah `20261021100000` (catatan lulus kuis) dan `20261020040000` (biodata), **bersamaan dengan kode branch ini**. Pengecek: baris 99. **Belum dijalankan.**
+- `20261203020000_module_certificates.sql` (sertifikat modul mandiri lewat periksa identitas dan persetujuan: tabel `module_completions`, pengajuan khusus service role, keputusan Approver/Admin satu atau banyak, antrean konsol, verifikasi publik membaca sertifikat modul). Lihat bagian 2db. Jalankan setelah `20261021100000` (catatan lulus kuis) dan `20261020040000` (biodata), **bersamaan dengan kode branch ini**. Pengecek: baris 99. **Sudah dijalankan di intern-update (3 Des).**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

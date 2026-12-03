@@ -136,7 +136,7 @@ export function ModuleCertificatePanel({
     <div>
       <Steps at={c.status === "pending_review" && !editing ? 2 : 1} />
       {showForm ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-navy"><UserCheck className="h-5 w-5 text-marine" /> Periksa identitas untuk sertifikat</h2>
             <p className="mb-4 mt-1 text-xs text-muted-foreground">
