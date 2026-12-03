@@ -18,6 +18,7 @@ import {
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 import { AttendanceRuleLine } from "@/components/baruna/learning/AttendanceRuleLine";
 import { eligibilityReasonText } from "@/lib/learning/learning.functions";
+import { ModuleCompletionsPanel } from "@/components/governance/completions/ModuleCompletionsPanel";
 
 export const Route = createFileRoute("/governance/completions")({
   head: () => ({ meta: [{ title: "Persetujuan Kelulusan — Konsol Kurasi" }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -34,6 +35,8 @@ const fmt = (d: string | null) => (d ? dateFmt.format(new Date(d)) : "-");
 
 function CompletionsPage() {
   const qc = useQueryClient();
+  // Course Offering (cohort) or self-paced trainer modules (migration 20261203020000).
+  const [scope, setScope] = useState<"offering" | "module">("offering");
   const [tab, setTab] = useState<CompletionStatus>("pending_review");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [remedialFor, setRemedialFor] = useState<string | null>(null);
@@ -99,6 +102,17 @@ function CompletionsPage() {
         </button>
       </div>
 
+      <div className="inline-flex rounded-xl border border-border bg-card p-1 text-sm font-semibold" role="tablist" aria-label="Jenis kelulusan">
+        {([["offering", "Course Offering"], ["module", "Modul Mandiri"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={scope === k} onClick={() => setScope(k)}
+            className={`rounded-lg px-3 py-1.5 ${scope === k ? "bg-marine text-white" : "text-muted-foreground hover:text-navy"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {scope === "module" ? <ModuleCompletionsPanel /> : (
+      <>
       <div className="flex flex-wrap gap-1 border-b border-border">
         {TABS.map((t) => (
           <button key={t.key} type="button" onClick={() => { setTab(t.key); setSelected(new Set()); setRemedialFor(null); }}
@@ -177,6 +191,8 @@ function CompletionsPage() {
         ))}
       </ul>
       <Pager {...paged} />
+      </>
+      )}
     </div>
   );
 }

@@ -1667,6 +1667,52 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2db. Sertifikat modul mandiri lewat periksa identitas dan persetujuan (3 Des; Slide 24 PB-ACA-05, backlog FB-20; keputusan pemilik proyek)
+
+**Sebelumnya:**
+- Lulus kuis akhir modul mandiri langsung menampilkan sertifikat yang dibuat di browser.
+- Tidak ada persetujuan, dan nomornya sama untuk semua orang (`B.589/BDA/RSDM.510/V/2026`).
+- Tidak ada catatan di server, dan identitas dibaca dari biodata saat dibuka.
+- Slide 24 mewajibkan *Review Completion → Approval Completion → Certificate Record* lewat backend dan audit trail, dengan Admin/Operator memeriksa kelengkapan data akhir.
+
+**Sekarang:**
+
+1. **Peserta lulus kuis** (server: `completion_source = 'server_quiz'`). Tab 5 menampilkan tiga langkah: *Periksa identitas → Persetujuan Approver/Admin → Sertifikat terbit*.
+2. **Periksa identitas** (`IdentityCheckForm`):
+   - 7 kolom yang tercetak (nama dengan gelar, NIP, tempat/tanggal lahir, jabatan, pangkat/golongan, instansi), terisi dari biodata resmi, dengan pratinjau sertifikat tanpa nomor.
+   - Perbaikan disimpan ke **biodata dan profil akun** lewat `participant_biodata_save` (aturan biodata yang sama), lalu dipakai untuk sertifikat ini dan berikutnya.
+   - Identitas pengajuan **diambil server dari tabel biodata**, bukan dari isian browser.
+   - Kalau biodata belum ada, peserta diarahkan ke `/academy/daftar-peserta`.
+3. **Menunggu persetujuan:** peserta melihat statusnya dan masih bisa memperbaiki data yang diajukan.
+4. **Konsol Kurasi → Persetujuan Kelulusan → Modul Mandiri** (`ModuleCompletionsPanel`):
+   - Tab: Menunggu persetujuan, Menunggu perbaikan data, dan Disetujui.
+   - Tiap baris menampilkan nilai, tanggal lulus, identitas lengkap, nama akun bila berbeda, dan tanda **"Identitas diperbarui peserta saat mengajukan"**.
+   - Keputusan: **Setujui** atau **Minta perbaikan data** (catatan minimal 5 karakter), plus **Setujui terpilih** (maks. 200).
+   - Approver/Admin/Super Admin memutuskan; Operator dan Reviewer hanya melihat. Pengajuan sendiri harus diputuskan orang lain.
+   - Badge menu ikut menghitung pengajuan modul.
+5. **Sertifikat terbit dari server:**
+   - nomor unik `BARUNA-MODUL-YYYY-000001-XXXXXX` (format sementara sampai nomor resmi diputuskan, Gap Matrix B17);
+   - **identitas dibekukan** saat disetujui, jadi perubahan biodata belakangan tidak ikut;
+   - unduh PDF dan tautan **verifikasi publik** (`verify_certificate` kini juga membaca sertifikat modul, nama pemegang disamarkan);
+   - label "CONTOH / BELUM RESMI" tetap ada.
+6. **Notifikasi lonceng** untuk peserta: "Sertifikat terbit" (dengan nomor) atau "Perbaiki data sertifikat" (dengan catatan Approver).
+7. Semua langkah tercatat di audit trail (`governance_audit_log`): pengajuan, permintaan perbaikan, dan penerbitan.
+8. Sidebar ruang belajar kini berisi tombol "Lihat Sertifikat" (menuju Tab 5), bukan unduh langsung.
+
+**Migrasi `20261203020000_module_certificates.sql`** (pengecek baris 99):
+- tabel `module_completions` (RLS: peserta hanya membaca miliknya, tanpa izin tulis);
+- `module_certificate_submit` (khusus service role; memeriksa lulus dan biodata, kunci per peserta/modul);
+- `module_completion_decide` dan `_many` (peran pemutus, kunci baris, cek data lama, cek lulus ulang);
+- `module_completion_overview`;
+- `verify_certificate` diperluas.
+
+**Uji:**
+- `test:module-certificate` 15/15 (perubahan identitas, isian, pesan galat).
+- `test:module-certificate-live` dijalankan setelah migrasi.
+- Build lulus.
+
+---
+
 ## 2da. Video interaktif: beberapa soal per titik kuis dan tanda kuis di video (3 Des; permintaan pemilik proyek)
 
 **Permintaan:** satu titik kuis berisi beberapa soal (misalnya 5), kalau ada yang salah video kembali, dan peserta tahu di menit berapa ada soal.
@@ -3504,6 +3550,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261201030000_notification_log.sql` (Notifikasi 3.2 hari 1: tabel catatan pengiriman notifikasi dengan status terkirim/gagal, percobaan ulang, dan fungsi antre/klaim/lapor khusus service role). Lihat bagian 2co. Tidak bergantung pada migrasi lain selain `has_rbac_role`. Pengecek: baris 96. **Sudah dijalankan di intern-update (1 Des).**
 - `20261202010000_interactive_video.sql` (video interaktif modul: batas video 50 MB di bucket dan pemeriksa lampiran, subtitle `text/vtt`, kunci jawaban kuis sela, progres tontonan per peserta, fungsi sesi/laporan posisi/soal/jawaban/kesiapan kuis akhir khusus service role; Knowledge Hub tidak membawa rancangan video). Lihat bagian 2cw. Jalankan setelah `20261021010000` dan `20261020020000`. Pengecek: baris 97. **Sudah dijalankan di intern-update (2 Des).**
 - `20261203010000_interactive_video_multi_question.sql` (video interaktif: 1–10 soal per titik kuis, semua harus benar; kunci per soal; jumlah soal untuk penanda di video; `module_video_answer` menerima `_choices integer[]`; bentuk lama satu soal tetap dibaca). Lihat bagian 2da. **Jalankan setelah `20261202010000`, bersamaan dengan kode branch ini** (kode lama memanggil `module_video_answer` dengan `_choice`). Pengecek: baris 98. **Sudah dijalankan di intern-update (3 Des).**
+- `20261203020000_module_certificates.sql` (sertifikat modul mandiri lewat periksa identitas dan persetujuan: tabel `module_completions`, pengajuan khusus service role, keputusan Approver/Admin satu atau banyak, antrean konsol, verifikasi publik membaca sertifikat modul). Lihat bagian 2db. Jalankan setelah `20261021100000` (catatan lulus kuis) dan `20261020040000` (biodata), **bersamaan dengan kode branch ini**. Pengecek: baris 99. **Belum dijalankan.**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

@@ -127,6 +127,41 @@ export async function buildCompletionNotifications(userId: string): Promise<RawN
   });
 }
 
+/** Self-paced module certificates (PB-ACA-05, migration 20261203020000): issued or data to fix. */
+export async function buildModuleCertificateNotifications(userId: string): Promise<RawNotif[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabaseAdmin as any;
+  const { data, error } = await db
+    .from("module_completions")
+    .select("id, module_id, status, decided_at, decision_note, certificate_number, module_registry(title)")
+    .eq("user_id", userId)
+    .in("status", ["approved", "data_fix"])
+    .not("decided_at", "is", null)
+    .order("decided_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error(error.message);
+  type Row = { id: string; module_id: string; status: string; decided_at: string; decision_note: string | null; certificate_number: string | null; module_registry: { title: string } | null };
+  return ((data ?? []) as Row[]).map((c) => {
+    const title = c.module_registry?.title ?? "Modul";
+    const approved = c.status === "approved";
+    return {
+      id: `module-cert-${c.id}-${c.status}-${c.decided_at}`,
+      subjectId: `module-cert-${c.id}`,
+      type: approved ? ("approved" as const) : ("revision_requested" as const),
+      title: approved ? `Sertifikat terbit: "${title}"` : `Perbaiki data sertifikat: "${title}"`,
+      body: approved
+        ? `Sertifikat Anda disetujui dengan nomor ${c.certificate_number ?? "-"}. Unduh di Tab 5 ruang belajar modul.`
+        : c.decision_note ?? "Approver meminta perbaikan data identitas sebelum sertifikat diterbitkan.",
+      subjectKind: "other" as const,
+      subjectTitle: title,
+      targetUrl: `/academy/learn/${c.module_id}`,
+      createdAt: c.decided_at,
+      actorName: "BARUNA Academy",
+    };
+  });
+}
+
 export async function buildModuleUpdateNotifications(userId: string): Promise<RawNotif[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -424,7 +424,15 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_answer'
                     AND pg_get_function_identity_arguments(oid) LIKE '%integer[]%')
       AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_video_answer'
-                        AND pg_get_function_identity_arguments(oid) NOT LIKE '%integer[]%'))
+                        AND pg_get_function_identity_arguments(oid) NOT LIKE '%integer[]%')),
+  (99, '20261203020000_module_certificates',
+      to_regclass('public.module_completions') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_certificate_submit' AND prosrc LIKE '%_module_identity_snapshot%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_completion_decide_one' AND prosrc LIKE '%BARUNA-MODUL-%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_overview')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_decide_many')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'verify_certificate' AND prosrc LIKE '%module_completions%')
+      AND NOT has_table_privilege('authenticated', 'public.module_completions', 'INSERT'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

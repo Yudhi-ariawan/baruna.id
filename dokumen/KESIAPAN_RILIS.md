@@ -14,9 +14,9 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 97 baris;
+- pengecek `check_migrations.sql` kini 99 baris (98 sudah dijalankan 3 Des; 99 sertifikat modul belum);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
-- database `main` belum dicek. Migrasi 92–97 harus dijalankan di sana sebelum merge.
+- database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 
 Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah berjalan di branch/database `main`. Hal ini belum diverifikasi dari sisi intern-update.
 
@@ -112,6 +112,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Sertifikat modul mandiri lewat periksa identitas dan persetujuan (3 Des, Slide 24 PB-ACA-05, FB-20, CATATAN_PERBAIKAN 2db):**
+  - Lulus kuis tidak lagi langsung menerbitkan sertifikat. Peserta memeriksa identitas, dan perbaikan disimpan ke biodata dan profil akun. Lalu mengajukan.
+  - Approver/Admin memutuskan di Konsol Kurasi → Persetujuan Kelulusan → Modul Mandiri: Setujui (sertifikat terbit, nomor unik, identitas dibekukan) atau Minta perbaikan data. Operator dan Reviewer hanya melihat.
+  - Sertifikat bisa diverifikasi publik. Peserta mendapat notifikasi, dan semua langkah tercatat di audit trail.
+  - Bukti: `test:module-certificate` 15/15, build lulus; uji langsung dijalankan setelah migrasi `20261203020000` (pengecek baris 99).
+  - **Belum diuji manual.** Label "CONTOH / BELUM RESMI" dan format nomor masih sementara (menunggu keputusan B17).
 - **Kuis akhir modul diacak per peserta (3 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2cz):**
   - Urutan soal dan pilihan kuis akhir modul berbeda untuk tiap peserta, dan tetap sama bagi peserta yang sama. Pengacakan dan penilaian di server, kunci jawaban tetap tidak terkirim sebelum lulus.
   - Menyalin jawaban peserta lain tidak lulus (uji: 20).

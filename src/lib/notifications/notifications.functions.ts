@@ -12,6 +12,7 @@ import {
 } from "./workflow-notifications.server";
 import {
   buildCompletionNotifications,
+  buildModuleCertificateNotifications,
   buildEnrollmentDecisionNotifications,
   buildModuleUpdateNotifications,
 } from "./learning-notifications.server";
@@ -503,7 +504,11 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       buildReviewerAssignmentNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildTrainingNeedLane().catch(() => [] as RawNotif[]),
       buildModuleUpdateNotifications(context.userId).catch(() => [] as RawNotif[]),
-      buildCompletionNotifications(context.userId).catch(() => [] as RawNotif[]),
+      // Course Offering completions and self-paced module certificates (migration 20261203020000).
+      Promise.all([
+        buildCompletionNotifications(context.userId).catch(() => [] as RawNotif[]),
+        buildModuleCertificateNotifications(context.userId).catch(() => [] as RawNotif[]),
+      ]).then(([course, moduleCerts]) => [...course, ...moduleCerts]),
       buildEnrollmentDecisionNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildRoleRequestNotifications(context.userId).catch(() => [] as RawNotif[]),
       serviceLaneRoles()

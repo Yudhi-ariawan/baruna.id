@@ -35,16 +35,7 @@ import {
 import { AcademyShell } from "@/components/baruna/academy/AcademyShell";
 import { Toaster } from "@/components/baruna/Toaster";
 import { barunaToast } from "@/lib/downloads";
-import {
-  downloadCertificatePdf,
-  openCertificatePdf,
-  formatTodayIndonesian,
-  formatTanggalIndo,
-  numberToIndonesianWords,
-  type CertificateData,
-} from "@/lib/certificate";
-import { getMyParticipantBiodata } from "@/lib/academy/participant-biodata.functions";
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useShortCourses,
   syncWithCloud,
@@ -53,6 +44,7 @@ import {
 import { gradePublishedModuleQuiz, type PublishedModuleDetail, type QuizGradeResult } from "@/lib/learning/learning.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { InteractiveVideoPlayer } from "@/components/baruna/academy/interactive-video/InteractiveVideoPlayer";
+import { ModuleCertificatePanel } from "@/components/baruna/academy/module-certificate/ModuleCertificatePanel";
 
 function getDynamicModuleSlides(module: PublishedModuleDetail) {
   const slides = [];
@@ -258,15 +250,11 @@ function InlinePdfReader({
 
 export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDetail }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { get, isCompleted } = useShortCourses();
   const enrollment = get(module.id);
   const done = isCompleted(module.id);
 
-  const { data: myBioRes } = useQuery({
-    queryKey: ["my-participant-biodata"],
-    queryFn: () => getMyParticipantBiodata(),
-    staleTime: 30 * 1000,
-  });
 
   const dynamicSlides = getDynamicModuleSlides(module);
   const dynamicQuizQuestions = getDynamicModuleQuiz(module);
@@ -402,7 +390,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
     if (graded.passed) {
       // The pass is recorded on the server; refresh the local copy from it.
       await syncWithCloud();
-      barunaToast(`Selamat! Anda lulus dengan nilai ${graded.score}% (batas lulus ${graded.passingScore}%). Kelulusan tercatat di server.`);
+      barunaToast(`Selamat! Anda lulus dengan nilai ${graded.score}% (batas lulus ${graded.passingScore}%). Periksa identitas Anda di Tab 5 lalu ajukan sertifikat.`);
+      void queryClient.invalidateQueries({ queryKey: ["module-certificate", module.id] });
       setActiveTab("certificate");
     } else {
       barunaToast(`Nilai Anda ${graded.score}%, di bawah batas lulus ${graded.passingScore}%. Silakan pelajari materi lalu coba lagi.`);
@@ -414,37 +403,6 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
     setQuizAnswers({});
     setQuizSubmitted(false);
     setQuizScore(null);
-  };
-
-  const getCertData = (): CertificateData => {
-    const bio = myBioRes?.biodata;
-    const certNumber = `B.589/BDA/RSDM.510/V/${new Date().getFullYear()}`;
-    return {
-      name: bio?.nama || myBioRes?.prefill.nama || "Peserta Pelatihan",
-      country: "Indonesia",
-      program: module.title,
-      dates: formatTodayIndonesian(),
-      certNo: certNumber,
-      verifyUrl: `${typeof window !== "undefined" ? window.location.origin : "https://baruna.kkp.go.id"}/academy/certification?verify=${module.id}`,
-      nip: bio?.nip || null,
-      tempatLahir: bio?.tempatLahir || null,
-      tanggalLahir: bio?.tanggalLahir || null,
-      pangkatGolongan: bio?.pangkatGolongan || null,
-      jabatan: bio?.jabatan || myBioRes?.prefill.jabatan || null,
-      instansi: bio?.instansiUnitKerja || myBioRes?.prefill.instansi || null,
-      workUnit: bio?.instansiUnitKerja || myBioRes?.prefill.instansi || null,
-      photoUrl: bio?.fotoUrl || null,
-      learningHours: module.hours || 8,
-    };
-  };
-
-  const handleDownloadCertificate = () => {
-    downloadCertificatePdf(getCertData());
-    barunaToast("Completion certificate downloaded successfully!");
-  };
-
-  const handleOpenCertificate = () => {
-    openCertificatePdf(getCertData());
   };
 
   const topic = module.topic;
@@ -666,13 +624,13 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
                 <Award className="h-4 w-4" /> Module Completed
               </p>
               <p className="mt-1 text-success/80">
-                Nilai kuis resmi: <strong>{enrollment?.score ?? quizScore ?? "-"}%</strong>. Kelulusan tercatat di server BARUNA.
+                Nilai kuis resmi: <strong>{enrollment?.score ?? quizScore ?? "-"}%</strong>. Kelulusan tercatat di server BARUNA. Sertifikat terbit setelah identitas diperiksa dan disetujui.
               </p>
               <button
-                onClick={handleDownloadCertificate}
+                onClick={() => goTab("certificate")}
                 className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition"
               >
-                <Download className="h-3.5 w-3.5" /> Download Certificate (PDF)
+                <Award className="h-3.5 w-3.5" /> Lihat Sertifikat
               </button>
             </div>
           ) : (
@@ -1606,186 +1564,14 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
         {activeTab === "certificate" && (
           <div className="space-y-6">
             <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-              {done ? (
-                <div className="text-center py-4">
-                  <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-amber-500/10 text-amber-600 mb-4">
-                    <Trophy className="h-9 w-9" />
-                  </div>
-                  <h2 className="font-display text-2xl font-extrabold text-navy">
-                    Congratulations on Completing the Module!
-                  </h2>
-                  <p className="mx-auto mt-1.5 max-w-lg text-xs text-muted-foreground leading-relaxed">
-                    You have completed all learning activities and passed the module assessment. Your official certificate has been issued.
-                  </p>
-
-                  {/* Official KKP STTP Certificate Card */}
-                  <div className="mx-auto mt-6 max-w-2xl rounded-2xl border-2 border-navy/20 bg-card p-6 sm:p-8 text-left shadow-card">
-                    {/* Header: Title & Nomor Surat */}
-                    <div className="text-center pb-4 border-b border-border">
-                      <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-700">
-                        <Award className="h-7 w-7" />
-                      </div>
-                      <h3 className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wide text-navy">
-                        SURAT TANDA TAMAT PELATIHAN
-                      </h3>
-                      <p className="mt-0.5 font-mono text-xs font-semibold text-muted-foreground">
-                        Nomor : B.589/BDA/RSDM.510/V/2026
-                      </p>
-                      <p className="mt-3 text-[11px] leading-relaxed text-foreground/80 text-justify sm:text-center">
-                        Pusat Pelatihan dan Penyuluhan Kelautan dan Perikanan berdasarkan Undang-undang Nomor 20 Tahun 2023 tentang Aparatur Sipil Negara, serta ketentuan pelaksanaannya menyatakan bahwa :
-                      </p>
-                    </div>
-
-                    {/* Identitas Peserta: Foto di Kiri + 7 Kolom Identitas Resmi di Kanan */}
-                    <div className="my-5 flex flex-col sm:flex-row items-start gap-4 sm:gap-6 rounded-xl border border-border/80 bg-muted/20 p-4">
-                      {/* Pas Foto Resmi */}
-                      <div className="shrink-0 mx-auto sm:mx-0 text-center">
-                        <div className="relative h-36 w-28 overflow-hidden rounded border border-navy/30 bg-red-600 shadow-xs">
-                          {myBioRes?.biodata?.fotoUrl ? (
-                            <img
-                              src={myBioRes.biodata.fotoUrl}
-                              alt="Pas Foto Peserta"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="grid h-full w-full place-items-center text-center text-white p-2">
-                              <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider">Pas Foto</p>
-                                <p className="text-[8px] opacity-80">3 x 4 Resmi</p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                        <span className="mt-1.5 inline-block text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                          ✓ Pas foto resmi
-                        </span>
-                      </div>
-
-                      {/* 7 Kolom Identitas Lengkap Sesuai Form */}
-                      <div className="flex-1 w-full text-xs space-y-1.5">
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">Nama</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 font-bold text-navy">
-                            {myBioRes?.biodata?.nama || myBioRes?.prefill.nama || "Peserta Pelatihan"}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">NIP</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 font-mono font-medium text-foreground">
-                            {myBioRes?.biodata?.nip || "-"}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">Tempat Lahir</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 text-foreground">
-                            {myBioRes?.biodata?.tempatLahir || "-"}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">Tanggal Lahir</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 text-foreground">
-                            {formatTanggalIndo(myBioRes?.biodata?.tanggalLahir) || "-"}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">Pangkat/ Gol. Ruang</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 text-foreground">
-                            {myBioRes?.biodata?.pangkatGolongan || "-"}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">Jabatan</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 text-foreground">
-                            {myBioRes?.biodata?.jabatan || myBioRes?.prefill.jabatan || "-"}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-12 gap-1 py-0.5">
-                          <span className="col-span-5 sm:col-span-4 text-muted-foreground font-medium">Instansi</span>
-                          <span className="col-span-1 text-center text-muted-foreground">:</span>
-                          <span className="col-span-6 sm:col-span-7 text-foreground">
-                            {myBioRes?.biodata?.instansiUnitKerja || myBioRes?.prefill.instansi || "Kementerian Kelautan dan Perikanan"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Pernyataan Kelulusan Pelatihan */}
-                    <div className="my-4 text-center">
-                      <p className="text-xs text-foreground/80">Telah mengikuti pengembangan kompetensi melalui pelatihan :</p>
-                      <h4 className="mt-1 font-display text-base font-bold text-navy">{module.title}</h4>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        oleh Balai Diklat Aparatur Kementerian Kelautan dan Perikanan metode full e-learning meliputi {module.hours || 8} ({numberToIndonesianWords(module.hours || 8)}) jam pelajaran (JP).
-                      </p>
-                    </div>
-
-                    {/* Footer: QR Code & Pengesahan Pejabat */}
-                    <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border pt-4 text-xs">
-                      <div className="flex items-center gap-3">
-                        <div className="h-16 w-16 rounded-lg border border-border bg-white p-1 shadow-2xs flex items-center justify-center text-center">
-                          <span className="font-mono text-[9px] text-muted-foreground leading-tight">QR CODE<br/>VERIFIED<br/>OFFICIAL</span>
-                        </div>
-                        <div>
-                          <span className="text-emerald-700 font-bold flex items-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Terverifikasi Resmi
-                          </span>
-                          <p className="font-mono text-[10px] text-muted-foreground">Nomor: B.589/BDA/RSDM.510/V/2026</p>
-                        </div>
-                      </div>
-
-                      <div className="text-center sm:text-right">
-                        <p className="text-[11px] text-muted-foreground">{formatTodayIndonesian()}</p>
-                        <p className="font-semibold text-navy text-[11px]">Kepala Pusat Pelatihan Kelautan dan Perikanan</p>
-                        <p className="mt-6 font-bold text-navy text-xs underline decoration-navy/40">Lilly Aprilya Pregiwati</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      onClick={handleDownloadCertificate}
-                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition"
-                    >
-                      <Download className="h-4 w-4" /> Download Official Certificate (PDF)
-                    </button>
-                    <button
-                      onClick={handleOpenCertificate}
-                      className="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-card px-5 py-3 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition"
-                    >
-                      <ExternalLink className="h-4 w-4" /> Preview / Buka di Tab Baru
-                    </button>
-                    <Link
-                      to="/academy/learn"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground hover:bg-muted transition"
-                    >
-                      Back to My Learning Dashboard
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-10">
-                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-muted text-muted-foreground mb-4">
-                    <Award className="h-7 w-7" />
-                  </div>
-                  <h2 className="font-display text-lg font-bold text-navy">
-                    Certificate Not Yet Available
-                  </h2>
-                  <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-                    Complete all learning activities (Video, Module Material, Presentation Slides) and achieve a minimum assessment score of <strong>{passingScore}%</strong> to issue your completion certificate.
-                  </p>
-                  <button
-                    onClick={() => setActiveTab("quiz")}
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-marine px-5 py-2.5 text-xs font-bold text-white hover:bg-marine/90 transition shadow-xs"
-                  >
-                    Open Assessment Quiz Now <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
+              {/* PB-ACA-05 (Slide 24): identity check -> approval -> certificate issued by the server. */}
+              <ModuleCertificatePanel
+                moduleId={module.id}
+                moduleTitle={module.title}
+                hours={module.hours || 8}
+                passingScore={passingScore}
+                onOpenQuiz={() => goTab("quiz")}
+              />
             </div>
           </div>
         )}

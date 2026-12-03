@@ -45,7 +45,7 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
       publications: () => review("knowledge_resource"),
       trainingNeeds: () => trainingNeedWork(access.menus.trainingNeeds?.decide ?? false),
       enrollments: () => head("course_enrollment_applications").eq("status", "pending"),
-      completions: () => head("course_completions").eq("status", "pending_review"),
+      completions: () => completionWork(),
       programs: () => head("academy_program_drafts").eq("status", "submitted"),
       masterData: () => head("master_data_change_requests").eq("status", "pending"),
       // Drafts waiting for a decision, plus new submissions of forms marked "notify on submit"
@@ -67,6 +67,16 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
       ]);
       if (open.error) return { count: null, error: open.error };
       return { count: (open.count ?? 0) + (tna.error ? 0 : (tna.count ?? 0)), error: null };
+    };
+    // Persetujuan Kelulusan: Course Offering plus self-paced module certificates
+    // (module_completions, migration 20261203020000; left out before it).
+    const completionWork = async () => {
+      const [course, mod] = await Promise.all([
+        head("course_completions").eq("status", "pending_review"),
+        head("module_completions").eq("status", "pending_review"),
+      ]);
+      if (course.error) return { count: null, error: course.error };
+      return { count: (course.count ?? 0) + (mod.error ? 0 : (mod.count ?? 0)), error: null };
     };
     const cmsWork = async () => {
       const [drafts, subs] = await Promise.all([
