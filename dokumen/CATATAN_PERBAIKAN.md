@@ -1806,6 +1806,16 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Pemeriksaan isian per kolom, sama gayanya dengan formulir lain. Server memeriksa ulang (`videoInteractivePayloadError` + `assertModuleAttachments`), dan database memeriksa video serta subtitle harus dari folder trainer sendiri.
 - Rancangan ikut alur review biasa. Saat modul disetujui, kunci jawaban dipindah pemicu database ke tabel `module_video_answer_keys` (hanya service role), sama seperti kunci kuis akhir.
 
+**Temuan uji manual 3 Des:**
+- Masalah: setiap slot lampiran menerima semua jenis berkas. Video sempat masuk ke slot "Quiz / assessment", sehingga editor video interaktif tidak melihatnya.
+- Sekarang tiap slot hanya menerima jenis berkas dari `MODULE_ATTACHMENT_DEFINITIONS`:
+  - video hanya di Learning video;
+  - PDF/DOC/DOCX untuk kuis, panduan, evaluasi, latihan;
+  - PDF untuk dokumen modul;
+  - PDF/PPT/PPTX untuk slide;
+  - JPG/PNG untuk sampul.
+- Pesan galat menyebut slot dan format yang diterima.
+
 **Peserta (ruang belajar modul, Tab 1, `InteractiveVideoPlayer`):**
 - Pemutar sendiri tanpa menu kecepatan:
   - kecepatan dikunci 1x (diubah lewat cara lain pun dikembalikan);

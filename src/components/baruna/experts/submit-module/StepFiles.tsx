@@ -1,7 +1,17 @@
 import { CheckCircle2, FileText, Upload, Video, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getUploadSizeError } from "@/lib/storage/upload-limits";
-import { MODULE_ATTACHMENTS_BUCKET } from "@/lib/experts/module-attachments";
+import { MODULE_ATTACHMENTS_BUCKET, MODULE_ATTACHMENT_DEFINITIONS } from "@/lib/experts/module-attachments";
+
+/** Allowed file kinds per slot, from the attachment definitions (same labels as RESOURCES). */
+const DEFINITION_BY_LABEL = new Map(MODULE_ATTACHMENT_DEFINITIONS.map((d) => [d.label, d]));
+function slotExtensions(label: string): string[] | null {
+  const def = DEFINITION_BY_LABEL.get(label);
+  return def ? def.accept.split(",").filter((a) => a.startsWith(".")).map((a) => a.slice(1).toLowerCase()) : null;
+}
+function slotAccept(label: string): string {
+  return DEFINITION_BY_LABEL.get(label)?.accept ?? MODULE_ATTACHMENT_ACCEPT;
+}
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import { Section } from "./FormPrimitives";
 import { InteractiveVideoEditor } from "./InteractiveVideoEditor";
@@ -157,12 +167,23 @@ export function StepFiles({
                     type="file"
                     id={inputId}
                     className="hidden"
-                    accept={MODULE_ATTACHMENT_ACCEPT}
+                    accept={slotAccept(r)}
                     onChange={(e) => {
                       const picked = e.target.files?.[0];
                       e.target.value = "";
                       if (!picked) return;
                       const ext = (picked.name.split(".").pop() || "").toLowerCase();
+                      // Each slot takes only its own kind of file (found in manual test 3 Des:
+                      // a video went into the quiz slot, so the interactive video never saw it).
+                      const slotExts = slotExtensions(r);
+                      if (slotExts && !slotExts.includes(ext)) {
+                        setError(
+                          isId
+                            ? `"${picked.name}" tidak cocok untuk slot "${r}". Slot ini hanya menerima: ${slotExts.map((x) => x.toUpperCase()).join(", ")}.`
+                            : `"${picked.name}" does not fit "${r}". This slot accepts: ${slotExts.map((x) => x.toUpperCase()).join(", ")}.`,
+                        );
+                        return;
+                      }
                       if (!MODULE_ATTACHMENT_EXTENSIONS.includes(ext)) {
                         setError(
                           isId
