@@ -1,13 +1,35 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, Award, Clock, Download, ExternalLink, Loader2, Pencil, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, Award, Clock, Download, ExternalLink, Eye, Loader2, Pencil, ShieldCheck, UserCheck } from "lucide-react";
 import { barunaToast } from "@/lib/downloads";
 import { downloadCertificatePdf, formatTanggalIndo, openCertificatePdf, type CertificateData } from "@/lib/certificate";
 import { getMyModuleCertificate, submitModuleCertificate } from "@/lib/learning/module-certificate.functions";
 import type { CertificateIdentity, CertificateIdentityField } from "@/lib/learning/module-certificate";
 import { CertificatePreview } from "./CertificatePreview";
 import { IdentityCheckForm } from "./IdentityCheckForm";
+
+/** Data PDF sertifikat dari identitas; certNo/issuedAt kosong = pratinjau sebelum terbit. */
+function certificateData(id: CertificateIdentity, moduleTitle: string, hours: number, certNo: string | null, issuedAt: string | null): CertificateData {
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://baruna.kkp.go.id";
+  return {
+    name: id.nama,
+    country: "Indonesia",
+    program: moduleTitle,
+    dates: issuedAt ? formatTanggalIndo(issuedAt.slice(0, 10)) : "Pratinjau — belum terbit",
+    certNo: certNo ?? "PRATINJAU — BELUM TERBIT",
+    verifyUrl: certNo ? `${origin}/academy/certification?verify=${encodeURIComponent(certNo)}` : `${origin}/academy/certification`,
+    nip: id.nip,
+    tempatLahir: id.tempatLahir,
+    tanggalLahir: id.tanggalLahir,
+    pangkatGolongan: id.pangkatGolongan,
+    jabatan: id.jabatan,
+    instansi: id.instansiUnitKerja,
+    workUnit: id.instansiUnitKerja,
+    photoUrl: id.fotoUrl ?? null,
+    learningHours: hours,
+  };
+}
 
 const Steps = ({ at }: { at: 1 | 2 | 3 }) => (
   <ol className="mb-5 grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
@@ -41,6 +63,8 @@ export function ModuleCertificatePanel({
   const loadFn = useServerFn(getMyModuleCertificate);
   const submitFn = useServerFn(submitModuleCertificate);
   const [editing, setEditing] = useState(false);
+  // What the participant is typing, shown live in the preview before submitting.
+  const [draft, setDraft] = useState<Partial<Record<CertificateIdentityField, string>>>({});
   const key = ["module-certificate", moduleId];
   const q = useQuery({ queryKey: key, queryFn: () => loadFn({ data: { moduleId } }), staleTime: 10_000, refetchOnWindowFocus: true });
   const submitM = useMutation({
@@ -87,23 +111,7 @@ export function ModuleCertificatePanel({
 
   if (c.status === "approved" && c.submittedIdentity && c.certificateNumber) {
     const id = c.submittedIdentity;
-    const data: CertificateData = {
-      name: id.nama,
-      country: "Indonesia",
-      program: moduleTitle,
-      dates: c.issuedAt ? formatTanggalIndo(c.issuedAt.slice(0, 10)) : "",
-      certNo: c.certificateNumber,
-      verifyUrl: `${typeof window !== "undefined" ? window.location.origin : "https://baruna.kkp.go.id"}/academy/certification?verify=${encodeURIComponent(c.certificateNumber)}`,
-      nip: id.nip,
-      tempatLahir: id.tempatLahir,
-      tanggalLahir: id.tanggalLahir,
-      pangkatGolongan: id.pangkatGolongan,
-      jabatan: id.jabatan,
-      instansi: id.instansiUnitKerja,
-      workUnit: id.instansiUnitKerja,
-      photoUrl: id.fotoUrl ?? null,
-      learningHours: hours,
-    };
+    const data = certificateData(id, moduleTitle, hours, c.certificateNumber, c.issuedAt);
     return (
       <div>
         <Steps at={3} />
@@ -149,13 +157,27 @@ export function ModuleCertificatePanel({
               fixNote={c.status === "data_fix" ? c.decisionNote : null}
               submitting={submitM.isPending}
               onSubmit={(edits) => submitM.mutate(edits)}
-              onCancel={editing ? () => setEditing(false) : undefined}
+              onCancel={editing ? () => { setEditing(false); setDraft({}); } : undefined}
+              onChange={setDraft}
+              onPreviewPdf={(form) => identity && openCertificatePdf(certificateData({ ...identity, ...form }, moduleTitle, hours, null, null))}
             />
           </div>
           {identity && (
-            <div>
-              <p className="mb-2 text-xs font-semibold text-muted-foreground">Pratinjau (identitas yang tersimpan saat ini)</p>
-              <CertificatePreview identity={identity} moduleTitle={moduleTitle} hours={hours} certificateNumber={null} issuedAt={null} />
+            <div id="certificate-preview">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <Eye className="h-3.5 w-3.5" />
+                {Object.keys(draft).length
+                  ? `Pratinjau sesuai isian di atas — ${Object.keys(draft).length} kolom diubah, belum disimpan`
+                  : "Pratinjau sesuai isian di atas"}
+              </p>
+              <CertificatePreview
+                identity={{ ...identity, ...draft }}
+                changed={Object.keys(draft) as CertificateIdentityField[]}
+                moduleTitle={moduleTitle}
+                hours={hours}
+                certificateNumber={null}
+                issuedAt={null}
+              />
             </div>
           )}
         </div>

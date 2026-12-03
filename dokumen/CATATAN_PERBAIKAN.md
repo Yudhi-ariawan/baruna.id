@@ -1719,6 +1719,11 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - setujui sekaligus dengan nomor berbeda; 6 kejadian audit; data uji bersih.
 - Regresi lulus: completion-approval 26/26, certificate-path 27/27, certificate-sheet 13/13, console-badges 8/8, live-notifications 14/14, lifecycle.
 - Dicek di Chrome otomatis (hanya melihat): Tab 5 *peserta@example.com* menampilkan Periksa identitas; konsol admin menampilkan pilihan Modul Mandiri. Pratinjau di samping formulir terlalu sempit di layar 1366 px, jadi dipindah ke bawah formulir.
+- **Temuan uji manual (3 Des):** pratinjau tidak ikut berubah saat nama diganti di formulir, karena membaca data yang tersimpan. Sekarang:
+  - pratinjau mengikuti isian secara langsung;
+  - kolom yang diubah ditandai **DIUBAH**, dengan keterangan "x kolom diubah, belum disimpan";
+  - ada tombol **Lihat pratinjau** (gulir ke pratinjau) dan **Pratinjau PDF** (PDF dengan nomor "PRATINJAU — BELUM TERBIT") sebelum mengajukan.
+  - Dicek di Chrome otomatis tanpa mengirim apa pun: nama yang diketik langsung muncul di pratinjau.
 - Build lulus.
 
 ---

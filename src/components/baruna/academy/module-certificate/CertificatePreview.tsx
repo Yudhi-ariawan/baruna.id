@@ -1,6 +1,6 @@
 import { Award, CheckCircle2, Clock } from "lucide-react";
 import { formatTanggalIndo, numberToIndonesianWords } from "@/lib/certificate";
-import type { CertificateIdentity } from "@/lib/learning/module-certificate";
+import type { CertificateIdentity, CertificateIdentityField } from "@/lib/learning/module-certificate";
 
 /**
  * Tampilan sertifikat (STTP) dari identitas yang diajukan peserta. Sebelum disetujui
@@ -12,6 +12,7 @@ export function CertificatePreview({
   hours,
   certificateNumber,
   issuedAt,
+  changed = [],
 }: {
   identity: CertificateIdentity;
   moduleTitle: string;
@@ -19,15 +20,17 @@ export function CertificatePreview({
   /** null = belum terbit (pratinjau). */
   certificateNumber: string | null;
   issuedAt: string | null;
+  /** Kolom yang diubah peserta tetapi belum disimpan (diberi tanda). */
+  changed?: CertificateIdentityField[];
 }) {
-  const rows: Array<[string, string]> = [
-    ["Nama", identity.nama || "-"],
-    ["NIP", identity.nip || "-"],
-    ["Tempat Lahir", identity.tempatLahir || "-"],
-    ["Tanggal Lahir", formatTanggalIndo(identity.tanggalLahir) || "-"],
-    ["Pangkat/ Gol. Ruang", identity.pangkatGolongan || "-"],
-    ["Jabatan", identity.jabatan || "-"],
-    ["Instansi", identity.instansiUnitKerja || "-"],
+  const rows: Array<[string, string, CertificateIdentityField]> = [
+    ["Nama", identity.nama || "-", "nama"],
+    ["NIP", identity.nip || "-", "nip"],
+    ["Tempat Lahir", identity.tempatLahir || "-", "tempatLahir"],
+    ["Tanggal Lahir", formatTanggalIndo(identity.tanggalLahir) || "-", "tanggalLahir"],
+    ["Pangkat/ Gol. Ruang", identity.pangkatGolongan || "-", "pangkatGolongan"],
+    ["Jabatan", identity.jabatan || "-", "jabatan"],
+    ["Instansi", identity.instansiUnitKerja || "-", "instansiUnitKerja"],
   ];
   const issued = Boolean(certificateNumber);
   return (
@@ -59,10 +62,13 @@ export function CertificatePreview({
           </div>
         </div>
         <dl className="w-full flex-1 space-y-1.5 text-xs">
-          {rows.map(([k, v]) => (
-            <div key={k} className="grid grid-cols-12 gap-1 py-0.5">
+          {rows.map(([k, v, f]) => (
+            <div key={k} className={`grid grid-cols-12 gap-1 rounded py-0.5 ${changed.includes(f) ? "bg-marine/10 px-1" : ""}`}>
               <dt className="col-span-5 font-medium text-muted-foreground sm:col-span-4">{k}</dt>
-              <dd className="col-span-7 font-semibold text-navy sm:col-span-8">: {v}</dd>
+              <dd className="col-span-7 font-semibold text-navy sm:col-span-8">
+                : {v}
+                {changed.includes(f) ? <span className="ml-1.5 rounded bg-marine px-1 py-0.5 text-[9px] font-bold uppercase text-white">diubah</span> : null}
+              </dd>
             </div>
           ))}
         </dl>
