@@ -139,7 +139,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Audit bom waktu sebelum uji manual memperbaiki 7 celah, antara lain pemutar error bagi akun pratinjau, tautan video kedaluwarsa setelah 4 jam, dan unggahan ganda yang menyisakan berkas di penyimpanan.
   - **Sebagian sudah diuji manual oleh pemilik proyek (3 Des):**
     - Di laptop: isi formulir trainer dan unggah video, kuis sela beberapa soal per titik, jawaban salah menampilkan jumlah benar lalu mengulang, tab lain terkunci sampai video selesai. Temuan uji manual sudah diperbaiki (CATATAN 2da–2db).
-    - Di iPhone (lewat Wi-Fi yang sama): muat ulang di tengah video melanjutkan dari posisi terakhir, tidak mengulang dari awal.
+    - Di iPhone (lewat Wi-Fi yang sama): muat ulang di tengah video melanjutkan dari posisi terakhir, tidak mengulang dari awal; video tidak bisa dipercepat atau dilompati ke depan.
     - Belum: subtitle, unggah dengan koneksi diputus, berkas 60 MB yang harus ditolak. Bahan uji: video 3 menit (0,6 MB dan 35,7 MB) dan subtitle.
   - Perlu keputusan mentor: video sekitar 1 jam tidak muat 50 MB dengan kualitas layak (bagian E).
 - **Formulir Submit Module tersimpan otomatis (2 Des, CATATAN_PERBAIKAN 2cx):**
