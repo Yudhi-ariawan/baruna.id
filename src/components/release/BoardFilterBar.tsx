@@ -13,12 +13,19 @@ export function BoardFilterBar({
   months,
   shown,
   total,
+  changedCount = 0,
+  onlyChanged = false,
+  onOnlyChanged,
 }: {
   filter: BoardFilter;
   onChange: (f: BoardFilter) => void;
   months: Array<{ key: string; label: string; count: number }>;
   shown: number;
   total: number;
+  /** Kartu papan yang berubah sejak titik audit terakhir. */
+  changedCount?: number;
+  onlyChanged?: boolean;
+  onOnlyChanged?: (v: boolean) => void;
 }) {
   const set = (patch: Partial<BoardFilter>) => onChange({ ...filter, ...patch });
   const active = isFilterActive(filter);
@@ -31,6 +38,11 @@ export function BoardFilterBar({
         <button type="button" className={chip(filter.month === "all")} onClick={() => set({ month: "all" })}>
           Semua
         </button>
+        {changedCount > 0 && onOnlyChanged && (
+          <button type="button" className={chip(onlyChanged)} aria-pressed={onlyChanged} onClick={() => onOnlyChanged(!onlyChanged)}>
+            Hanya yang berubah ({changedCount})
+          </button>
+        )}
         {months.map((m) => (
           <button
             key={m.key}
@@ -77,10 +89,13 @@ export function BoardFilterBar({
             />
           </span>
         </label>
-        {active && (
+        {(active || onlyChanged) && (
           <button
             type="button"
-            onClick={() => onChange(EMPTY_FILTER)}
+            onClick={() => {
+              onChange(EMPTY_FILTER);
+              onOnlyChanged?.(false);
+            }}
             className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-muted"
           >
             <X className="h-3.5 w-3.5" /> Hapus filter
@@ -88,7 +103,7 @@ export function BoardFilterBar({
         )}
       </div>
       <p className="text-[11px] text-navy/70">
-        {active ? `Menampilkan ${shown} dari ${total} kartu.` : `${total} kartu.`} Tiap kolom menampilkan 5 kartu terbaru dulu.
+        {active || onlyChanged ? `Menampilkan ${shown} dari ${total} kartu.` : `${total} kartu.`} Tiap kolom menampilkan 5 kartu terbaru dulu.
         {(filter.from || filter.to) && " Kartu tanpa tanggal disembunyikan saat rentang tanggal dipakai."}
       </p>
     </div>

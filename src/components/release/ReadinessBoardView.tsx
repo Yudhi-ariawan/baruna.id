@@ -6,6 +6,7 @@ import type { BoardCard, BoardColumn, BoardColumnKey, ReadinessBoard } from "@/l
 import { ReleaseMarkdown } from "./ReleaseMarkdown";
 import { CodeText } from "./CatatanNotes";
 import { BoardFilterBar } from "./BoardFilterBar";
+import { describeLevel, type StatusChange } from "@/lib/release/status-audit";
 import { CARDS_PER_PAGE, EMPTY_FILTER, boardMonths, filterColumns, isFilterActive, type BoardFilter } from "@/lib/release/readiness-filter";
 
 const STYLE: Record<BoardColumnKey, { column: string; badge: string; icon: typeof Bug }> = {
@@ -15,11 +16,16 @@ const STYLE: Record<BoardColumnKey, { column: string; badge: string; icon: typeo
   bug: { column: "bg-rose-100 border-rose-200", badge: "bg-rose-200 text-rose-900", icon: Bug },
 };
 
-function Card({ card }: { card: BoardCard }) {
+function Card({ card, change }: { card: BoardCard; change?: StatusChange }) {
   const [open, setOpen] = useState(false);
   const long = card.body.length > 220;
   return (
-    <li className="rounded-xl border border-black/5 bg-white p-3 shadow-sm">
+    <li className={`rounded-xl border bg-white p-3 shadow-sm ${change ? "border-marine ring-2 ring-marine/30" : "border-black/5"}`}>
+      {change ? (
+        <p className="mb-1.5 inline-block rounded-md bg-marine px-1.5 py-0.5 text-[10px] font-bold text-white">
+          Berubah sejak audit: {describeLevel(change.from)} → {describeLevel(change.to)}
+        </p>
+      ) : null}
       <p className="text-sm font-bold leading-snug text-navy">{card.title}</p>
       {card.meta ? <p className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"><CodeText text={card.meta} /></p> : null}
       {card.body ? (
@@ -38,7 +44,7 @@ function Card({ card }: { card: BoardCard }) {
   );
 }
 
-function Column({ column, total, filtered }: { column: BoardColumn; total: number; filtered: boolean }) {
+function Column({ column, total, filtered, changes }: { column: BoardColumn; total: number; filtered: boolean; changes?: Map<string, StatusChange> }) {
   const s = STYLE[column.key];
   const Icon = s.icon;
   const [limit, setLimit] = useState(CARDS_PER_PAGE);
@@ -63,7 +69,7 @@ function Column({ column, total, filtered }: { column: BoardColumn; total: numbe
         </p>
       ) : (
         <>
-          <ul className="space-y-2.5">{visible.map((c) => <Card key={c.id} card={c} />)}</ul>
+          <ul className="space-y-2.5">{visible.map((c) => <Card key={c.id} card={c} change={changes?.get(c.title)} />)}</ul>
           {(rest > 0 || limit > CARDS_PER_PAGE) && (
             <div className="mt-2.5 flex flex-wrap gap-2">
               {rest > 0 && (
@@ -86,13 +92,17 @@ function Column({ column, total, filtered }: { column: BoardColumn; total: numbe
   );
 }
 
-export function ReadinessBoardView({ board }: { board: ReadinessBoard }) {
+export function ReadinessBoardView({ board, changes }: { board: ReadinessBoard; changes?: Map<string, StatusChange> }) {
   const [filter, setFilter] = useState<BoardFilter>(EMPTY_FILTER);
+  const [onlyChanged, setOnlyChanged] = useState(false);
   const months = useMemo(() => boardMonths(board.columns), [board.columns]);
-  const columns = useMemo(() => filterColumns(board.columns, filter), [board.columns, filter]);
+  const columns = useMemo(() => {
+    const base = filterColumns(board.columns, filter);
+    return onlyChanged && changes ? base.map((c) => ({ ...c, cards: c.cards.filter((k) => changes.has(k.title)) })) : base;
+  }, [board.columns, filter, onlyChanged, changes]);
   const total = board.columns.reduce((n, c) => n + c.cards.length, 0);
   const shown = columns.reduce((n, c) => n + c.cards.length, 0);
-  const filtered = isFilterActive(filter);
+  const filtered = isFilterActive(filter) || onlyChanged;
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6">
@@ -100,11 +110,12 @@ export function ReadinessBoardView({ board }: { board: ReadinessBoard }) {
         <div className="mt-3"><ReleaseMarkdown>{board.summary}</ReleaseMarkdown></div>
       </div>
 
-      <BoardFilterBar filter={filter} onChange={setFilter} months={months} shown={shown} total={total} />
+      <BoardFilterBar filter={filter} onChange={setFilter} months={months} shown={shown} total={total}
+        changedCount={changes?.size ?? 0} onlyChanged={onlyChanged} onOnlyChanged={setOnlyChanged} />
 
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
         {columns.map((c, i) => (
-          <Column key={c.key} column={c} total={board.columns[i].cards.length} filtered={filtered} />
+          <Column key={c.key} column={c} total={board.columns[i].cards.length} filtered={filtered} changes={changes} />
         ))}
       </div>
 

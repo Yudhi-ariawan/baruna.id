@@ -1667,6 +1667,37 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cy. /kesiapanrilis: filter papan dan notifikasi perubahan status sejak audit terakhir (2–3 Des; permintaan pemilik proyek)
+
+**Filter papan (2 Des):**
+- Pilihan bulan (Des/Nov/Okt 2026, Tanpa tanggal), rentang tanggal, dan cari kata pada judul, tag, dan isi.
+- Tiap kolom menampilkan 5 kartu terbaru, lalu tombol "Tampilkan 5 lagi".
+- Berkas: `src/lib/release/readiness-filter.ts`, `BoardFilterBar.tsx`.
+- `test:readiness-filter` 11/11 dengan dokumen asli.
+
+**Notifikasi perubahan status (3 Des):**
+- Setiap kali halaman dibuka, status di tiga tempat dibandingkan dengan **titik audit terakhir**:
+  - Papan: belum dikerjakan = kuning, sudah dikerjakan = hijau, sudah diuji manual, bug;
+  - Feature Gap Matrix: ⬜ / 🟡 / ✅ / ⏳;
+  - status topik Kurikulum per minggu.
+- Panel "N perubahan status sejak audit terakhir" mengelompokkan perubahan:
+  - Menjadi hijau;
+  - Kosong/baru menjadi kuning;
+  - Bug baru / Bug tidak lagi tercatat;
+  - **Mundur** (hijau → kuning);
+  - Hilang dari dokumen.
+- Tiap butir menampilkan sumbernya dan "dari → ke".
+- Tombol **Tandai sudah diaudit** menjadikan keadaan sekarang titik audit baru.
+- Kartu papan yang berubah diberi tanda "Berubah sejak audit: … → …". Filter "Hanya yang berubah (N)" menyaring papan.
+- Titik audit disimpan di browser perangkat itu. Kunjungan pertama membuatnya otomatis, sehingga laptop dan PC punya titik audit masing-masing.
+- Pembaca Gap Matrix mengikuti aturan dokumen ("dihitung menurut tanda pertamanya"), juga untuk tabel menu F yang tidak punya kolom Slide dan status bercatatan ("✅ *(naik dari 🟡, 1 Des)*").
+- Berkas: `src/lib/release/status-audit.ts`, `useStatusAudit.ts`, `StatusChangeNotice.tsx`.
+- `test:status-audit` 12/12, termasuk pratinjau dengan dokumen asli: dari `c54e070` (akhir 1 Des) ke 3 Des ada 2 kartu baru hijau dan 1 bug baru.
+
+**Temuan saat menguji:** tabel ringkasan Feature Gap Matrix area B menulis 5 🟡 dan 1 "⏳ saja", padahal barisnya berisi 6 🟡 dan 0 "⏳ saja" (B4 dan B17 sama-sama "🟡 ⏳"). Total yang benar menurut baris: 44 ✅ / 31 🟡 / 10 ⬜ / 1 ⏳ saja (86 butir). Dokumen pribadi belum diubah, menunggu pemilik proyek.
+
+---
+
 ## 2cx. Formulir Submit Module tersimpan otomatis di perangkat trainer (2 Des; permintaan pemilik proyek)
 
 **Masalah:**

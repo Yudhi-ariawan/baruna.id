@@ -17,6 +17,8 @@ import { getReleaseReadiness } from "@/lib/release/release-readiness.functions";
 import type { ReadinessBoard } from "@/lib/release/readiness-board";
 import type { CurriculumDoc } from "@/lib/release/curriculum-outputs";
 import { ReadinessBoardView } from "@/components/release/ReadinessBoardView";
+import { StatusChangeNotice } from "@/components/release/StatusChangeNotice";
+import { useStatusAudit } from "@/components/release/useStatusAudit";
 import { ReleaseMarkdown } from "@/components/release/ReleaseMarkdown";
 import { CurriculumOutputsView } from "@/components/release/CurriculumOutputsView";
 
@@ -35,6 +37,7 @@ function ReleaseReadinessPage() {
   const [view, setView] = useState<View>("weeks");
   // Output document opened from the weekly report ("bulan-1/ERD"), shown in the outputs tab.
   const [focusDoc, setFocusDoc] = useState<string | null>(null);
+  const audit = useStatusAudit(doc);
   const login = useMutation({
     mutationFn: () => fetchFn({ data: { username: username.trim(), password } }),
     onSuccess: (res) => { setDoc(res); setPassword(""); },
@@ -71,11 +74,12 @@ function ReleaseReadinessPage() {
             Kode <code>test:nama</code> adalah uji otomatis (misalnya 14/14 = 14 pengecekan, semua lulus); "uji manual" = dicoba langsung di browser.
           </span>
         </p>
+        <StatusChangeNotice audit={audit} />
         {view === "weeks" ? (
           <RoadmapWeeksView report={doc.roadmap} docs={doc.outputs}
             onOpenDoc={(key) => { setFocusDoc(key); setView("outputs"); window.scrollTo({ top: 0 }); }} />
         ) : view === "board" ? (
-          <ReadinessBoardView board={doc.board} />
+          <ReadinessBoardView board={doc.board} changes={audit.boardChanges} />
         ) : view === "outputs" ? (
           <CurriculumOutputsView docs={doc.outputs} focusKey={focusDoc} />
         ) : (
