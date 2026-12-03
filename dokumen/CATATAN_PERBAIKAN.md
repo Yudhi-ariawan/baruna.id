@@ -1730,6 +1730,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - nilai lama di luar daftar tetap tampil dengan tanda, dan pengajuan tertahan sampai diganti;
   - server menolak pangkat di luar daftar.
   - `test:module-certificate-live` kini 25/25.
+- **Keputusan pemilik proyek (3 Des): pratinjau sebelum terbit DIHAPUS** agar tidak disalahgunakan (tangkapan layar atau PDF tanpa nomor resmi bisa terlihat seperti sertifikat asli). Sekarang:
+  - formulir periksa identitas tidak lagi punya pratinjau langsung, tombol **Lihat pratinjau**, maupun **Pratinjau PDF**;
+  - saat menunggu persetujuan, peserta hanya melihat **daftar teks "Data yang diajukan"** (bukan tampilan sertifikat);
+  - tampilan sertifikat dan PDF hanya ada setelah disetujui dan bernomor resmi (komponen `CertificatePreview` kini mewajibkan nomor);
+  - kolom yang diubah tetap ditandai di formulir (bingkai biru) dan ada keterangan "x kolom diubah";
+  - pertanyaan untuk mentor dicatat di MENUNGGU_ARAHAN_MENTOR butir 15.
 - Build lulus.
 
 ---

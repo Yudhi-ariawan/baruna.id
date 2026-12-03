@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Eye, FileText, Loader2, Send } from "lucide-react";
+import { AlertTriangle, Loader2, Send } from "lucide-react";
 import { FieldError } from "@/components/baruna/forms/FieldError";
 import { fieldErrorCls } from "@/components/baruna/forms/field-errors";
 import { PANGKAT_GOLONGAN_OPTIONS } from "@/lib/academy/participant-biodata.types";
@@ -27,8 +27,6 @@ export function IdentityCheckForm({
   submitting,
   onSubmit,
   onCancel,
-  onChange,
-  onPreviewPdf,
 }: {
   identity: CertificateIdentity | null;
   /** Catatan Approver bila diminta memperbaiki data. */
@@ -36,10 +34,6 @@ export function IdentityCheckForm({
   submitting: boolean;
   onSubmit: (edits: Partial<Record<CertificateIdentityField, string>>) => void;
   onCancel?: () => void;
-  /** Kolom yang diubah (untuk pratinjau langsung). */
-  onChange?: (edits: Partial<Record<CertificateIdentityField, string>>) => void;
-  /** Buka PDF pratinjau dengan isian sekarang (belum disimpan). */
-  onPreviewPdf?: (form: Record<CertificateIdentityField, string>) => void;
 }) {
   const [form, setForm] = useState<Record<CertificateIdentityField, string>>(() =>
     Object.fromEntries(CERTIFICATE_IDENTITY_FIELDS.map((k) => [k, String(identity?.[k] ?? "")])) as Record<CertificateIdentityField, string>,
@@ -48,12 +42,6 @@ export function IdentityCheckForm({
   const errors = tried ? identityFormErrors(form) : {};
   const edits = identityEdits(identity, form);
   const changedCount = Object.keys(edits).length;
-  const editsKey = JSON.stringify(edits);
-  useEffect(() => {
-    onChange?.(edits);
-    // edits is represented by its JSON string
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editsKey]);
 
   if (!identity) {
     return (
@@ -124,26 +112,6 @@ export function IdentityCheckForm({
           : "Pastikan nama (beserta gelar), NIP, dan tanggal lahir sudah benar. Setelah disetujui, identitas di sertifikat tidak berubah lagi."}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => document.getElementById("certificate-preview")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-navy hover:bg-muted"
-        >
-          <Eye className="h-3.5 w-3.5" /> Lihat pratinjau
-        </button>
-        {onPreviewPdf && (
-          <button
-            type="button"
-            onClick={() => {
-              setTried(true);
-              if (Object.keys(identityFormErrors(form)).length) return;
-              onPreviewPdf(form);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-marine/40 px-4 py-2 text-xs font-semibold text-marine hover:bg-marine/5"
-          >
-            <FileText className="h-3.5 w-3.5" /> Pratinjau PDF
-          </button>
-        )}
         {onCancel && (
           <button type="button" onClick={onCancel} className="rounded-xl border border-border px-4 py-2 text-xs font-semibold hover:bg-muted">
             Batal

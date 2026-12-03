@@ -40,6 +40,8 @@ Acuan: `dokumen/CATATAN_PERBAIKAN.md` (bagian 5) dan 51 slide proses bisnis di `
 14. **Siapa yang boleh melihat formulir Permintaan Peran** (dicatat 16 Nov, CATATAN_PERBAIKAN 2be). Sekarang kartu "Permintaan Peran" di Profil Saya tampil untuk **semua** akun yang login, termasuk peserta dan masyarakat umum, dan bisa dipakai mengajukan Operator, Reviewer, Verifier, Approver, atau Publisher (keputusan tetap di super admin). Pemilik proyek menilai ini kurang pas setelah publik: peran kurasi adalah peran internal pengelola (Slide 16); peserta bisa bingung dan mengira itu langkah wajib atau jalur menjadi trainer (jalur trainer adalah Join as Expert); antrean super admin bisa penuh permintaan iseng; dan daftar peran beserta tugasnya terbuka untuk orang luar.
     **Usulan:** formulir hanya tampil (dan server hanya menerima) untuk akun dengan **email domain resmi** (mis. `@kkp.go.id`) **atau** akun yang **sudah memegang peran kurasi** (untuk meminta peran tambahan). Akun lain tidak melihat kartunya. Pengelola dari luar KKP tetap bisa diberi peran langsung oleh super admin di Users & Access. Ukuran kecil; tanpa migrasi bila domain ditulis di kode, satu migrasi kecil bila daftar domain diatur lewat Data Master.
     **Pertanyaan:** (a) Domain apa saja yang dianggap internal: cukup `@kkp.go.id`, atau juga UPT, BRSDM, instansi mitra? (b) Daftar domain cukup ditetapkan di kode, atau harus bisa diatur admin? (c) Atau formulir sebaiknya tetap untuk semua akun sesuai bunyi Slide 42 ("Pengguna mengirim permintaan akses/role")?
+15. **Pratinjau sertifikat sebelum disetujui** (dicatat 3 Des, CATATAN_PERBAIKAN 2db). Sertifikat modul mandiri kini terbit lewat periksa identitas lalu persetujuan Approver/Admin (Slide 24). Sempat dibuat pratinjau sertifikat (dan PDF) sebelum disetujui, lalu **dihapus pemilik proyek** agar tidak disalahgunakan: tangkapan layar atau PDF pratinjau bisa terlihat seperti sertifikat asli. Sekarang peserta hanya melihat daftar teks data yang diajukan; tampilan dan PDF sertifikat baru ada setelah disetujui dengan nomor resmi.
+    **Pertanyaan:** (a) Apakah peserta perlu melihat pratinjau sebelum disetujui? Bila perlu, bentuk apa yang aman: tanda air besar "BUKAN SERTIFIKAT", tanpa logo/tanda tangan, atau tidak bisa diunduh? (b) Apakah cukup daftar teks seperti sekarang? (c) Bila ada salah ketik yang baru terlihat setelah terbit, bagaimana prosedurnya: sertifikat dicabut lalu diterbitkan ulang dengan nomor baru, atau dikoreksi dengan nomor sama?
 
 ## Daftar kerja berikutnya (dicatat 9 Nov, dikerjakan satu per satu)
 
@@ -146,6 +148,7 @@ Kondisi di bawah diperiksa langsung ke kode dan database intern-update (16 Nov).
 - Format nomor sertifikat resmi. Sekarang `BARUNA-TYPE-<acak>`, bukan nomor surat.
 - Jenis sertifikat: STTP resmi instansi atau sertifikat BARUNA Academy (menentukan template).
 - Aset resmi: template resolusi tinggi, logo, tanda tangan atau stempel.
+- Pratinjau sebelum disetujui: boleh atau tidak, dan bentuknya (lihat butir 15). Sekarang tidak ada pratinjau.
 
 ### Kondisi sertifikat saat ini (untuk konteks)
 - Penerbitan sudah di server (`issueCertificate`, RPC `check_certificate_eligibility`, tabel `certificates`).

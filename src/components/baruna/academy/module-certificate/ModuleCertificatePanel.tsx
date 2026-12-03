@@ -1,24 +1,26 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, Award, Clock, Download, ExternalLink, Eye, Loader2, Pencil, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, Award, Clock, Download, ExternalLink, Loader2, Pencil, ShieldCheck, UserCheck } from "lucide-react";
 import { barunaToast } from "@/lib/downloads";
 import { downloadCertificatePdf, formatTanggalIndo, openCertificatePdf, type CertificateData } from "@/lib/certificate";
 import { getMyModuleCertificate, submitModuleCertificate } from "@/lib/learning/module-certificate.functions";
-import type { CertificateIdentity, CertificateIdentityField } from "@/lib/learning/module-certificate";
+import { IDENTITY_LABEL, type CertificateIdentity, type CertificateIdentityField } from "@/lib/learning/module-certificate";
 import { CertificatePreview } from "./CertificatePreview";
 import { IdentityCheckForm } from "./IdentityCheckForm";
 
-/** Data PDF sertifikat dari identitas; certNo/issuedAt kosong = pratinjau sebelum terbit. */
-function certificateData(id: CertificateIdentity, moduleTitle: string, hours: number, certNo: string | null, issuedAt: string | null): CertificateData {
+const SUBMITTED_ORDER: CertificateIdentityField[] = ["nama", "nip", "pangkatGolongan", "tempatLahir", "tanggalLahir", "instansiUnitKerja", "jabatan"];
+
+/** Data PDF sertifikat yang SUDAH TERBIT (nomor resmi dari server). Tidak ada PDF sebelum disetujui. */
+function certificateData(id: CertificateIdentity, moduleTitle: string, hours: number, certNo: string, issuedAt: string | null): CertificateData {
   const origin = typeof window !== "undefined" ? window.location.origin : "https://baruna.kkp.go.id";
   return {
     name: id.nama,
     country: "Indonesia",
     program: moduleTitle,
-    dates: issuedAt ? formatTanggalIndo(issuedAt.slice(0, 10)) : "Pratinjau — belum terbit",
-    certNo: certNo ?? "PRATINJAU — BELUM TERBIT",
-    verifyUrl: certNo ? `${origin}/academy/certification?verify=${encodeURIComponent(certNo)}` : `${origin}/academy/certification`,
+    dates: issuedAt ? formatTanggalIndo(issuedAt.slice(0, 10)) : "",
+    certNo,
+    verifyUrl: `${origin}/academy/certification?verify=${encodeURIComponent(certNo)}`,
     nip: id.nip,
     tempatLahir: id.tempatLahir,
     tanggalLahir: id.tanggalLahir,
@@ -63,8 +65,6 @@ export function ModuleCertificatePanel({
   const loadFn = useServerFn(getMyModuleCertificate);
   const submitFn = useServerFn(submitModuleCertificate);
   const [editing, setEditing] = useState(false);
-  // What the participant is typing, shown live in the preview before submitting.
-  const [draft, setDraft] = useState<Partial<Record<CertificateIdentityField, string>>>({});
   const key = ["module-certificate", moduleId];
   const q = useQuery({ queryKey: key, queryFn: () => loadFn({ data: { moduleId } }), staleTime: 10_000, refetchOnWindowFocus: true });
   const submitM = useMutation({
@@ -157,29 +157,9 @@ export function ModuleCertificatePanel({
               fixNote={c.status === "data_fix" ? c.decisionNote : null}
               submitting={submitM.isPending}
               onSubmit={(edits) => submitM.mutate(edits)}
-              onCancel={editing ? () => { setEditing(false); setDraft({}); } : undefined}
-              onChange={setDraft}
-              onPreviewPdf={(form) => identity && openCertificatePdf(certificateData({ ...identity, ...form }, moduleTitle, hours, null, null))}
+              onCancel={editing ? () => setEditing(false) : undefined}
             />
           </div>
-          {identity && (
-            <div id="certificate-preview">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <Eye className="h-3.5 w-3.5" />
-                {Object.keys(draft).length
-                  ? `Pratinjau sesuai isian di atas — ${Object.keys(draft).length} kolom diubah, belum disimpan`
-                  : "Pratinjau sesuai isian di atas"}
-              </p>
-              <CertificatePreview
-                identity={{ ...identity, ...draft }}
-                changed={Object.keys(draft) as CertificateIdentityField[]}
-                moduleTitle={moduleTitle}
-                hours={hours}
-                certificateNumber={null}
-                issuedAt={null}
-              />
-            </div>
-          )}
         </div>
       ) : (
         <div>
@@ -194,8 +174,20 @@ export function ModuleCertificatePanel({
             </button>
           </div>
           {c.submittedIdentity && (
-            <div className="mt-5">
-              <CertificatePreview identity={c.submittedIdentity} moduleTitle={moduleTitle} hours={hours} certificateNumber={null} issuedAt={null} />
+            // Plain data list on purpose: nothing that looks like a certificate exists
+            // before approval (MENUNGGU_ARAHAN_MENTOR butir 15).
+            <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-border p-4">
+              <p className="mb-2 text-xs font-bold text-navy">Data yang diajukan</p>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+                {SUBMITTED_ORDER.map((k) => (
+                  <div key={k} className="flex gap-2">
+                    <dt className="w-32 shrink-0 text-muted-foreground">{IDENTITY_LABEL[k]}</dt>
+                    <dd className="font-semibold text-navy">
+                      {(k === "tanggalLahir" ? formatTanggalIndo(c.submittedIdentity![k]) : c.submittedIdentity![k]) || "-"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           )}
         </div>
