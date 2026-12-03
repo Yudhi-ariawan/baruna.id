@@ -14,7 +14,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 100 baris (1–99 sudah dijalankan di intern-update; baris 100 `20261203030000` dibuat 3 Des, menunggu dijalankan);
+- pengecek `check_migrations.sql` kini 100 baris (semua sudah dijalankan di intern-update, terakhir 100 pada 3 Des);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 
@@ -116,7 +116,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Lulus kuis tidak lagi langsung menerbitkan sertifikat. Peserta memeriksa identitas, dan perbaikan disimpan ke biodata dan profil akun. Lalu mengajukan.
   - Approver/Admin memutuskan di Konsol Kurasi → Persetujuan Kelulusan → Modul Mandiri: Setujui (sertifikat terbit, nomor unik, identitas dibekukan) atau Minta perbaikan data. Operator dan Reviewer hanya melihat.
   - Sertifikat bisa diverifikasi publik. Peserta mendapat notifikasi, dan semua langkah tercatat di audit trail.
-  - Bukti: `test:module-certificate` 15/15, uji langsung 24/24 setelah migrasi `20261203020000` dijalankan 3 Des (pengecek baris 99), regresi sertifikat dan persetujuan kelulusan lulus, build lulus.
+  - Bukti: `test:module-certificate` 15/15, uji langsung 33/33 setelah migrasi `20261203020000` dan `20261203030000` dijalankan 3 Des (pengecek baris 99–100; judul/JP dibekukan saat terbit, setujui sekaligus memeriksa data basi, tahun WIB), regresi sertifikat dan persetujuan kelulusan lulus, build lulus.
   - **Belum diuji manual.** Label "CONTOH / BELUM RESMI" dan format nomor masih sementara (menunggu keputusan B17).
 - **Kuis akhir modul diacak per peserta (3 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2cz):**
   - Urutan soal dan pilihan kuis akhir modul berbeda untuk tiap peserta, dan tetap sama bagi peserta yang sama. Pengacakan dan penilaian di server, kunci jawaban tetap tidak terkirim sebelum lulus.

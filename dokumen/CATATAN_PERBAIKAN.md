@@ -1692,7 +1692,7 @@ Audit sebelum uji manual admin menemukan dua celah nyata dan satu kecil. Ketigan
 
 **Diperiksa aman:** klik ganda/dua tab (kunci per peserta-modul), dua admin bersamaan (kunci baris), nomor unik, admin tidak bisa memutuskan miliknya, RLS hanya baca milik sendiri, catatan audit tidak menghalangi hapus akun (pelaku di-set NULL), tidak ada fungsi atau tabel serupa di `main`, pas foto tidak tertimpa (nama berkas baru tiap unggah).
 
-**Uji:** `test:module-certificate-live` ditambah uji tahun WIB, pembekuan judul/JP setelah revisi modul, verifikasi publik memakai judul saat terbit, bentuk lama tanpa versi ditolak, setujui sekaligus melewati pengajuan yang berubah, dan yang terbit memakai judul/JP saat disetujui.
+**Uji:** `test:module-certificate-live` ditambah uji tahun WIB, pembekuan judul/JP setelah revisi modul, verifikasi publik memakai judul saat terbit, bentuk lama tanpa versi ditolak, setujui sekaligus melewati pengajuan yang berubah, dan yang terbit memakai judul/JP saat disetujui. Hasil setelah migrasi dijalankan 3 Des: **33/33 lulus**. Regresi lulus: completion-approval 26/26, certificate-path 27/27, certificate-sheet 13/13, console-badges 8/8, live-notifications 14/14, module-certificate 15/15. Sertifikat yang sudah terbit (`BARUNA-MODUL-2026-000005-1098F4`) terisi judul "Uji Video Interaktif", 1 JP.
 
 ---
 
