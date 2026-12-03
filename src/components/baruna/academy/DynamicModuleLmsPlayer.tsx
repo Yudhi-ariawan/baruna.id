@@ -349,7 +349,12 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
     let graded: QuizGradeResult;
     try {
       graded = await gradeQuizFn({
-        data: { moduleId: module.id, answers: dynamicQuizQuestions.map((_, idx) => quizAnswers[idx]) },
+        data: {
+          moduleId: module.id,
+          answers: dynamicQuizQuestions.map((_, idx) => quizAnswers[idx]),
+          // Questions arrive in this participant's own order; the server grades in that order.
+          orderVersion: module.quizOrderVersion,
+        },
       });
     } catch (err) {
       barunaToast(err instanceof Error ? err.message : "Gagal menilai kuis. Silakan coba lagi.");

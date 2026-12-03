@@ -1667,6 +1667,36 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2cz. Kuis akhir modul diacak per peserta; Tempel Cepat tidak lagi salah membaca kunci (3 Des; permintaan pemilik proyek)
+
+**Sebelumnya:** semua peserta melihat soal dan pilihan kuis akhir modul (Submit Module langkah 2) dalam urutan yang sama persis dengan yang ditulis trainer. Kunci jawaban aman di server, tetapi jawaban bisa dibagikan seperti "soal 3 = C".
+
+**Sekarang:**
+- **Urutan soal dan urutan pilihan diacak per peserta di server** (`src/lib/learning/quiz-shuffle.ts`). Urutannya dihitung dari id peserta + id modul:
+  - peserta berbeda melihat urutan berbeda;
+  - satu peserta selalu melihat urutan yang sama, juga setelah muat ulang, di perangkat lain, atau saat mengulang kuis.
+- `getEnrolledModuleContent` mengirim soal dalam urutan peserta. `gradePublishedModuleQuiz` menghitung urutan yang sama dari pengguna sesi, bukan dari browser.
+- Jawaban dipetakan ke pilihan asli sebelum dicocokkan dengan `module_quiz_answer_keys`. Kunci yang ditampilkan setelah lulus menunjuk posisi di tampilan peserta.
+- Tab yang terbuka sebelum perubahan ini (tanpa `orderVersion`) tetap dinilai dengan urutan asli, jadi tidak ada penilaian yang salah saat pembaruan.
+- Tidak perlu migrasi database.
+- **Tempel Cepat dari Naskah** (ModuleQuizBuilder): parser dipindah ke `src/lib/experts/quiz-bulk-parse.ts`.
+  - Bug lama: baris "Pembahasan: Kunci adalah …" atau kalimat berisi *jawaban/answer/key* yang diikuti huruf A–D mengubah kunci jawaban diam-diam.
+  - Sekarang baris pembahasan dibaca lebih dulu, dan kunci harus di awal baris dengan huruf yang berdiri sendiri ("Kunci: B", "Kunci jawaban: A", "Answer: C. Starboard").
+
+**Uji:**
+- `npm run test:quiz-shuffle` 19/19: permutasi lengkap, sama untuk peserta yang sama, berbeda antar peserta dan modul, sebaran 200 peserta, penilaian 10/10 menurut tampilan, salin jawaban teman tidak lulus, tab lama, Tempel Cepat.
+- `npm run test:quiz-shuffle-live` 10/10 lewat aplikasi yang berjalan, dengan modul dan dua peserta sementara:
+  - urutan A ≠ B ≠ urutan trainer, dan A tetap sama saat dibuka lagi;
+  - A benar semua menurut tampilannya → 100 dan lulus tercatat;
+  - B menyalin jawaban A → 20, tidak lulus, kunci tidak dibuka;
+  - tab lama → urutan asli;
+  - data uji bersih.
+- Regresi lifecycle, learning-progress 12/12, form-validation 159/159, interactive-video 41/41, module-form-autosave 20/20; build lulus.
+
+**Catatan:** urutan sengaja tetap sama saat peserta mengulang kuis, supaya server tidak perlu menyimpan urutan per percobaan. Bila diminta berbeda tiap percobaan, butuh nomor percobaan yang dikirim bersama soal.
+
+---
+
 ## 2cy. /kesiapanrilis: filter papan dan notifikasi perubahan status sejak audit terakhir (2–3 Des; permintaan pemilik proyek)
 
 **Filter papan (2 Des):**

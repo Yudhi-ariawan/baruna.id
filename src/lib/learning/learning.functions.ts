@@ -450,6 +450,8 @@ export type PublishedModuleDetail = {
   quizQuestions?: PublicQuizQuestion[];
   /** True for the public summary: documents have no download links and quiz questions are omitted. */
   contentLocked?: boolean;
+  /** Set when quizQuestions are in the participant's own order; sent back when grading. */
+  quizOrderVersion?: "u1";
 };
 
 export type PublicQuizQuestion = Omit<CustomQuizQuestion, "correctAnswer" | "explanation">;
@@ -508,6 +510,14 @@ export const getEnrolledModuleContent = createServerFn({ method: "GET" })
     const { buildPublishedModuleDetail } = await import("./published-module.server");
     const detail = await buildPublishedModuleDetail(supabaseAdmin, data.moduleId, "content");
     if (!detail) throw new Error("Modul tidak ditemukan atau tidak sedang tayang.");
+    // Final quiz in this participant's own order (questions and options); grading
+    // recomputes the same order from the session user, never from the browser.
+    if (detail.quizQuestions?.length) {
+      const { QUIZ_ORDER_VERSION, applyQuizOrder, quizOrderFor } = await import("./quiz-shuffle");
+      const order = quizOrderFor(context.userId, data.moduleId, detail.quizQuestions.map((q) => q.options.length));
+      detail.quizQuestions = applyQuizOrder(detail.quizQuestions, order);
+      detail.quizOrderVersion = QUIZ_ORDER_VERSION;
+    }
     return detail;
   });
 
@@ -534,6 +544,8 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
       .object({
         moduleId: z.string().uuid(),
         answers: z.array(z.number().int().min(0).max(100)).min(1).max(500),
+        /** Sent by clients that show the per-participant order; absent = stored order (older open tabs). */
+        orderVersion: z.literal("u1").optional(),
       })
       .parse(d),
   )
@@ -571,17 +583,23 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     const keys = Array.isArray(keyRow?.questions) ? (keyRow.questions as Array<Record<string, unknown>>) : [];
     const keyAt = new Map(keys.map((k) => [Number(k.index), k]));
 
-    const results = questions.map((q, i) => {
+    const { identityOrder, quizOrderFor, toDisplayChoice, toOriginalChoice } = await import("./quiz-shuffle");
+    const counts = questions.map((q) => q.options.length);
+    const order = data.orderVersion ? quizOrderFor(context.userId, data.moduleId, counts) : identityOrder(counts);
+
+    // Results follow the order the participant saw (display position i).
+    const results = order.questions.map((orig, i) => {
+      const q = questions[orig];
       const key = keyAt.get(q.rawIndex);
       const rawCorrect = Number(key?.correctAnswer);
       // A missing key must not silently grade every question against option A.
       if (!key || !Number.isInteger(rawCorrect)) {
         throw new Error("Kunci jawaban kuis modul ini belum tersedia. Hubungi admin BARUNA.");
       }
-      const correctAnswer = Math.max(0, Math.min(q.options.length - 1, rawCorrect));
+      const correctOriginal = Math.max(0, Math.min(q.options.length - 1, rawCorrect));
       return {
-        correct: data.answers[i] === correctAnswer,
-        correctAnswer,
+        correct: toOriginalChoice(order, i, data.answers[i]) === correctOriginal,
+        correctAnswer: toDisplayChoice(order, i, correctOriginal),
         explanation: typeof key.explanation === "string" && key.explanation.trim() ? key.explanation.trim() : null,
       };
     });

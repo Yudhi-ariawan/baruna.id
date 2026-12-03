@@ -112,6 +112,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Kuis akhir modul diacak per peserta (3 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2cz):**
+  - Urutan soal dan pilihan kuis akhir modul berbeda untuk tiap peserta, dan tetap sama bagi peserta yang sama. Pengacakan dan penilaian di server, kunci jawaban tetap tidak terkirim sebelum lulus.
+  - Menyalin jawaban peserta lain tidak lulus (uji: 20).
+  - Tempel Cepat dari Naskah tidak lagi salah membaca kunci dari baris pembahasan.
+  - Bukti: `test:quiz-shuffle` 19/19, uji lewat aplikasi `test:quiz-shuffle-live` 10/10, regresi lulus, build lulus.
+  - **Belum diuji manual** (bersama uji video interaktif, 3 Des).
 - **Video pembelajaran interaktif (2 Des, permintaan trainer; Slide 41 dan 11–25, CATATAN_PERBAIKAN 2cw):**
   - Trainer mengunggah video ke BARUNA (maks. 50 MB), menaruh kuis sela di menit tertentu (2–6 pilihan, satu benar), memilih aturan jawaban salah (mundur ke titik sebelumnya atau coba lagi), dan menambahkan subtitle .vtt/.srt.
   - Peserta:

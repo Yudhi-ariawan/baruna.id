@@ -13,6 +13,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
+import { parseBulkQuiz } from "@/lib/experts/quiz-bulk-parse";
 
 type ModuleQuizBuilderProps = {
   questions: CustomQuizQuestion[];
@@ -94,85 +95,8 @@ export function ModuleQuizBuilder({
     }
 
     try {
-      // Split text into lines
-      const lines = bulkText.split(/\r?\n/).map((l) => l.trim());
-      const parsed: CustomQuizQuestion[] = [];
-      let currentQ: {
-        question: string;
-        options: string[];
-        correctAnswer: number;
-        explanation: string;
-      } | null = null;
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (!line) continue;
-
-        // Detect Question start (e.g., "1. ", "1) ", "Soal 1:", etc.)
-        const qMatch = line.match(/^(?:(?:\d+[\.\)])|soal\s*\d+[:\.]?)\s*(.+)/i);
-        if (qMatch) {
-          if (currentQ && currentQ.question && currentQ.options.length >= 2) {
-            // Pad to 4 options if fewer
-            while (currentQ.options.length < 4) {
-              currentQ.options.push("-");
-            }
-            parsed.push({
-              id: Date.now() + parsed.length,
-              ...currentQ,
-            });
-          }
-          currentQ = {
-            question: qMatch[1].trim(),
-            options: [],
-            correctAnswer: 0,
-            explanation: "",
-          };
-          continue;
-        }
-
-        // Detect Option (A., B., C., D. or a), b), c), d))
-        const optMatch = line.match(/^(?:([A-Da-d])[\.\)]|\(([A-Da-d])\))\s*(.+)/);
-        if (optMatch && currentQ) {
-          const optLetter = (optMatch[1] || optMatch[2]).toUpperCase();
-          const optText = optMatch[3].trim();
-          currentQ.options.push(optText);
-          continue;
-        }
-
-        // Detect Answer Key (Kunci: A, Jawaban: B, Key: C)
-        const keyMatch = line.match(/(?:kunci|jawaban|answer|key)\s*[:\-=]?\s*([A-Da-d])/i);
-        if (keyMatch && currentQ) {
-          const letter = keyMatch[1].toUpperCase();
-          const idx = letter.charCodeAt(0) - 65; // A=0, B=1, C=2, D=3
-          if (idx >= 0 && idx <= 3) {
-            currentQ.correctAnswer = idx;
-          }
-          continue;
-        }
-
-        // Detect Explanation / Pembahasan
-        const expMatch = line.match(/(?:pembahasan|penjelasan|explanation)\s*[:\-=]?\s*(.+)/i);
-        if (expMatch && currentQ) {
-          currentQ.explanation = expMatch[1].trim();
-          continue;
-        }
-
-        // If line is continuation of question
-        if (currentQ && currentQ.options.length === 0) {
-          currentQ.question += ` ${line}`;
-        }
-      }
-
-      // Add last question
-      if (currentQ && currentQ.question && currentQ.options.length >= 2) {
-        while (currentQ.options.length < 4) {
-          currentQ.options.push("-");
-        }
-        parsed.push({
-          id: Date.now() + parsed.length,
-          ...currentQ,
-        });
-      }
+      // Rules and the fixed key/explanation handling: src/lib/experts/quiz-bulk-parse.ts
+      const parsed: CustomQuizQuestion[] = parseBulkQuiz(bulkText).map((q, i) => ({ id: Date.now() + i, ...q }));
 
       if (parsed.length === 0) {
         setBulkError(
