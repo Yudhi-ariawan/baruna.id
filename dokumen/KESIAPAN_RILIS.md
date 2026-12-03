@@ -117,7 +117,9 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Approver/Admin memutuskan di Konsol Kurasi → Persetujuan Kelulusan → Modul Mandiri: Setujui (sertifikat terbit, nomor unik, identitas dibekukan) atau Minta perbaikan data. Operator dan Reviewer hanya melihat.
   - Sertifikat bisa diverifikasi publik. Peserta mendapat notifikasi, dan semua langkah tercatat di audit trail.
   - Bukti: `test:module-certificate` 15/15, uji langsung 33/33 setelah migrasi `20261203020000` dan `20261203030000` dijalankan 3 Des (pengecek baris 99–100; judul/JP dibekukan saat terbit, setujui sekaligus memeriksa data basi, tahun WIB), regresi sertifikat dan persetujuan kelulusan lulus, build lulus.
-  - **Belum diuji manual.** Label "CONTOH / BELUM RESMI" dan format nomor masih sementara (menunggu keputusan B17).
+  - **Sudah diuji manual oleh pemilik proyek (3 Des):** periksa identitas dengan dropdown pangkat yang sama dengan profil, ajukan, lalu Approver menyetujui dan sertifikat terbit. Atas keputusan pemilik proyek, pratinjau sebelum terbit dihapus (MENUNGGU_ARAHAN_MENTOR butir 15), dan Setujui kini meminta konfirmasi.
+  - Alur Minta perbaikan data diuji otomatis lewat tampilan di Chrome (30/30): Batal di konfirmasi, catatan perbaikan, peserta membetulkan NIP, terbit, PDF diunduh dan diperiksa, verifikasi.
+  - Label "CONTOH / BELUM RESMI" dan format nomor masih sementara (menunggu keputusan B17).
 - **Kuis akhir modul diacak per peserta (3 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2cz):**
   - Urutan soal dan pilihan kuis akhir modul berbeda untuk tiap peserta, dan tetap sama bagi peserta yang sama. Pengacakan dan penilaian di server, kunci jawaban tetap tidak terkirim sebelum lulus.
   - Menyalin jawaban peserta lain tidak lulus (uji: 20).
@@ -137,10 +139,9 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Migrasi `20261202010000` (pengecek baris 97) sudah dijalankan 2 Des.
   - Bukti: `test:interactive-video` 41/41, uji langsung database 46/46 (termasuk balapan dua tab/klik ganda dan 60 laporan posisi serentak), regresi modul lulus, serta `tsc`, lint, dan build lulus.
   - Audit bom waktu sebelum uji manual memperbaiki 7 celah, antara lain pemutar error bagi akun pratinjau, tautan video kedaluwarsa setelah 4 jam, dan unggahan ganda yang menyisakan berkas di penyimpanan.
-  - **Sebagian sudah diuji manual oleh pemilik proyek (3 Des):**
-    - Di laptop: isi formulir trainer dan unggah video, kuis sela beberapa soal per titik, jawaban salah menampilkan jumlah benar lalu mengulang, tab lain terkunci sampai video selesai. Temuan uji manual sudah diperbaiki (CATATAN 2da–2db).
-    - Di iPhone (lewat Wi-Fi yang sama): muat ulang di tengah video melanjutkan dari posisi terakhir, tidak mengulang dari awal; video tidak bisa dipercepat atau dilompati ke depan.
-    - Belum: subtitle, unggah dengan koneksi diputus, berkas 60 MB yang harus ditolak. Bahan uji: video 3 menit (0,6 MB dan 35,7 MB) dan subtitle.
+  - **Sudah diuji manual oleh pemilik proyek (3 Des):**
+    - Di laptop: isi formulir trainer dan unggah video, berkas 60 MB ditolak, unggahan berlanjut setelah koneksi diputus, kuis sela beberapa soal per titik, jawaban salah menampilkan jumlah benar lalu mengulang, tab lain terkunci sampai video selesai, subtitle tampil. Temuan uji manual sudah diperbaiki (CATATAN 2da–2db).
+    - Di iPhone (lewat Wi-Fi yang sama): muat ulang di tengah video melanjutkan dari posisi terakhir, tidak mengulang dari awal; video tidak bisa dipercepat atau dilompati ke depan; soal kuis sela tampil utuh di layar HP.
   - Perlu keputusan mentor: video sekitar 1 jam tidak muat 50 MB dengan kualitas layak (bagian E).
 - **Formulir Submit Module tersimpan otomatis (2 Des, CATATAN_PERBAIKAN 2cx):**
   - Isian trainer, termasuk soal kuis akhir dan kuis sela, tersimpan otomatis di browser perangkat itu. Setelah halaman tertutup atau dimuat ulang, trainer memilih **Pulihkan** atau **Buang**.
