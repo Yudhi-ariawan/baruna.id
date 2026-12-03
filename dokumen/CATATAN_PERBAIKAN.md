@@ -1758,6 +1758,17 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - `AutosaveNotices.tsx`;
 - `src/routes/experts.portal.submit-module.tsx`.
 
+**Pembaruan 3 Des (temuan uji manual pemilik proyek):**
+- Masalah: setelah Ctrl+Shift+R isian tampak hilang. Salinannya sebenarnya tersimpan dan kotak "Pulihkan" muncul, tetapi kotak itu ada di atas halaman, sementara browser mengembalikan posisi gulir ke tengah formulir, sehingga kotaknya tidak terlihat.
+- Sekarang salinan yang lebih baru dari draf server **dipulihkan otomatis**, dan trainer langsung dikembalikan ke langkah terakhir.
+- Pemberitahuan hijau **melayang di bawah layar** ("Isian Anda dipulihkan otomatis") berisi waktu simpan dan berkas yang perlu dipilih ulang, dengan tombol Mengerti / Buang isian yang dipulihkan. Buang menghapus salinan lalu memuat ulang halaman.
+- Aturan pengaman tetap: tidak dipulihkan bila draf server lebih baru, isinya sama, kosong, lebih dari 7 hari, atau rusak.
+- Dibuktikan di Chrome otomatis (puppeteer-core, di folder sementara, login dengan tautan sekali pakai untuk akun uji trainer, tanpa menyimpan modul):
+  - isian tersimpan;
+  - halaman digulir ke bawah lalu dimuat ulang paksa;
+  - pemberitahuan berada di dalam layar, dan judul langsung terisi tanpa klik;
+  - Buang mengosongkan formulir dan menghapus salinan.
+
 **Catatan keamanan:** salinan berisi kunci jawaban kuis milik trainer sendiri, tersimpan di browser perangkat itu sampai disimpan, dibuang, atau 7 hari. Di komputer bersama, trainer sebaiknya menyelesaikan Simpan atau menekan Buang.
 
 **Uji:** `npm run test:module-form-autosave` 20/20 (kunci, isi tanpa berkas, formulir kosong, salinan kedaluwarsa/rusak/versi lain, kapan pemulihan ditawarkan); form-validation 159/159; test:interactive-video 41/41; `tsc`, eslint, dan build lulus. Uji manual: lihat langkah A di bawah.

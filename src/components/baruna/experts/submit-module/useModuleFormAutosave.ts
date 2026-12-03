@@ -36,9 +36,10 @@ function removeStorage(key: string) {
 }
 
 /**
- * Simpan otomatis Submit Module di perangkat ini. Penulisan baru dimulai setelah
- * keputusan pulihkan/buang (agar formulir kosong tidak menimpa salinan lama), dan
- * hanya bila isian berbeda dari draf server.
+ * Simpan otomatis Submit Module di perangkat ini. Salinan yang lebih baru dari draf
+ * server dipulihkan otomatis saat halaman dibuka (dengan pemberitahuan dan pilihan
+ * Buang). Penulisan baru dimulai sesudah pemeriksaan itu, agar formulir kosong tidak
+ * menimpa salinan lama, dan hanya bila isian berbeda dari draf server.
  */
 export function useModuleFormAutosave({
   userId,
@@ -64,25 +65,30 @@ export function useModuleFormAutosave({
   apply: (snapshot: ModuleFormSnapshot) => void;
 }) {
   const key = userId ? autosaveKey(userId, draftId) : null;
-  const [pending, setPending] = useState<ModuleFormSnapshot | null>(null);
+  const [restored, setRestored] = useState<ModuleFormSnapshot | null>(null);
   const [decided, setDecided] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [filesToRepick, setFilesToRepick] = useState<PendingFile[]>([]);
   const checkedKey = useRef<string | null>(null);
 
-  // Once per draft: offer a newer local copy, or drop a stale/identical one.
+  // Once per draft: a newer local copy is restored right away (decision 3 Des: after a
+  // reload the browser keeps the scroll position, so a banner at the top went unseen
+  // and the form looked empty). A copy older than the server draft, identical to it,
+  // or empty is dropped. Restoring is never silent: a notice stays on screen.
   useEffect(() => {
     if (!key || !ready || checkedKey.current === key) return;
     checkedKey.current = key;
     const snap = parseSnapshot(readStorage(key));
     if (snap && shouldOfferRestore(snap, { updatedAt: draftUpdatedAt, comparable: draftComparable })) {
-      setPending(snap);
-      setDecided(false);
-    } else {
-      if (readStorage(key) !== null) removeStorage(key);
-      setPending(null);
-      setDecided(true);
+      apply(snap);
+      setRestored(snap);
+      setFilesToRepick(snap.pendingFiles);
+    } else if (readStorage(key) !== null) {
+      removeStorage(key);
     }
+    setDecided(true);
+    // apply is a fresh closure each render; it runs once per draft key here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready, draftUpdatedAt, draftComparable]);
 
   const json = comparableJson(content);
@@ -99,18 +105,10 @@ export function useModuleFormAutosave({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, decided, json, pendingJson, step, draftComparable]);
 
-  const restore = useCallback(() => {
-    if (!pending) return;
-    apply(pending);
-    setFilesToRepick(pending.pendingFiles);
-    setPending(null);
-    setDecided(true);
-  }, [pending, apply]);
-
-  const discard = useCallback(() => {
+  /** "Buang": drop the restored copy and start again from the server draft (or an empty form). */
+  const discardRestored = useCallback(() => {
     if (key) removeStorage(key);
-    setPending(null);
-    setDecided(true);
+    window.location.reload();
   }, [key]);
 
   /** Setelah Simpan/Kirim berhasil: salinan lokal (draf ini dan "baru") tidak diperlukan lagi. */
@@ -122,5 +120,14 @@ export function useModuleFormAutosave({
     setFilesToRepick([]);
   }, [userId, draftId]);
 
-  return { pending, restore, discard, clear, savedAt, filesToRepick, dismissRepick: () => setFilesToRepick([]) };
+  return {
+    /** Copy restored on this visit (for the on-screen notice), or null. */
+    restored,
+    dismissRestored: () => setRestored(null),
+    discardRestored,
+    clear,
+    savedAt,
+    filesToRepick,
+    dismissRepick: () => setFilesToRepick([]),
+  };
 }

@@ -46,7 +46,7 @@ import { FieldErrorSummary } from "@/components/baruna/forms/FieldError";
 import { getActiveUserId } from "@/lib/authSession";
 import { comparableJson, formContent, pendingFilesOf, type ModuleFormSnapshot } from "@/lib/experts/module-form-autosave";
 import { useModuleFormAutosave } from "@/components/baruna/experts/submit-module/useModuleFormAutosave";
-import { AutosaveRestoreBanner, RepickFilesNotice } from "@/components/baruna/experts/submit-module/AutosaveNotices";
+import { AutosaveRestoredNotice, RepickFilesNotice } from "@/components/baruna/experts/submit-module/AutosaveNotices";
 import { focusField } from "@/components/baruna/forms/field-errors";
 import {
   firstModuleStepWithErrors,
@@ -459,8 +459,8 @@ function SubmitModulePage() {
           />
         )}
 
-        {autosave.pending && !submitted && !savedAsDraft && (
-          <AutosaveRestoreBanner isId={isId} snapshot={autosave.pending} onRestore={autosave.restore} onDiscard={autosave.discard} />
+        {autosave.restored && !submitted && !savedAsDraft && (
+          <AutosaveRestoredNotice isId={isId} snapshot={autosave.restored} onClose={autosave.dismissRestored} onDiscard={autosave.discardRestored} />
         )}
         <RepickFilesNotice isId={isId} files={autosave.filesToRepick} onClose={autosave.dismissRepick} />
 

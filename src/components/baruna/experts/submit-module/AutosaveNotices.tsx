@@ -5,43 +5,53 @@ import { formatBytes } from "./config";
 const when = (iso: string, isId: boolean) =>
   new Date(iso).toLocaleString(isId ? "id-ID" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
 
-/** Tawaran memulihkan isian yang belum tersimpan dari kunjungan sebelumnya. */
-export function AutosaveRestoreBanner({
+/**
+ * Pemberitahuan melayang di bawah layar: isian yang belum tersimpan sudah dipulihkan
+ * otomatis. Melayang karena setelah muat ulang browser mengembalikan posisi gulir,
+ * sehingga pemberitahuan di atas halaman bisa tidak terlihat.
+ */
+export function AutosaveRestoredNotice({
   isId,
   snapshot,
-  onRestore,
+  onClose,
   onDiscard,
 }: {
   isId: boolean;
   snapshot: ModuleFormSnapshot;
-  onRestore: () => void;
+  onClose: () => void;
   onDiscard: () => void;
 }) {
-  const title = snapshot.fields.title.trim();
+  const files = snapshot.pendingFiles;
   return (
-    <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-      <p className="flex items-center gap-2 font-bold">
+    <div role="status" className="fixed inset-x-3 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-emerald-300 bg-white p-4 text-sm text-navy shadow-2xl">
+      <p className="flex items-center gap-2 font-bold text-emerald-800">
         <History className="h-4 w-4" />
-        {isId ? "Ada isian yang belum tersimpan di perangkat ini" : "Unsaved entries found on this device"}
+        {isId ? "Isian Anda dipulihkan otomatis" : "Your entries were restored"}
       </p>
       <p className="mt-1 text-xs leading-relaxed">
         {isId
-          ? `Tersimpan otomatis ${when(snapshot.savedAt, true)}${title ? ` — "${title}"` : ""}: ${snapshot.quiz.length} soal kuis akhir, ${snapshot.interactive.checkpoints.length} kuis sela video. Pulihkan untuk melanjutkan, atau buang untuk memakai draf yang tersimpan di server.`
-          : `Autosaved ${when(snapshot.savedAt, false)}${title ? ` — "${title}"` : ""}: ${snapshot.quiz.length} final quiz questions, ${snapshot.interactive.checkpoints.length} video checkpoints. Restore to continue, or discard to use the draft saved on the server.`}
+          ? `Dari simpanan otomatis ${when(snapshot.savedAt, true)}: ${snapshot.quiz.length} soal kuis akhir, ${snapshot.interactive.checkpoints.length} kuis sela video. Anda dikembalikan ke langkah ${snapshot.step}.`
+          : `From the autosave of ${when(snapshot.savedAt, false)}: ${snapshot.quiz.length} final quiz questions, ${snapshot.interactive.checkpoints.length} video checkpoints. You are back at step ${snapshot.step}.`}
       </p>
-      {snapshot.pendingFiles.length > 0 && (
-        <p className="mt-1 text-xs">
-          {isId
-            ? `Berkas yang belum terunggah harus dipilih ulang setelah dipulihkan (${snapshot.pendingFiles.length} berkas).`
-            : `Files that were not uploaded must be picked again after restoring (${snapshot.pendingFiles.length}).`}
-        </p>
+      {files.length > 0 && (
+        <div className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-950">
+          <p className="flex items-center gap-1 font-semibold">
+            <Paperclip className="h-3.5 w-3.5" />
+            {isId ? "Pilih ulang berkas ini di langkah 3 (browser tidak menyimpan berkas):" : "Pick these files again in step 3 (browsers cannot keep files):"}
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {files.map((f) => (
+              <li key={`${f.slot}-${f.name}`}>{f.name} ({formatBytes(f.size)})</li>
+            ))}
+          </ul>
+        </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={onRestore} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700">
-          {isId ? "Pulihkan isian" : "Restore entries"}
+        <button type="button" onClick={onClose} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
+          {isId ? "Mengerti" : "Got it"}
         </button>
-        <button type="button" onClick={onDiscard} className="rounded-lg border border-amber-400 px-3 py-1.5 text-xs font-bold hover:bg-amber-100">
-          {isId ? "Buang" : "Discard"}
+        <button type="button" onClick={onDiscard} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
+          {isId ? "Buang isian yang dipulihkan" : "Discard restored entries"}
         </button>
       </div>
     </div>
