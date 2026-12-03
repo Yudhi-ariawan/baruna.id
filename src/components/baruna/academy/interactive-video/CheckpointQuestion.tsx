@@ -1,8 +1,12 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, HelpCircle, Loader2, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, HelpCircle, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { formatClock } from "@/lib/learning/interactive-video";
 import type { InteractiveVideoQuestion } from "@/lib/learning/interactive-video.functions";
 
 export type QuestionFeedback = { kind: "wrong" | "correct" | "error"; text: string } | null;
+
+/** Hasil percobaan yang belum lulus, ditampilkan sampai peserta menekan tombolnya. */
+export type CheckpointResult = { correct: number; total: number; rewindTo: number | null } | null;
 
 /**
  * Soal kuis sela di atas video (tetap terlihat saat layar penuh). Satu titik bisa
@@ -17,6 +21,8 @@ export function CheckpointQuestion({
   isId,
   onSubmit,
   onRetry,
+  result = null,
+  onAcknowledge,
 }: {
   question: InteractiveVideoQuestion | null;
   loading: boolean;
@@ -27,6 +33,10 @@ export function CheckpointQuestion({
   onSubmit: (choices: number[]) => void;
   /** Fetch the questions again (e.g. after a dropped connection). */
   onRetry: () => void;
+  /** Hasil percobaan salah: layar hasil menggantikan soal. */
+  result?: CheckpointResult;
+  /** Peserta menekan "Tonton ulang" / "Coba lagi". */
+  onAcknowledge?: () => void;
 }) {
   const T = (id: string, en: string) => (isId ? id : en);
   const [choices, setChoices] = useState<Record<number, number>>({});
@@ -46,6 +56,46 @@ export function CheckpointQuestion({
   const complete = total > 0 && answered === total;
   const isLast = index >= total - 1;
   const currentAnswered = choices[index] !== undefined;
+
+  if (result) {
+    const allOne = result.total === 1;
+    return (
+      <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/85 p-2 sm:p-6">
+        <div role="alertdialog" aria-modal="true" aria-labelledby="checkpoint-result-title" className="w-full max-w-md rounded-2xl bg-card p-5 text-center shadow-2xl">
+          <XCircle className="mx-auto h-10 w-10 text-amber-500" />
+          <p id="checkpoint-result-title" className="mt-2 text-base font-extrabold text-navy">
+            {allOne ? T("Jawaban belum tepat", "Not quite") : T(`Jawaban benar: ${result.correct} dari ${result.total}`, `Correct answers: ${result.correct} of ${result.total}`)}
+          </p>
+          {!allOne && (
+            <div className="mx-auto mt-3 flex max-w-xs gap-1" aria-hidden>
+              {Array.from({ length: result.total }, (_, i) => (
+                <span key={i} className={`h-2 flex-1 rounded-full ${i < result.correct ? "bg-emerald-500" : "bg-amber-400"}`} />
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            {result.rewindTo !== null
+              ? T(
+                  `Semua soal harus benar untuk melanjutkan. Tonton ulang bagian video dari ${formatClock(result.rewindTo)}; soal akan muncul lagi dengan urutan soal dan pilihan yang berbeda.`,
+                  `All questions must be correct to continue. Rewatch the video from ${formatClock(result.rewindTo)}; the questions will return in a different order.`,
+                )
+              : T(
+                  "Semua soal harus benar untuk melanjutkan. Coba lagi; urutan soal dan pilihan akan diacak ulang.",
+                  "All questions must be correct to continue. Try again; questions and options will be reshuffled.",
+                )}
+          </p>
+          <button
+            type="button"
+            onClick={onAcknowledge}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {result.rewindTo !== null ? T(`Tonton ulang dari ${formatClock(result.rewindTo)}`, `Rewatch from ${formatClock(result.rewindTo)}`) : T("Coba lagi", "Try again")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/85 p-2 sm:p-6">

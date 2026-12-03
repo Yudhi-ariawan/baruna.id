@@ -1694,6 +1694,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - percobaan baru mulai lagi dari soal 1;
   - saat kuis muncul, area video memanjang (minimal 26rem) agar kartu soal muat di HP.
 - Dicek dengan Chrome otomatis sebagai peserta uji (hanya melihat, tanpa menjawab) di 1366×768, 1920×1080, dan 390×844: kartu soal muat di area video.
+- **Temuan uji manual (3 Des), hasil jawaban salah:** pesan "x jawaban belum tepat" tampil di atas video dan video langsung mundur, sehingga pesannya terlewat. Sekarang:
+  - kartu soal berganti menjadi layar hasil **"Jawaban benar: 3 dari 5"** dengan garis hijau/kuning dan keterangan bahwa semua harus benar;
+  - tombol **"Tonton ulang dari m:dd"** (aturan mundur) atau **"Coba lagi"**;
+  - video baru mundur dan diputar, atau soal diacak ulang, setelah tombol ditekan;
+  - server tetap tidak memberi tahu soal mana yang salah.
+- Dibuktikan dengan Chrome otomatis memakai peserta sementara (dihapus sesudahnya), di modul uji pemilik proyek: muncul 3 dari 5 benar, dan tombol menutup kartu lalu memutar video dari 0:01.
 
 **Data dan kompatibilitas:**
 - Bentuk baru `video_checkpoints = [{ id, at, questions: [{ id, question, options, correctAnswer }] }]`.

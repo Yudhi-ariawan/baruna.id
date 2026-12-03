@@ -23,7 +23,7 @@ import {
   watchedPercent,
   type VideoSessionState,
 } from "@/lib/learning/interactive-video";
-import { CheckpointQuestion, type QuestionFeedback } from "./CheckpointQuestion";
+import { CheckpointQuestion, type CheckpointResult, type QuestionFeedback } from "./CheckpointQuestion";
 import { CheckpointCountdown, CheckpointList } from "./CheckpointList";
 import { VideoControls } from "./VideoControls";
 import { useVideoSubtitles } from "./useVideoSubtitles";
@@ -73,6 +73,7 @@ export function InteractiveVideoPlayer({
   const [questionLoading, setQuestionLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<QuestionFeedback>(null);
+  const [result, setResult] = useState<CheckpointResult>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -255,6 +256,7 @@ export function InteractiveVideoPlayer({
     setGateOpen(true);
     setQuestion(null);
     setFeedback(null);
+    setResult(null);
     setQuestionLoading(true);
     if (v) {
       v.pause();
@@ -269,6 +271,7 @@ export function InteractiveVideoPlayer({
   function closeGate(resume: boolean) {
     gateOpenRef.current = false;
     setGateOpen(false);
+    setResult(null);
     setQuestion(null);
     setFeedback(null);
     if (resume) void videoRef.current?.play().catch(() => undefined);
@@ -294,21 +297,16 @@ export function InteractiveVideoPlayer({
           text: r.total > 1 ? T(`Semua ${r.total} jawaban benar! Video dilanjutkan.`, `All ${r.total} answers correct! The video continues.`) : T("Benar! Video dilanjutkan.", "Correct! The video continues."),
         });
         window.setTimeout(() => closeGate(true), 900);
-      } else if (r.rewindTo !== null && r.rewindTo !== undefined) {
-        const to = Number(r.rewindTo);
-        localWatchedRef.current = to;
-        closeGate(false);
-        if (videoRef.current) videoRef.current.currentTime = to;
-        setNotice(
-          T(
-            `${wrongText} Video kembali ke ${formatClock(to)}: tonton ulang bagian ini, lalu soal muncul lagi dengan urutan soal dan pilihan berbeda.`,
-            `${wrongText} The video returned to ${formatClock(to)}: watch this part again; the questions will return in a different order.`,
-          ),
-        );
       } else {
-        const text = T(`${wrongText} Coba lagi — urutan soal dan pilihan sudah diacak ulang.`, `${wrongText} Try again — questions and options were reshuffled.`);
-        await loadQuestion(question.checkpointId);
-        setFeedback({ kind: "wrong", text });
+        // Show the score on the question card (a notice above the video went unseen,
+        // manual test 3 Des); the rewind or the reshuffle happens when the participant
+        // presses the button. The server has already recorded the attempt.
+        setResult({
+          correct: r.total - r.wrongCount,
+          total: r.total,
+          rewindTo: r.rewindTo !== null && r.rewindTo !== undefined ? Number(r.rewindTo) : null,
+        });
+        setNotice(wrongText);
       }
     } catch (e) {
       const msg = errText(e);
@@ -547,6 +545,31 @@ export function InteractiveVideoPlayer({
             feedback={feedback}
             isId={isId}
             onSubmit={submitAnswer}
+            result={result}
+            onAcknowledge={() => {
+              const r = result;
+              setResult(null);
+              if (!r) return;
+              if (r.rewindTo !== null) {
+                // Rewatch from the previous checkpoint (the server already moved the position back).
+                localWatchedRef.current = r.rewindTo;
+                closeGate(false);
+                if (videoRef.current) {
+                  videoRef.current.currentTime = r.rewindTo;
+                  lastTimeRef.current = r.rewindTo;
+                  void videoRef.current.play().catch(() => undefined);
+                }
+                setNotice(
+                  T(
+                    `Menonton ulang dari ${formatClock(r.rewindTo)}. Soal muncul lagi di titik yang sama dengan urutan berbeda.`,
+                    `Rewatching from ${formatClock(r.rewindTo)}. The questions return at the same point in a different order.`,
+                  ),
+                );
+              } else {
+                setFeedback(null);
+                void loadQuestion(question?.checkpointId ?? "");
+              }
+            }}
             onRetry={() => {
               const gate = nextGate(serverRef.current);
               if (gate) {
