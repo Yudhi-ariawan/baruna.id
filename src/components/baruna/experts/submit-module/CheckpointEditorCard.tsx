@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ListPlus, Trash2 } from "lucide-react";
+import { ClipboardPaste, ListPlus, Trash2 } from "lucide-react";
 import { FieldError } from "@/components/baruna/forms/FieldError";
 import { fieldErrorCls } from "@/components/baruna/forms/field-errors";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/learning/interactive-video";
 import { inp } from "./FormPrimitives";
 import { QuestionEditor } from "./QuestionEditor";
+import { CheckpointBulkPaste } from "./CheckpointBulkPaste";
 
 /**
  * Satu titik kuis: menit berhentinya video dan 1–10 soal. Peserta harus menjawab
@@ -41,6 +42,7 @@ export function CheckpointEditorCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cp.at]);
   const n = cp.questions.length;
+  const [pasteOpen, setPasteOpen] = useState(false);
 
   return (
     <div className="rounded-xl border border-border bg-background p-3.5">
@@ -99,15 +101,32 @@ export function CheckpointEditorCard({
           />
         ))}
         <FieldError msg={errors[`vcp-${cp.id}-questions`]} />
-        {n < MAX_QUESTIONS_PER_CHECKPOINT && (
+        <div className="flex flex-wrap gap-2">
+          {n < MAX_QUESTIONS_PER_CHECKPOINT && (
+            <button
+              type="button"
+              onClick={() => onChange({ ...cp, questions: [...cp.questions, emptyQuestion()] })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-marine/40 px-2.5 py-1.5 text-[11px] font-semibold text-marine hover:bg-marine/5"
+            >
+              <ListPlus className="h-3.5 w-3.5" />
+              {T(`Tambah soal di titik ini (${n}/${MAX_QUESTIONS_PER_CHECKPOINT})`, `Add a question here (${n}/${MAX_QUESTIONS_PER_CHECKPOINT})`)}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => onChange({ ...cp, questions: [...cp.questions, emptyQuestion()] })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-marine/40 px-2.5 py-1.5 text-[11px] font-semibold text-marine hover:bg-marine/5"
+            onClick={() => setPasteOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-navy hover:bg-muted"
           >
-            <ListPlus className="h-3.5 w-3.5" />
-            {T(`Tambah soal di titik ini (${n}/${MAX_QUESTIONS_PER_CHECKPOINT})`, `Add a question here (${n}/${MAX_QUESTIONS_PER_CHECKPOINT})`)}
+            <ClipboardPaste className="h-3.5 w-3.5" /> {T("Tempel Cepat dari Naskah", "Quick paste from text")}
           </button>
+        </div>
+        {pasteOpen && (
+          <CheckpointBulkPaste
+            isId={isId}
+            existing={cp.questions}
+            onInsert={(questions) => onChange({ ...cp, questions })}
+            onClose={() => setPasteOpen(false)}
+          />
         )}
       </div>
     </div>

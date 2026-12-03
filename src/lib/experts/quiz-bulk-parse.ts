@@ -19,12 +19,16 @@ const OPTION = /^(?:([A-Da-d])[.)]|\(([A-Da-d])\))\s*(.+)/;
 const EXPLANATION = /^(?:pembahasan|penjelasan|explanation)\s*[:\-=]?\s*(.+)/i;
 const KEY = /^(?:kunci(?:\s+jawaban)?|jawaban(?:\s+benar)?|answer(?:\s+key)?|key)\s*[:\-=]?\s*\(?([A-Da-d])\)?(?![A-Za-z])/i;
 
-export function parseBulkQuiz(text: string): ParsedBulkQuestion[] {
+/**
+ * padOptionsTo: kuis akhir (langkah 2) melengkapi pilihan sampai 4 dengan "-";
+ * kuis sela video memakai 0 (tanpa pengisian), karena pilihannya tidak boleh kosong/kembar.
+ */
+export function parseBulkQuiz(text: string, { padOptionsTo = 4 }: { padOptionsTo?: number } = {}): ParsedBulkQuestion[] {
   const parsed: ParsedBulkQuestion[] = [];
   let current: ParsedBulkQuestion | null = null;
   const flush = () => {
     if (current && current.question && current.options.length >= 2) {
-      while (current.options.length < 4) current.options.push("-");
+      while (current.options.length < padOptionsTo) current.options.push("-");
       parsed.push(current);
     }
   };

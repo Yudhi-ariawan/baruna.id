@@ -9,6 +9,7 @@ import {
   toOriginalChoice,
 } from "../src/lib/learning/quiz-shuffle.ts";
 import { parseBulkQuiz } from "../src/lib/experts/quiz-bulk-parse.ts";
+import { videoCheckpointErrors } from "../src/lib/learning/interactive-video.ts";
 
 let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
@@ -90,6 +91,20 @@ check(parsed[1].correctAnswer === 0 && parsed[1].options.length === 4 && parsed[
 check(parsed[2].correctAnswer === 2 && parsed[2].explanation === "The answer is starboard.", "'Answer: C. Starboard' terbaca, pembahasan berisi 'answer' tidak mengganggu");
 check(parsed[3].question.startsWith("Kunci adalah kata") && parsed[3].correctAnswer === 3, "soal yang memuat kata 'Kunci' tetap soal, kuncinya D");
 check(parseBulkQuiz("teks bebas tanpa nomor").length === 0, "teks tanpa penomoran tidak menghasilkan soal");
+
+console.log("Tempel Cepat untuk titik kuis sela");
+const five = [1, 2, 3, 4, 5].map((n) => `${n}. Soal kuis sela nomor ${n}?
+A. Pilihan satu ${n}
+B. Pilihan dua ${n}
+${n === 3 ? "" : `C. Pilihan tiga ${n}
+D. Pilihan empat ${n}
+`}Kunci: ${"ABBAB"[n - 1]}`).join("\n\n");
+const cpQs = parseBulkQuiz(five, { padOptionsTo: 0 });
+check(cpQs.length === 5 && cpQs[2].options.length === 2 && !cpQs.some((q) => q.options.includes("-")), "5 soal terbaca; soal 2 pilihan tidak ditambah \"-\"");
+check(parseBulkQuiz(five)[2].options.length === 4 && parseBulkQuiz(five)[2].options[3] === "-", "kuis akhir (langkah 2) tetap melengkapi sampai 4 pilihan");
+const asCheckpoint = { id: "cp", at: 30, questions: cpQs.map((q, i) => ({ id: `q${i}`, question: q.question, options: q.options, correctAnswer: q.correctAnswer })) };
+check(Object.keys(videoCheckpointErrors([asCheckpoint], 180)).length === 0, "hasil tempel langsung lolos validasi kuis sela (5 soal di satu titik)");
+check(asCheckpoint.questions.map((q) => q.correctAnswer).join("") === "01101", "kunci tiap soal sesuai baris Kunci");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);
