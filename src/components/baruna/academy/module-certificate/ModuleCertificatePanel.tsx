@@ -30,6 +30,7 @@ function certificateData(id: CertificateIdentity, moduleTitle: string, hours: nu
     workUnit: id.instansiUnitKerja,
     photoUrl: id.fotoUrl ?? null,
     learningHours: hours,
+    serverIssued: true,
   };
 }
 

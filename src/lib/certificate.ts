@@ -34,6 +34,8 @@ export type CertificateData = {
   learningHours?: number | string | null;
   signerName?: string;
   signerRole?: string;
+  /** true = the number was issued by the server and can be checked on the verification page. */
+  serverIssued?: boolean;
 };
 
 export type TranscriptScores = {
@@ -108,7 +110,7 @@ export function formatTanggalIndo(str?: string | null): string {
  */
 export const CERTIFICATE_IS_OFFICIAL = false;
 
-function drawUnofficialMark(ctx: CanvasRenderingContext2D, W: number, H: number) {
+function drawUnofficialMark(ctx: CanvasRenderingContext2D, W: number, H: number, serverIssued: boolean) {
   ctx.save();
   // Faint diagonal watermark (survives cropping better than a footer alone).
   ctx.translate(W / 2, H / 2);
@@ -129,7 +131,14 @@ function drawUnofficialMark(ctx: CanvasRenderingContext2D, W: number, H: number)
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#b91c1c";
   ctx.font = "bold 11px Arial, sans-serif";
-  ctx.fillText("CONTOH / BELUM RESMI — dokumen percobaan, bukan STTP yang sah dan belum dapat diverifikasi", W / 2, H - 10);
+  // Server-issued numbers are verifiable; only the template and signer are not official yet.
+  ctx.fillText(
+    serverIssued
+      ? "CONTOH / BELUM RESMI — template dan penandatangan resmi belum ditetapkan; nomor dapat dicek di halaman verifikasi BARUNA"
+      : "CONTOH / BELUM RESMI — dokumen percobaan, bukan STTP yang sah dan belum dapat diverifikasi",
+    W / 2,
+    H - 10,
+  );
   ctx.restore();
 }
 
@@ -278,13 +287,15 @@ async function renderCertificateCanvas(d: CertificateData): Promise<HTMLCanvasEl
       const qrUrl = await QRCode.toDataURL(d.verifyUrl, { margin: 1, width: 200 });
       const qr = await loadImage(qrUrl);
       ctx.drawImage(qr, 65, 565, 95, 95);
-    } catch {}
+    } catch {
+      // The QR code is optional; the number printed on the certificate stays verifiable.
+    }
   } else {
     // ── Fallback standalone renderer (if image not accessible) ────────────
     renderStandaloneTemplate(ctx, d, W, H, hours, hoursWord, formattedTanggalLahir, instansiText);
   }
 
-  if (!CERTIFICATE_IS_OFFICIAL) drawUnofficialMark(ctx, W, H);
+  if (!CERTIFICATE_IS_OFFICIAL) drawUnofficialMark(ctx, W, H, Boolean(d.serverIssued));
   return canvas;
 }
 

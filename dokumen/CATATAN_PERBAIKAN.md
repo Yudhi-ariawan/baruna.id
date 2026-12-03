@@ -1694,6 +1694,28 @@ Audit sebelum uji manual admin menemukan dua celah nyata dan satu kecil. Ketigan
 
 **Uji:** `test:module-certificate-live` ditambah uji tahun WIB, pembekuan judul/JP setelah revisi modul, verifikasi publik memakai judul saat terbit, bentuk lama tanpa versi ditolak, setujui sekaligus melewati pengajuan yang berubah, dan yang terbit memakai judul/JP saat disetujui. Hasil setelah migrasi dijalankan 3 Des: **33/33 lulus**. Regresi lulus: completion-approval 26/26, certificate-path 27/27, certificate-sheet 13/13, console-badges 8/8, live-notifications 14/14, module-certificate 15/15. Sertifikat yang sudah terbit (`BARUNA-MODUL-2026-000005-1098F4`) terisi judul "Uji Video Interaktif", 1 JP.
 
+**Uji tampilan otomatis "Minta perbaikan data" (3 Des, Chrome otomatis, 30/30 lulus).** Peserta dan approver sementara, modul "Uji Video Interaktif", semua data uji dihapus di akhir. Yang diuji lewat tombol yang sama dengan uji manual:
+- **Peserta mengajukan:**
+  - pangkat lama di luar daftar ditandai dan pengajuan ditahan sampai dipilih dari dropdown;
+  - tanpa pratinjau sertifikat;
+  - setelah diajukan, panel berganti ke daftar teks "Data yang diajukan".
+- **Approver:**
+  - konfirmasi "Setujui & terbitkan" memuat identitas dan peringatan;
+  - memilih Batal tidak menerbitkan;
+  - "Minta perbaikan data" dengan catatan membuat status data_fix.
+- **Peserta memperbaiki:**
+  - catatan tampil di atas formulir dan ada notifikasi "Perbaiki data sertifikat";
+  - NIP dibetulkan (ditandai 1 kolom diubah), lalu diajukan ulang;
+  - NIP baru tersimpan ke biodata/profil.
+- **Approver menyetujui:** tanda "Identitas diperbarui peserta" tampil, konfirmasi memuat NIP baru, sertifikat terbit.
+- **Peserta setelah terbit:**
+  - Tab 5 menampilkan nomor dan NIP baru;
+  - PDF terunduh, dan isinya diperiksa: nama, NIP baru, III/c, judul, 1 JP, nomor;
+  - halaman verifikasi menemukan sertifikat.
+- **Temuan dari PDF:** tanda "CONTOH / BELUM RESMI" memang disengaja (saklar `CERTIFICATE_IS_OFFICIAL`, menunggu template/penandatangan resmi, B17). Namun kalimat di bagian bawah, "belum dapat diverifikasi", salah untuk sertifikat bernomor dari server.
+  - Sekarang sertifikat modul mandiri (`serverIssued: true`) bertuliskan "template dan penandatangan resmi belum ditetapkan; nomor dapat dicek di halaman verifikasi BARUNA".
+  - Pemakai lain (kursus mandiri bawaan kode, Full Training, Master Module) tetap memakai kalimat lama karena belum diterbitkan server.
+
 ---
 
 ## 2db. Sertifikat modul mandiri lewat periksa identitas dan persetujuan (3 Des; Slide 24 PB-ACA-05, backlog FB-20; keputusan pemilik proyek)
