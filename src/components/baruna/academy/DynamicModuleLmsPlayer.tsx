@@ -18,6 +18,7 @@ import {
   HelpCircle,
   Info,
   Layers,
+  Lock,
   ListChecks,
   Maximize2,
   Play,
@@ -336,6 +337,29 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
     }
   }, [enrollment?.completedSteps, done]);
 
+  // Interactive video: the next steps open only after the video (with every
+  // checkpoint) is completed (manual test 3 Des: tab 2 opened before the video ended).
+  const videoLocked = isInteractiveVideo && !interactiveVideo?.completed && !done;
+  const VIDEO_LOCK_TEXT = "Selesaikan video pembelajaran terlebih dahulu, termasuk semua kuis sela. Tab berikutnya terbuka setelah video selesai.";
+  const goTab = (tab: "video" | "pdf" | "ppt" | "quiz" | "certificate") => {
+    if (tab !== "video" && videoLocked) {
+      barunaToast(VIDEO_LOCK_TEXT);
+      return;
+    }
+    setActiveTab(tab);
+  };
+  useEffect(() => {
+    if (videoLocked && activeTab !== "video") setActiveTab("video");
+  }, [videoLocked, activeTab]);
+  const wasLocked = useRef(false);
+  useEffect(() => {
+    if (videoLocked) wasLocked.current = true;
+    else if (wasLocked.current && isInteractiveVideo) {
+      wasLocked.current = false;
+      barunaToast("Video selesai. Module Material dan tab berikutnya sekarang terbuka.");
+    }
+  }, [videoLocked, isInteractiveVideo]);
+
   const handleToggleStep = (step: "video" | "pdf" | "ppt") => {
     const nextState = !completedSteps[step];
     setCompletedSteps((prev) => ({ ...prev, [step]: nextState }));
@@ -549,7 +573,7 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
         </div>
 
         {/* Step List in Sidebar */}
-        <div className="mt-4 space-y-1.5 text-xs">
+        <div className="mt-4 space-y-1.5 text-xs [&_button[aria-disabled=true]]:cursor-not-allowed [&_button[aria-disabled=true]]:opacity-45">
           <button
             onClick={() => setActiveTab("video")}
             className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition ${
@@ -567,7 +591,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
           </button>
 
           <button
-            onClick={() => setActiveTab("pdf")}
+            onClick={() => goTab("pdf")}
+            aria-disabled={videoLocked || undefined}
             className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition ${
               activeTab === "pdf" ? "bg-marine/10 font-bold text-marine" : "hover:bg-muted text-muted-foreground"
             }`}
@@ -583,7 +608,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
           </button>
 
           <button
-            onClick={() => setActiveTab("ppt")}
+            onClick={() => goTab("ppt")}
+            aria-disabled={videoLocked || undefined}
             className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition ${
               activeTab === "ppt" ? "bg-marine/10 font-bold text-marine" : "hover:bg-muted text-muted-foreground"
             }`}
@@ -599,7 +625,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
           </button>
 
           <button
-            onClick={() => setActiveTab("quiz")}
+            onClick={() => goTab("quiz")}
+            aria-disabled={videoLocked || undefined}
             className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition ${
               activeTab === "quiz" ? "bg-marine/10 font-bold text-marine" : "hover:bg-muted text-muted-foreground"
             }`}
@@ -615,7 +642,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
           </button>
 
           <button
-            onClick={() => setActiveTab("certificate")}
+            onClick={() => goTab("certificate")}
+            aria-disabled={videoLocked || undefined}
             className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition ${
               activeTab === "certificate" ? "bg-amber-500/10 font-bold text-amber-700 dark:text-amber-400" : "hover:bg-muted text-muted-foreground"
             }`}
@@ -756,7 +784,12 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
 
         {/* 5-TAB INTERACTIVE LMS PLAYER NAVIGATION */}
         <div className="rounded-2xl border border-border bg-card p-2 shadow-soft">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+          {videoLocked && (
+            <p className="mb-2 flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+              <Lock className="h-3.5 w-3.5 shrink-0" /> {VIDEO_LOCK_TEXT}
+            </p>
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 [&_button[aria-disabled=true]]:cursor-not-allowed [&_button[aria-disabled=true]]:opacity-45">
             <button
               onClick={() => setActiveTab("video")}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all ${
@@ -771,7 +804,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
             </button>
 
             <button
-              onClick={() => setActiveTab("pdf")}
+              onClick={() => goTab("pdf")}
+              aria-disabled={videoLocked || undefined}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all ${
                 activeTab === "pdf"
                   ? "bg-marine text-white shadow-xs"
@@ -784,7 +818,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
             </button>
 
             <button
-              onClick={() => setActiveTab("ppt")}
+              onClick={() => goTab("ppt")}
+              aria-disabled={videoLocked || undefined}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all ${
                 activeTab === "ppt"
                   ? "bg-marine text-white shadow-xs"
@@ -797,7 +832,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
             </button>
 
             <button
-              onClick={() => setActiveTab("quiz")}
+              onClick={() => goTab("quiz")}
+              aria-disabled={videoLocked || undefined}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all ${
                 activeTab === "quiz"
                   ? "bg-marine text-white shadow-xs"
@@ -810,7 +846,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
             </button>
 
             <button
-              onClick={() => setActiveTab("certificate")}
+              onClick={() => goTab("certificate")}
+              aria-disabled={videoLocked || undefined}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all ${
                 activeTab === "certificate"
                   ? "bg-amber-600 text-white shadow-xs"
@@ -969,13 +1006,22 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
 
               <div className="mt-6 flex justify-end">
                 <button
+                  disabled={videoLocked}
                   onClick={() => {
                     if (!isInteractiveVideo && !completedSteps.video) handleToggleStep("video");
-                    setActiveTab("pdf");
+                    goTab("pdf");
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-5 py-2.5 text-xs font-bold text-white hover:bg-marine/90 transition shadow-xs"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-5 py-2.5 text-xs font-bold text-white hover:bg-marine/90 transition shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Continue to Module Material <ArrowRight className="h-4 w-4" />
+                  {videoLocked ? (
+                    <>
+                      <Lock className="h-4 w-4" /> Selesaikan video dulu
+                    </>
+                  ) : (
+                    <>
+                      Continue to Module Material <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
               </div>
             </div>

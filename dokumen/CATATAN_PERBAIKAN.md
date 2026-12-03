@@ -1700,6 +1700,14 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - video baru mundur dan diputar, atau soal diacak ulang, setelah tombol ditekan;
   - server tetap tidak memberi tahu soal mana yang salah.
 - Dibuktikan dengan Chrome otomatis memakai peserta sementara (dihapus sesudahnya), di modul uji pemilik proyek: muncul 3 dari 5 benar, dan tombol menutup kartu lalu memutar video dari 0:01.
+- **Temuan uji manual (3 Des), urutan langkah:** sebelum video dan kuis sela selesai, peserta bisa pindah ke Module Material lewat tombol Continue dan tab 2. Sekarang, untuk modul bervideo interaktif:
+  - tab 2–5 (atas dan sidebar) tampil redup dan terkunci sampai video selesai (semua kuis sela lulus, ditonton sampai akhir);
+  - mengklik tab yang terkunci memunculkan pemberitahuan dan peserta tetap di video;
+  - ada penjelasan kunci di atas tab;
+  - tombol berubah menjadi "Selesaikan video dulu" dan nonaktif;
+  - setelah video selesai muncul pemberitahuan bahwa tab berikutnya terbuka.
+  - Status selesai berasal dari server (`module_video_progress.completed_at`). Kuis akhir memang sudah dikunci di server (`module_video_quiz_ready`); dokumen dan slide dikunci di tampilan.
+  - Dibuktikan dengan Chrome otomatis memakai peserta sementara: sebelum selesai, tab 2 dan tombol lanjut tidak memindahkan tab; setelah `completed_at` diisi, tab 2 terbuka.
 
 **Data dan kompatibilitas:**
 - Bentuk baru `video_checkpoints = [{ id, at, questions: [{ id, question, options, correctAnswer }] }]`.
