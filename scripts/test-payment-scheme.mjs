@@ -7,7 +7,7 @@ import {
   payerFieldRules,
   payerPatchFor,
 } from "../src/lib/academy/payment-scheme.ts";
-import { billAmountText, billingErrorText, paymentProofProblem, paymentProofType } from "../src/lib/academy/billing.ts";
+import { billAmountText, billingErrorText, paymentHold, paymentProofProblem, paymentProofType } from "../src/lib/academy/billing.ts";
 
 let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
@@ -102,6 +102,19 @@ check(paymentProofProblem({ name: "a.jpg", type: "image/jpeg", size: 2 * MB }) =
 check(Boolean(paymentProofProblem({ name: "a.pdf", type: "application/pdf", size: 0 })), "berkas kosong ditolak");
 check(/diverifikasi Approver\/Admin lain/.test(billingErrorText("payment_self_verification_forbidden")), "verifikasi bukti sendiri: pesan empat mata");
 check(/setelah pembayaran diverifikasi/.test(billingErrorText("payment_verification_required")), "akses belajar tertahan: pesan jelas");
+
+console.log("Akses belajar menunggu lunas (sama dengan _payment_access_open)");
+const share = { learning_model: "cohort_based", cohort_payment_responsibility: "cost_sharing", payer_name: "LRPT", participant_share_percent: 40 };
+const mk = (payer_type, status) => ({ id: payer_type + status, reference: "BRN", status, payer_type, payer_name: null, share_percent: 50, amount: null, currency: "IDR", issued_at: "", updated_at: "" });
+check(paymentHold(paymentProfile(share), []) === "not_billed", "berbayar, tagihan belum diterbitkan: tertahan (temuan uji manual)");
+check(paymentHold(paymentProfile(share), [mk("participant", "verified")]) === "not_billed", "tagihan sponsor belum ada: tertahan");
+check(paymentHold(paymentProfile(share), [mk("participant", "pending"), mk("sponsor", "verified")]) === "unpaid", "tagihan peserta belum dibayar: tertahan");
+check(paymentHold(paymentProfile(share), [mk("participant", "paid"), mk("sponsor", "verified")]) === "verifying", "bukti peserta sedang diperiksa: tertahan");
+check(paymentHold(paymentProfile(share), [mk("participant", "verified"), mk("sponsor", "verified")]) === null, "semua pihak lunas: terbuka");
+check(paymentHold(paymentProfile(share), [mk("participant", "cancelled"), mk("participant", "verified"), mk("sponsor", "verified")]) === null, "tagihan batal yang diganti tagihan lunas: terbuka");
+check(paymentHold(paymentProfile({ learning_model: "cohort_based", cohort_payment_responsibility: "government_or_public_funding" }), []) === null, "dana pemerintah: tidak pernah tertahan");
+check(paymentHold(paymentProfile({ learning_model: "self_paced", self_paced_access_model: "free" }), undefined) === null, "mandiri gratis: tidak tertahan");
+check(paymentHold(paymentProfile({ learning_model: "cohort_based", cohort_payment_responsibility: "to_be_determined" }), []) === null, "penanggung belum ditentukan: tidak tertahan (tidak bisa ditagih)");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

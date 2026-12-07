@@ -1667,6 +1667,37 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dg. Course berbayar tertutup sampai lunas, dan notifikasi pembayaran (7 Des; temuan uji manual pemilik proyek)
+
+**Temuan uji manual:**
+1. Setelah mendaftar ke course berbayar, peserta langsung bisa membuka Learning Module dan tab lain.
+   - Penjaga di 2df hanya menahan peserta yang *sudah punya* tagihan belum lunas, sedangkan tagihan baru ada setelah admin menerbitkannya.
+   - Selain itu, tab di halaman course tidak dikunci; yang ditahan hanya pencatatan progres di server.
+2. Belum ada notifikasi tagihan, baik untuk peserta maupun admin.
+
+**Perbaikan (migrasi `20261207040000_payment_access_until_paid.sql`, pengecek baris 104):**
+1. **Aturan akses baru** (`_payment_access_open`, sama dengan `paymentHold` di `billing.ts`):
+   - untuk offering yang menagih pendaftaran, progres belajar baru bisa dicatat bila **setiap pihak yang ditagih** (peserta / instansi / sponsor) punya tagihan **lunas** untuk peserta itu, termasuk saat tagihan belum diterbitkan;
+   - offering gratis, dana pemerintah, dan penanggung belum ditentukan tidak berubah.
+2. **Halaman course:**
+   - semua tab selain Overview dikunci ("This section opens after your payment is verified"), juga saat data tagihan sedang dimuat;
+   - pemberitahuan di atas course menyesuaikan keadaan: tagihan sedang disiapkan tim BARUNA / kirim bukti bayar / bukti sedang diverifikasi.
+3. **Notifikasi lonceng** (`payment-notifications.server.ts`):
+   - peserta: **Tagihan diterbitkan** (nomor, pihak, porsi), **Bukti bayar ditolak** (dengan alasan), **Pembayaran lunas**, **Tagihan dibatalkan**; riwayat dari audit trail, jadi penolakan tetap tercatat setelah lunas;
+   - pengelola program: **Peserta belum ditagih** per offering, muncul lagi sebagai belum dibaca bila ada peserta baru;
+   - Approver/Admin: **Bukti bayar menunggu verifikasi**, hanya bukti kiriman orang lain (empat mata).
+4. **Angka di menu Konsol → Tagihan** = tagihan yang belum diterbitkan ditambah bukti yang menunggu verifikasi orang lain.
+
+**Uji:**
+- `test:payment-scheme` 66/66 (ditambah 9 kasus `paymentHold`).
+- `test:payment-proof-live` diperbarui:
+  - belajar tertahan sebelum tagihan terbit;
+  - daftar kerja dan notifikasi operator (peserta belum ditagih);
+  - notifikasi peserta: terbit, ditolak dengan alasan, lunas;
+  - notifikasi approver: bukti menunggu verifikasi, dan bukti kiriman sendiri tidak masuk daftar pengirimnya.
+
+---
+
 ## 2df. Bukti bayar, verifikasi, dan akses belajar setelah lunas (7 Des; kurikulum 3.3 hari 3, Slide 46 "Verifikasi Bukti / Status Pembayaran", "Aktifkan Layanan")
 
 **Migrasi `20261207030000_payment_proof_verification.sql` (pengecek baris 103):**
@@ -3776,6 +3807,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207010000_offering_payment_scheme.sql` (skema pembayaran Course Offering, kurikulum 3.3 hari 1: kolom `payer_name` dan `participant_share_percent` dengan batasan tabel; fungsi `offering_payment_profile` (gratis/berbayar, siapa ditagih, bayar untuk apa); aturan isian di `_program_offering_problem`, penyimpanan di `_program_apply_offering` dan riwayat versi). Lihat bagian 2dd. **Jalankan setelah `20261123020000`.** Pengecek: baris 101.
 - `20261207020000_payment_transactions.sql` (tagihan Course Offering, kurikulum 3.3 hari 2: tabel `payment_transactions` dengan nomor referensi `BRN-<tahun>-<urut>`, status menunggu → bukti dikirim → lunas/ditolak, batal; penjaga status di trigger; terbitkan tagihan per peserta dan pihak pembayar, batalkan dengan alasan, ringkasan konsol; peserta hanya membaca tagihannya sendiri). Lihat bagian 2de. **Jalankan setelah `20261207010000`.** Pengecek: baris 102.
 - `20261207030000_payment_proof_verification.sql` (bukti bayar dan verifikasi, kurikulum 3.3 hari 3: bucket privat `payment-proofs` (PDF 10 MB, JPG/PNG 2 MB), kolom bukti di `payment_transactions`, `payment_proof_submit`, `payment_verify` (empat mata), `payment_proof_path`; penjaga status menolak tukar bukti yang sedang diperiksa; `learning_progress_mark` menahan progres selama tagihan pendaftaran belum lunas). Lihat bagian 2df. **Jalankan setelah `20261207020000`.** Pengecek: baris 103.
+- `20261207040000_payment_access_until_paid.sql` (temuan uji manual 7 Des: offering berbayar baru bisa dipelajari bila setiap pihak yang ditagih punya tagihan lunas, termasuk sebelum tagihan diterbitkan; `_payment_staff_work` untuk notifikasi dan angka menu Tagihan). Lihat bagian 2dg. **Jalankan setelah `20261207030000`.** Pengecek: baris 104.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

@@ -1,5 +1,6 @@
 /**
- * Live test (migration 20261207030000): bukti bayar, verifikasi, dan akses belajar (3.3 hari 3),
+ * Live test (migrations 20261207030000 + 20261207040000): bukti bayar, verifikasi, akses belajar
+ * hanya setelah lunas, dan notifikasi (3.3 hari 3),
  * through the running app (npm run dev, or CONSOLE_TEST_URL) for the signed upload.
  * Creates a course, a cost-sharing offering, temporary accounts, enrolments, bills and proof
  * files; removes everything at the end. Run: npm run test:payment-proof-live
@@ -25,6 +26,7 @@ const errOf = (r) => r.error?.message ?? "";
 
 // ------------------------------------------------------------- app server functions
 const BILLING = "/src/lib/academy/billing.functions.ts";
+const NOTIF = "/src/lib/notifications/notifications.functions.ts";
 const fnId = (file, exp) => Buffer.from(JSON.stringify({ file: `${file}?tss-serverfn-split`, export: `${exp}_createServerFn_handler` })).toString("base64url");
 const decode = (t) => {
   try {
@@ -35,6 +37,13 @@ const decode = (t) => {
     return { error: m ? JSON.parse(`"${m[1]}"`) : t.slice(0, 200) };
   }
 };
+async function bell(p) {
+  const payload = JSON.stringify(await toJSONAsync({ data: undefined }));
+  const res = await fetch(`${APP}/_serverFn/${fnId(NOTIF, "listMyNotifications")}?payload=${encodeURIComponent(payload)}`, {
+    headers: { "x-tsr-serverFn": "true", accept: "application/json", authorization: `Bearer ${p.token}` },
+  });
+  return decode(await res.text()).data ?? [];
+}
 async function post(p, exp, data) {
   const res = await fetch(`${APP}/_serverFn/${fnId(BILLING, exp)}`, {
     method: "POST",
@@ -83,7 +92,7 @@ const submit = async (p, b, path, ref = null) => p.c.rpc("payment_proof_submit",
 const decide = async (p, b, decision, note = null) => p.c.rpc("payment_verify", { _id: b.id, _decision: decision, _note: note, _expected_updated_at: (await bill(b.id)).updated_at });
 const learn = (p, enrolmentId) => p.c.rpc("learning_progress_mark", { _enrolment_id: enrolmentId, _activity_id: "aktivitas-uji", _status: "completed" });
 
-for (let i = 0; i < 3; i++) await fetch(APP + BILLING).catch(() => {}); // dev mode registers the server functions
+for (let i = 0; i < 3; i++) for (const f of [BILLING, NOTIF]) await fetch(APP + f).catch(() => {}); // dev mode registers the server functions
 let offId = null;
 try {
   const operator = await persona("operator", "operator");
@@ -108,8 +117,14 @@ try {
   const { data: eb } = await svc.from("enrolments").insert({ user_id: b.id, course_offering_id: offId }).select("id").single();
 
   console.log("1. Akses belajar sebelum dan sesudah tagihan");
-  check(/activity_not_in_course/.test(errOf(await learn(a, ea.id))), "tanpa tagihan: belajar tidak tertahan pembayaran");
+  // Temuan uji manual 7 Des: before the bills are issued, a paid course must stay closed too.
+  check(/payment_verification_required/.test(errOf(await learn(a, ea.id))), "course berbayar, tagihan belum diterbitkan: belajar tertahan");
+  const work0 = (await svc.rpc("_payment_staff_work", { _uid: operator.id })).data;
+  check(work0?.unbilled?.some((o) => o.offeringId === offId && Number(o.count) === 4), "daftar kerja operator: 4 tagihan belum diterbitkan");
+  check((await bell(operator)).some((n) => /Peserta belum ditagih/.test(n.title) && n.targetUrl === "/governance/billing"), "notifikasi operator: peserta belum ditagih");
   await operator.c.rpc("payment_bills_issue", { _offering_id: offId });
+  check(!(await svc.rpc("_payment_staff_work", { _uid: operator.id })).data?.unbilled?.some((o) => o.offeringId === offId), "setelah terbit: tidak ada lagi yang belum ditagih");
+  check((await bell(a)).filter((n) => /Tagihan diterbitkan/.test(n.title) && n.targetUrl === `/academy/course/${OFF_CODE}`).length === 2, "notifikasi peserta A: 2 tagihan diterbitkan");
   const rows = (await svc.from("payment_transactions").select("*").eq("course_offering_id", offId)).data ?? [];
   const aPart = rows.find((x) => x.learner_id === a.id && x.payer_type === "participant");
   const aSpon = rows.find((x) => x.learner_id === a.id && x.payer_type === "sponsor");
@@ -137,6 +152,7 @@ try {
   check(!errOf(await a.c.rpc("payment_proof_path", { _id: aPart.id })) && /payment_not_found/.test(errOf(await b.c.rpc("payment_proof_path", { _id: aPart.id })))
     && !errOf(await operator.c.rpc("payment_proof_path", { _id: aPart.id })), "bukti hanya bisa dibuka pemilik dan pengelola");
   check(/payment_verification_required/.test(errOf(await learn(a, ea.id))), "bukti terkirim tetapi belum diverifikasi: belajar masih tertahan");
+  check((await bell(approver1)).some((n) => /Bukti bayar menunggu verifikasi/.test(n.title) && n.body.includes(aPart.reference)), "notifikasi approver: bukti menunggu verifikasi");
 
   console.log("3. Verifikasi: tolak, kirim ulang, lunas");
   check(/forbidden/.test(errOf(await decide(operator, aPart, "verify"))), "operator tidak bisa memverifikasi");
@@ -146,6 +162,7 @@ try {
   check(r.status === "rejected" && r.decision_note === "Nominal transfer tidak sesuai", "status ditolak dengan alasan");
   const mine = (await a.c.from("payment_transactions").select("status, decision_note").eq("id", aPart.id).single()).data;
   check(mine?.status === "rejected" && mine.decision_note === "Nominal transfer tidak sesuai", "peserta melihat alasan penolakan");
+  check((await bell(a)).some((n) => /Bukti bayar ditolak/.test(n.title) && n.body.includes("Nominal transfer tidak sesuai")), "notifikasi peserta: bukti ditolak beserta alasannya");
   const up2 = await uploadAs(a, aPart, pdf(3), "bukti-baru.pdf");
   check(!up2.error && !errOf(await submit(a, aPart, up2.path, "TRX-002")), "peserta mengirim ulang bukti baru");
   r = await bill(aPart.id);
@@ -161,9 +178,13 @@ try {
   const ov = (await approver2.c.rpc("payment_bills_overview", { _offering_id: offId })).data;
   const item = ov?.items?.find((x) => x.id === aSpon.id);
   check(ov?.canVerify === true && item?.hasProof === true && item.mine === true && item.proofName === "bukti.pdf", "konsol: bukti ada dan ditandai milik pengirim");
+  const w2 = (await svc.rpc("_payment_staff_work", { _uid: approver2.id })).data;
+  const w1 = (await svc.rpc("_payment_staff_work", { _uid: approver1.id })).data;
+  check(!w2?.awaiting?.some((x) => x.id === aSpon.id) && w1?.awaiting?.some((x) => x.id === aSpon.id), "bukti kiriman sendiri tidak masuk daftar verifikasi pengirimnya, tetapi masuk daftar approver lain");
   check(!errOf(await decide(approver1, aSpon, "verify")), "approver lain memverifikasi bukti sponsor");
   check(/activity_not_in_course/.test(errOf(await learn(a, ea.id))), "semua tagihan A lunas: belajar terbuka");
   check(/payment_verification_required/.test(errOf(await learn(b, eb.id))), "peserta B (belum bayar) tetap tertahan");
+  check((await bell(a)).filter((n) => /Pembayaran lunas/.test(n.title)).length === 2, "notifikasi peserta A: 2 pembayaran lunas");
 
   console.log("5. Tagihan lunas terkunci, audit");
   check(/payment_verified_final/.test(errOf(await svc.from("payment_transactions").update({ proof_name: "ganti.pdf" }).eq("id", aPart.id))), "bukti tagihan lunas tidak bisa diubah");

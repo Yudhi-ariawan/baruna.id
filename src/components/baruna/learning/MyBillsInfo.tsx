@@ -7,19 +7,25 @@ import { ExternalLink, Lock } from "lucide-react";
 import { barunaToast } from "@/lib/downloads";
 import { getPaymentProofUrl } from "@/lib/academy/billing.functions";
 import { BILL_PAYER_PUBLIC, BILL_STATUS_PUBLIC, billAmountText } from "@/lib/academy/billing";
-import { billsHoldLearning, useMyOfferingBills } from "@/lib/academy/use-my-offering-bills";
+import { paymentHold, useMyOfferingBills } from "@/lib/academy/use-my-offering-bills";
+import { paymentProfile, type PaymentSchemeInput } from "@/lib/academy/payment-scheme";
 import { PaymentProofForm } from "./PaymentProofForm";
 
-export function PaymentAccessNotice({ offeringId }: { offeringId: string }) {
-  const q = useMyOfferingBills(offeringId, true);
-  if (!q.data || !billsHoldLearning(q.data)) return null;
-  const waiting = q.data.every((b) => b.status === "paid" || b.status === "verified");
+const HOLD_TEXT = {
+  not_billed: "This is a paid course. Your bill is being prepared by the BARUNA team; you will be notified when it is issued. Learning opens after the payment is verified.",
+  unpaid: "Learning opens after your payment is verified. Send the proof of payment in the bill panel (Your bill).",
+  verifying: "Your payment proof is being verified. Learning opens once the payment is verified.",
+} as const;
+
+/** Notice above the course while learning is held for payment (see paymentHold). */
+export function PaymentAccessNotice({ offering }: { offering: PaymentSchemeInput & { id: string } }) {
+  const q = useMyOfferingBills(offering.id, true);
+  const hold = q.isLoading ? null : paymentHold(paymentProfile(offering), q.data);
+  if (!hold) return null;
   return (
     <p className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="payment-access-notice">
       <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-      {waiting
-        ? "Your payment proof is being verified. Learning activities open once the payment is verified."
-        : "Learning activities open after your payment is verified. Send the proof of payment in the bill panel."}
+      {HOLD_TEXT[hold]}
     </p>
   );
 }

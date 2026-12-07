@@ -463,7 +463,10 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_verify' AND prosrc LIKE '%payment_self_verification_forbidden%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_proof_path')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'learning_progress_mark' AND prosrc LIKE '%_payment_access_open%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_transaction_guard' AND prosrc LIKE '%payment_proof_under_review%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_transaction_guard' AND prosrc LIKE '%payment_proof_under_review%')),
+  (104, '20261207040000_payment_access_until_paid',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_access_open' AND prosrc LIKE '%billedTo%' AND prosrc LIKE '%verified%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_staff_work'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

@@ -52,6 +52,14 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
       // (a failed count, e.g. before the migration, hides the badge).
       cms: () => cmsWork(),
       assignments: () => assignmentWork(access.menus.assignments?.decide ?? false),
+      // Tagihan (3.3): bills still to issue plus proofs waiting for someone else's verification.
+      billing: () => billingWork(),
+    };
+    const billingWork = async () => {
+      const { readPaymentStaffWork } = await import("@/lib/notifications/payment-notifications.server");
+      const work = await readPaymentStaffWork(context.userId);
+      if (!work) return { count: 0, error: null };
+      return { count: work.unbilled.reduce((n, o) => n + Number(o.count), 0) + work.awaiting.length, error: null };
     };
     // Penugasan Expert (Slide 38): operational steps for those who operate, plus
     // proposals of someone else waiting for a decider.

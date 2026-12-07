@@ -49,6 +49,8 @@ import { MyAttendanceSection } from "@/components/baruna/learning/MyAttendanceSe
 import { CertificateSheetActions } from "@/components/baruna/learning/CertificateSheetActions";
 import { OfferingCostInfo } from "@/components/baruna/learning/OfferingCostInfo";
 import { MyBillsInfo, PaymentAccessNotice } from "@/components/baruna/learning/MyBillsInfo";
+import { paymentHold, useMyOfferingBills } from "@/lib/academy/use-my-offering-bills";
+import { paymentProfile } from "@/lib/academy/payment-scheme";
 
 const MENU_ICONS: Partial<Record<MenuItemId, LucideIcon>> = {
   overview: Compass,
@@ -117,6 +119,12 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
   const rollbackMut = useRollback();
 
   const enrolment = detailQ.data?.enrolment ?? null;
+  // Paid course: sections other than Overview stay locked until every bill is verified
+  // (while the bills load, a paid course counts as held so nothing flashes open).
+  const billsQ = useMyOfferingBills(offering.id, Boolean(enrolment));
+  const payProfile = paymentProfile(offering);
+  const needsPayment = payProfile.requiresBilling && payProfile.paymentFor === "enrolment";
+  const payHold = Boolean(enrolment) && needsPayment && (billsQ.isLoading || paymentHold(payProfile, billsQ.data) !== null);
   const progress = detailQ.data?.progress ?? [];
   const certificates = detailQ.data?.certificates ?? [];
   const eligibilityQ = useEligibility(enrolment?.id);
@@ -270,7 +278,7 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
           </div>
         </header>
 
-        {enrolment ? <PaymentAccessNotice offeringId={offering.id} /> : null}
+        {enrolment ? <PaymentAccessNotice offering={offering} /> : null}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
           <nav
@@ -307,6 +315,14 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
               <div className="flex flex-col items-center gap-3 py-10 text-center">
                 <Lock className="h-8 w-8 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">Enrol to unlock this section.</p>
+              </div>
+            ) : payHold && active !== "overview" ? (
+              // Paid course (3.3): same rule as the server (_payment_access_open).
+              <div className="flex flex-col items-center gap-3 py-10 text-center" data-testid="payment-locked-section">
+                <Lock className="h-8 w-8 text-muted-foreground" />
+                <p className="max-w-sm text-sm text-muted-foreground">
+                  This section opens after your payment is verified. See your bill in the panel on the right.
+                </p>
               </div>
             ) : active === "overview" ? (
               <OverviewSection offering={offering} />

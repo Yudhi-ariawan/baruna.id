@@ -97,6 +97,22 @@ export function paymentProofProblem(file: FileLike): { id: string; en: string } 
   return null;
 }
 
+/**
+ * Why learning is held for this participant, or null when it is open. Same rule as
+ * public._payment_access_open (migration 20261207040000): an offering that bills the
+ * enrolment opens only when EVERY billed party has a verified bill for the participant.
+ * Takes paymentProfile(offering) so this file stays free of runtime imports.
+ */
+export function paymentHold(p: PaymentProfile, bills: MyBill[] | undefined): null | "not_billed" | "unpaid" | "verifying" {
+  if (!p.requiresBilling || p.paymentFor !== "enrolment") return null;
+  const open = (bills ?? []).filter((b) => b.status !== "cancelled");
+  const verified = (party: BillPayerType) => open.some((b) => b.payer_type === party && b.status === "verified");
+  if (p.billedTo.every(verified)) return null;
+  if (!bills || p.billedTo.some((party) => !open.some((b) => b.payer_type === party))) return "not_billed";
+  if (open.some((b) => b.status === "pending" || b.status === "rejected")) return "unpaid";
+  return "verifying";
+}
+
 /** Console (Indonesian). */
 export const BILL_STATUS_LABEL: Record<BillStatus, string> = {
   pending: "Menunggu pembayaran",

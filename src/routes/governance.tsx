@@ -83,7 +83,7 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
     menus.programs.read && { label: "Program Academy", to: "/governance/programs", icon: Library, badge: badges.programs },
     menus.trainingNeeds.read && { label: "Permintaan Pelatihan", to: "/governance/training-needs", icon: ClipboardList, badge: badges.trainingNeeds },
     // Slide 46 / kurikulum 3.3: bills of paid offerings (migration 20261207020000).
-    menus.billing?.read && { label: "Tagihan", to: "/governance/billing", icon: Receipt },
+    menus.billing?.read && { label: "Tagihan", to: "/governance/billing", icon: Receipt, badge: badges.billing },
   ]);
   const participants = items([
     menus.enrollments.read && { label: "Persetujuan Peserta", to: "/governance/enrollments", icon: GraduationCap, badge: badges.enrollments },
