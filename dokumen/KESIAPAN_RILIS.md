@@ -117,7 +117,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Daftar kerja staf (lonceng dan angka menu Tagihan) dihitung sekali per course dan daftar bukti menunggu dibatasi 50 terbaru dengan jumlah total, agar tidak melambat saat peserta bertambah.
   - Batasan yang dicatat: berkas bukti yang tidak jadi dikirim tertinggal di penyimpanan, nominal tagihan menunggu tarif PNBP (tagihan lunas tanpa nominal terkunci), nomor tagihan bisa melompat, course bertagihan tidak bisa dihapus. Pertanyaan mentor di MENUNGGU_ARAHAN_MENTOR butir 13 nomor 5.
   - Migrasi `20261207070000` (pengecek baris 107) sudah dijalankan 7 Des.
-  - **Belum diuji otomatis setelah migrasi** (`test:payment-certificate-live` versi diperluas dan regresi pembayaran, ditunda pemilik proyek); build lulus.
+  - Bukti (8 Des): `test:payment-certificate-live` **27/27** (termasuk tagihan sertifikat dibatalkan → terbit ulang bernomor lain → lunas → sertifikat terbit, dan daftar bukti dibatasi dengan total). Regresi lulus: payment-scheme 69/69, payment-scheme-live 24/24, payment-bills-live 35/35, payment-proof-live 44/44, offering-cover-live 13/13, certificate-path 28/28, completion-approval 26/26, completion-attendance 16/16, certificate-sheet 13/13, academy-programs 21/21, academy-guards 13/13, console-badges 8/8, live-notifications 14/14, participant-dashboard 30/30, lifecycle; build lulus.
   - **Belum diuji manual.**
 - **Gambar sampul per Course Offering (7 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2di):**
   - Formulir Course Offering punya kolom Gambar sampul angkatan (opsional), lewat draf dan persetujuan; aturan berkas sama dengan sampul Master Course (PNG/JPG/WebP maks 2 MB, isi diperiksa server).

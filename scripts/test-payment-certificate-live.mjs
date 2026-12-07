@@ -167,7 +167,9 @@ try {
   check((await rep(operator, { _status: "pending", _offering_id: ftl.id })).data?.total === 0, "filter status menunggu: kosong");
   const wib = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);
   const tomorrow = wib(new Date(Date.now() + 86400000));
-  check((await rep(operator, { _from: tomorrow, _offering_id: ftl.id })).data?.total === 0 && (await rep(operator, { _to: wib(new Date()), _offering_id: ftl.id })).data?.total === 1,
+  // Verified bills only: the offering also holds the cancelled certificate bill of section 2b.
+  check((await rep(operator, { _from: tomorrow, _status: "verified", _offering_id: ftl.id })).data?.total === 0
+    && (await rep(operator, { _to: wib(new Date()), _status: "verified", _offering_id: ftl.id })).data?.total === 1,
     "filter periode (WIB): besok kosong, sampai hari ini 1");
   check(/payment_period_invalid/.test(errOf(await rep(operator, { _from: tomorrow, _to: wib(new Date()) }))), "periode terbalik ditolak");
   check(/payment_status_invalid/.test(errOf(await rep(operator, { _status: "lunas" }))), "status tidak dikenal ditolak");

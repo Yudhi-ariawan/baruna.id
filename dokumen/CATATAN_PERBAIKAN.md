@@ -1697,6 +1697,10 @@ Audit seluruh pekerjaan pembayaran 3.3 (migrasi `20261207010000`–`060000`), di
 - **Lintas perangkat:** semua data pembayaran di server (database dan penyimpanan Supabase); tidak ada localStorage/sessionStorage di kode pembayaran. Perangkat lain melihat perubahan setelah dimuat ulang atau paling lambat 30 detik; tindakan pada data basi ditolak, bukan menimpa.
 
 **Uji:** `test:payment-certificate-live` ditambah: tagihan sertifikat dibatalkan → ringkasan 1 → daftar kerja staf → terbit ulang bernomor lain → lunas → sertifikat terbit; daftar bukti dibatasi dengan total.
+- Hasil 8 Des (setelah migrasi 070000): **27/27**.
+  - Satu cek sempat gagal: filter periode mengharapkan 1 tagihan, padahal offering uji kini juga punya tagihan batal dari bagian 2b.
+  - Jam komputer dan server sudah dibandingkan (sama, 06.45 WIB), jadi bukan masalah zona waktu. Cek dibatasi ke tagihan lunas.
+- Regresi lulus: payment-scheme 69/69, payment-scheme-live 24/24, payment-bills-live 35/35, payment-proof-live 44/44, offering-cover-live 13/13, certificate-path 28/28, completion-approval 26/26, completion-attendance 16/16, certificate-sheet 13/13, academy-programs 21/21, academy-guards 13/13, console-badges 8/8, live-notifications 14/14, participant-dashboard 30/30, lifecycle. Tidak ada data uji tertinggal.
 
 ---
 
