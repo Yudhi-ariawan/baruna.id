@@ -59,7 +59,7 @@ export const getConsoleBadges = createServerFn({ method: "GET" })
       const { readPaymentStaffWork } = await import("@/lib/notifications/payment-notifications.server");
       const work = await readPaymentStaffWork(context.userId);
       if (!work) return { count: 0, error: null };
-      return { count: work.unbilled.reduce((n, o) => n + Number(o.count), 0) + work.awaiting.length, error: null };
+      return { count: work.unbilled.reduce((n, o) => n + Number(o.count), 0) + (work.awaitingTotal ?? work.awaiting.length), error: null };
     };
     // Penugasan Expert (Slide 38): operational steps for those who operate, plus
     // proposals of someone else waiting for a decider.

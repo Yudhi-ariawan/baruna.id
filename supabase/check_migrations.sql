@@ -481,7 +481,13 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%cover_path = v_cover%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_snapshot' AND prosrc LIKE '%cover_path%')
       -- The cover change must not bring back the old block on paid self-paced offerings.
-      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_access_model_unsupported%'))
+      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_access_model_unsupported%')),
+  (107, '20261207070000_payment_hardening',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_certificate_unbilled')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_issue' AND prosrc LIKE '%_payment_certificate_unbilled%')
+      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_issue' AND prosrc LIKE '%payment_certificate_billing_later%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_staff_work' AND prosrc LIKE '%awaitingTotal%')
+      AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'payment_transactions_paid_idx'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

@@ -80,7 +80,9 @@ type StaffWork = {
   canManage: boolean;
   canDecide: boolean;
   unbilled: Array<{ offeringId: string; code: string; title: string; count: number; latest: string }>;
+  /** Newest 50 proofs waiting; awaitingTotal is the real number (migration 20261207070000). */
   awaiting: Array<{ id: string; reference: string; code: string; title: string; paidAt: string; payerType: string; payerName: string | null }>;
+  awaitingTotal?: number;
 };
 
 export async function readPaymentStaffWork(userId: string): Promise<StaffWork | null> {

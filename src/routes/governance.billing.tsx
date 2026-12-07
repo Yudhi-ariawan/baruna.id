@@ -46,7 +46,10 @@ function BillingPage() {
   const issueState: { enabled: boolean; label: string; hint?: string } = !ov
     ? { enabled: false, label: "Terbitkan tagihan" }
     : ov.profile.paymentFor === "certificate"
-      ? { enabled: false, label: "Ditagih bersama sertifikat", hint: "Biaya sertifikat (Gratis belajar) ditagih otomatis saat kelulusan peserta disetujui; sertifikat terbit setelah lunas." }
+      // Certificate fee: billed with the completion; a cancelled bill can be issued again here (20261207070000).
+      ? ov.unbilled > 0
+        ? { enabled: true, label: `Terbitkan ulang tagihan sertifikat (${ov.unbilled})`, hint: "Untuk peserta yang sudah lulus dan sertifikatnya tertahan tanpa tagihan (mis. tagihan sebelumnya dibatalkan)." }
+        : { enabled: false, label: "Ditagih bersama sertifikat", hint: "Biaya sertifikat (Gratis belajar) ditagih otomatis saat kelulusan peserta disetujui; sertifikat terbit setelah lunas." }
       : (selected?.participants ?? 0) === 0
         ? { enabled: false, label: "Belum ada peserta terdaftar", hint: "Tagihan dibuat untuk peserta yang sudah terdaftar di offering ini." }
         : ov.unbilled > 0
@@ -66,7 +69,10 @@ function BillingPage() {
   });
   const issue = () => {
     if (!ov) return;
-    if (!window.confirm(`Terbitkan ${ov.unbilled} tagihan untuk peserta yang belum ditagih?\n\nNomor referensi dibuat otomatis. Nominal menyusul setelah tarif resmi (PNBP) berlaku.`)) return;
+    const what = ov.profile.paymentFor === "certificate"
+      ? `${ov.unbilled} tagihan biaya sertifikat untuk peserta yang sudah lulus`
+      : `${ov.unbilled} tagihan untuk peserta yang belum ditagih`;
+    if (!window.confirm(`Terbitkan ${what}?\n\nNomor referensi dibuat otomatis. Nominal menyusul setelah tarif resmi (PNBP) berlaku.`)) return;
     issueM.mutate();
   };
 

@@ -1,5 +1,7 @@
 /**
- * Live test (migration 20261207050000): pembayaran dan sertifikat, rekonsiliasi (3.3 hari 4).
+ * Live test (migrations 20261207050000 + 20261207070000): pembayaran dan sertifikat, rekonsiliasi
+ * (3.3 hari 4), and the hardening of the audit (a cancelled certificate bill can be issued again,
+ * bounded staff work list).
  * Creates a course and two self-paced offerings through the Program Academy drafts
  * ("Gratis belajar" and "Berbayar", accepted by the admin form now), temporary accounts,
  * enrolments, progress, bills and proof files; removes everything at the end.
@@ -110,8 +112,23 @@ try {
   const certBills = (await svc.from("payment_transactions").select("*").eq("course_offering_id", ftl.id)).data ?? [];
   check(certBills.length === 1 && certBills[0].payment_for === "certificate" && certBills[0].payer_type === "participant"
     && certBills[0].learner_id === p.id && certBills[0].status === "pending", "tagihan biaya sertifikat terbit otomatis untuk peserta");
-  check(/payment_certificate_billing_later/.test(errOf(await operator.c.rpc("payment_bills_issue", { _offering_id: ftl.id }))), "biaya sertifikat tidak diterbitkan manual dari tombol tagihan");
-  r = await payAndVerify(p, approver, certBills[0]);
+  let iss = await operator.c.rpc("payment_bills_issue", { _offering_id: ftl.id });
+  check(!iss.error && iss.data?.created === 0, `tombol tagihan tidak menggandakan tagihan sertifikat yang masih terbuka (${errOf(iss) || iss.data?.created})`);
+
+  console.log("2b. Audit 7 Des: tagihan sertifikat dibatalkan tidak lagi jalan buntu");
+  const cancel = await approver.c.rpc("payment_bill_cancel", { _id: certBills[0].id, _note: "Salah terbit, diganti", _expected_updated_at: certBills[0].updated_at });
+  check(!cancel.error, `tagihan biaya sertifikat dibatalkan (${errOf(cancel) || "ok"})`);
+  let ov = (await operator.c.rpc("payment_bills_overview", { _offering_id: ftl.id })).data;
+  check(ov?.unbilled === 1, `ringkasan: 1 peserta lulus tanpa tagihan sertifikat (${ov?.unbilled})`);
+  const work = (await svc.rpc("_payment_staff_work", { _uid: operator.id })).data;
+  check(work?.unbilled?.some((o) => o.offeringId === ftl.id && Number(o.count) === 1), "daftar kerja dan notifikasi staf menyebut tagihan sertifikat yang perlu diterbitkan");
+  iss = await operator.c.rpc("payment_bills_issue", { _offering_id: ftl.id });
+  check(!iss.error && iss.data?.created === 1, `tagihan sertifikat diterbitkan ulang dari tombol tagihan (${errOf(iss) || iss.data?.created})`);
+  const reissued = (await svc.from("payment_transactions").select("*").eq("course_offering_id", ftl.id).eq("status", "pending").single()).data;
+  check(reissued?.payment_for === "certificate" && reissued.reference !== certBills[0].reference, "tagihan baru bernomor lain, tujuan biaya sertifikat");
+  ov = (await operator.c.rpc("payment_bills_overview", { _offering_id: ftl.id })).data;
+  check(ov?.unbilled === 0, "setelah terbit ulang: tidak ada lagi yang perlu ditagih");
+  r = await payAndVerify(p, approver, reissued);
   c1 = await completion(e1);
   const cert1 = await certOf(e1);
   check(!r.error && r.data?.certificatesReleased === 1 && cert1?.certificate_number && c1.certificate_id === cert1.id && c1.certificate_held_reason === null,
@@ -126,6 +143,9 @@ try {
   const pb = (await svc.from("payment_transactions").select("*").eq("course_offering_id", paid.id).single()).data;
   r = await payAndVerify(p, approver, pb);
   check(!r.error && r.data?.certificatesReleased === 0, "tagihan lunas (belum ada sertifikat yang perlu dilepas)");
+  const w2 = (await svc.rpc("_payment_staff_work", { _uid: approver.id })).data;
+  check(typeof w2?.awaitingTotal === "number" && (w2.awaiting?.length ?? 0) <= 50 && w2.awaiting.length <= w2.awaitingTotal,
+    `daftar bukti menunggu dibatasi 50 dengan jumlah total (${w2?.awaiting?.length}/${w2?.awaitingTotal})`);
   check(!(await finish(p, e2)), "setelah lunas: semua modul selesai");
   r = await approveCompletion(approver, e2);
   const c2 = await completion(e2);
@@ -138,8 +158,10 @@ try {
   check(/forbidden/.test(errOf(await rep(p, {}))), "peserta tidak bisa membuka rekonsiliasi");
   let all = (await rep(operator, {})).data;
   const mine = (all?.rows ?? []).filter((x) => x.offeringCode === FTL || x.offeringCode === PAID);
-  check(mine.length === 2 && mine.some((x) => x.paymentFor === "certificate") && mine.some((x) => x.paymentFor === "enrolment") && mine.every((x) => x.status === "verified" && x.payerReference === "TRX-UJI"),
-    "semua tagihan uji tampil: biaya sertifikat dan pendaftaran, lunas, nomor transaksi");
+  const live = mine.filter((x) => x.status !== "cancelled");
+  check(mine.length === 3 && mine.filter((x) => x.status === "cancelled").length === 1 && live.length === 2
+    && live.some((x) => x.paymentFor === "certificate") && live.some((x) => x.paymentFor === "enrolment") && live.every((x) => x.status === "verified" && x.payerReference === "TRX-UJI"),
+    "semua tagihan uji tampil: 1 batal, biaya sertifikat dan pendaftaran lunas dengan nomor transaksi");
   const one = (await rep(operator, { _status: "verified", _offering_id: ftl.id })).data;
   check(one?.total === 1 && one.rows[0].paymentFor === "certificate" && one.byStatus.verified?.count === 1 && one.byPurpose.certificate === 1, "filter status + offering: 1 tagihan, ringkasan sesuai");
   check((await rep(operator, { _status: "pending", _offering_id: ftl.id })).data?.total === 0, "filter status menunggu: kosong");

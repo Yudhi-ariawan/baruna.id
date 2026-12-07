@@ -89,6 +89,7 @@ Kondisi di bawah diperiksa langsung ke kode dan database intern-update (16 Nov).
 2. Bila berbayar: tarif mengacu PP PNBP yang mana, dan siapa yang menetapkan nominal per program?
 3. Pembayaran lewat **SIMPONI** langsung, atau bukti bayar diunggah lalu diverifikasi manual oleh operator?
 4. Bolehkah sertifikat terbit sebelum lunas? Slide 22 dan 24 menyebut pembayaran "tidak menentukan kelulusan", sedangkan aturan database sekarang menahan sertifikat.
+5. (Dicatat 7 Des, CATATAN_PERBAIKAN 2dj) Saat tarif ditetapkan: apakah tagihan yang sudah lunas tanpa nominal perlu diisi nominalnya kemudian (sekarang dikunci setelah lunas)? Apakah nomor tagihan wajib berurutan tanpa celah, atau cukup kode billing SIMPONI?
 
 **Ukuran:** versi tanpa SIMPONI (tarif, tagihan, unggah bukti, verifikasi operator) kira-kira 3–4 migrasi dan 4–5 halaman; integrasi SIMPONI terpisah dan butuh kredensial Kemenkeu. Terkait butir 12(c) dan Daftar kerja no. 2 (Pembayaran).
 

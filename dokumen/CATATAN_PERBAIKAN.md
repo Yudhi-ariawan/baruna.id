@@ -1667,6 +1667,39 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dj. Audit bom waktu pembayaran (7 Des; permintaan pemilik proyek)
+
+Audit seluruh pekerjaan pembayaran 3.3 (migrasi `20261207010000`–`060000`), diperiksa ke kode dan migrasi.
+
+**Dua celah nyata, ditutup migrasi `20261207070000_payment_hardening.sql` (pengecek baris 107):**
+1. **Jalan buntu sertifikat.**
+   - Masalah: tagihan biaya sertifikat ("Gratis belajar") hanya terbit otomatis sekali, saat lulus disetujui. Bila tagihan itu dibatalkan, tombol tagihan menolak biaya sertifikat (`payment_certificate_billing_later`) dan kelulusan tidak bisa disetujui ulang, sehingga sertifikat tertahan selamanya.
+   - Sekarang `payment_bills_issue` pada offering biaya sertifikat menerbitkan (ulang) tagihan untuk peserta yang lulus, sertifikatnya tertahan, dan tidak punya tagihan sertifikat terbuka (`_payment_certificate_unbilled`).
+   - Konsol menampilkan tombol **Terbitkan ulang tagihan sertifikat (n)**. Ringkasan dan notifikasi staf menghitung peserta itu saja, bukan semua peserta yang belum lulus.
+2. **Beban yang tumbuh dengan jumlah peserta.**
+   - Masalah: `_payment_staff_work` (dipakai lonceng dan angka menu, tiap 30 detik per staf) memanggil `offering_payment_profile` untuk setiap baris peserta di semua offering, dan mengembalikan daftar bukti tanpa batas.
+   - Sekarang profil dihitung sekali per offering, daftar bukti menunggu dibatasi 50 terbaru dengan `awaitingTotal`, dan ada indeks `payment_transactions_paid_idx`. Angka menu memakai jumlah total.
+
+**Batasan yang diketahui (tidak merusak data, belum dikerjakan):**
+3. **Berkas bukti yatim:** berkas yang terunggah tetapi tidak jadi dikirim (tab ditutup, gambar lebih dari 2 MB yang baru ditolak saat dikirim, klik ganda) tertinggal di bucket `payment-proofs`. Belum ada pembersih berkala.
+4. **Nominal kosong:** belum ada fungsi mengisi nominal saat tarif PNBP ditetapkan. Tagihan yang sudah lunas tanpa nominal terkunci, sehingga total rekonsiliasi periode sebelum tarif tetap kosong. Ditanyakan ke mentor (MENUNGGU_ARAHAN_MENTOR 13).
+5. **Nomor referensi bisa melompat** (urutan database terpakai saat terbitkan ulang yang tidak membuat tagihan). Bila keuangan mewajibkan nomor tanpa celah, perlu skema lain; kode billing SIMPONI nanti menggantikan nomor ini.
+6. **Course yang punya tagihan tidak bisa dihapus** (`ON DELETE RESTRICT`, sengaja untuk catatan keuangan). Aplikasi tidak punya tombol hapus course, tetapi tes atau perbaikan data harus menghapus tagihan dulu (sudah terjadi pada `test:completion-approval`, dibetulkan di 2dh).
+
+**Diperiksa aman:**
+- Klik ganda atau dua admin bersamaan (kunci baris dan cek data basi pada terbit, verifikasi, batal, kirim bukti).
+- Urutan kunci pendaftaran → tagihan sama antara keputusan kelulusan dan verifikasi.
+- Akses belajar dijaga di server, satu-satunya pintu progres. Tab Learning Modules hanya berisi judul modul, dan tidak ada rute lain ke materi Course Offering.
+- Peserta hanya membaca tagihannya sendiri; bukti di bucket privat dengan tautan 10 menit; empat mata.
+- Hapus akun admin atau peserta tidak terhalang tagihan.
+- Semua fungsi yang disalin berasal dari versi terakhir.
+- Tidak ada tabrakan dengan `main`.
+- **Lintas perangkat:** semua data pembayaran di server (database dan penyimpanan Supabase); tidak ada localStorage/sessionStorage di kode pembayaran. Perangkat lain melihat perubahan setelah dimuat ulang atau paling lambat 30 detik; tindakan pada data basi ditolak, bukan menimpa.
+
+**Uji:** `test:payment-certificate-live` ditambah: tagihan sertifikat dibatalkan → ringkasan 1 → daftar kerja staf → terbit ulang bernomor lain → lunas → sertifikat terbit; daftar bukti dibatasi dengan total.
+
+---
+
 ## 2di. Gambar sampul per Course Offering (7 Des; permintaan pemilik proyek)
 
 **Temuan:**
@@ -3891,6 +3924,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207040000_payment_access_until_paid.sql` (temuan uji manual 7 Des: offering berbayar baru bisa dipelajari bila setiap pihak yang ditagih punya tagihan lunas, termasuk sebelum tagihan diterbitkan; `_payment_staff_work` untuk notifikasi dan angka menu Tagihan). Lihat bagian 2dg. **Jalankan setelah `20261207030000`.** Pengecek: baris 104.
 - `20261207050000_payment_certificate_reconciliation.sql` (kurikulum 3.3 hari 4: sertifikat terbit saat lulus bila pembayaran beres, atau otomatis setelah lunas; tagihan biaya sertifikat "Gratis belajar" otomatis saat lulus disetujui; `payment_verify` melepas sertifikat yang ditahan; formulir menerima kursus mandiri "Berbayar" dan "Gratis belajar"; `payment_transactions_report` untuk rekonsiliasi; kelulusan lama yang ditahan diproses ulang). Lihat bagian 2dh. **Jalankan setelah `20261207040000`.** Pengecek: baris 105.
 - `20261207060000_offering_cover.sql` (gambar sampul per Course Offering: kolom `course_offerings.cover_path` dengan batasan format, diperiksa `_program_cover_ok`, ikut draf, persetujuan, dan riwayat versi; katalog memakai sampul angkatan lalu sampul Master Course). Lihat bagian 2di. **Jalankan setelah `20261207050000`.** Pengecek: baris 106.
+- `20261207070000_payment_hardening.sql` (audit bom waktu pembayaran: tagihan biaya sertifikat yang dibatalkan bisa diterbitkan ulang dari tombol tagihan, ringkasan dan daftar kerja staf menghitung peserta lulus yang sertifikatnya tertahan; daftar kerja staf menghitung profil sekali per offering dan membatasi bukti menunggu 50 dengan total). Lihat bagian 2dj. **Jalankan setelah `20261207060000`.** Pengecek: baris 107.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
