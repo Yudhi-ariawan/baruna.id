@@ -1702,7 +1702,15 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - `test:payment-scheme` 57/57 (ditambah aturan berkas bukti dan pesan galat).
-- `test:payment-proof-live` setelah migrasi.
+- `test:payment-proof-live` **36/36** setelah migrasi dijalankan 7 Des, lewat aplikasi (URL unggah bertanda tangan). Yang diuji:
+  - akses belajar sebelum tagihan, saat belum lunas, saat bukti terkirim, dan setelah semua lunas;
+  - peserta lain dan berkas Word ditolak; jalur palsu, jalur tagihan lain, dan gambar lebih dari 2 MB ditolak database;
+  - data lama ditolak; bukti kedua dan tukar bukti saat diperiksa ditolak; bukti hanya bisa dibuka pemilik dan pengelola;
+  - Operator tidak bisa memverifikasi; menolak wajib alasan; peserta melihat alasan, kirim ulang, lalu lunas;
+  - empat mata (pengunggah atas nama pembayar tidak bisa memverifikasi sendiri); peserta lain tetap tertahan;
+  - tagihan lunas terkunci; audit tercatat; berkas uji dibersihkan.
+- Regresi lulus: payment-bills-live 35/35, payment-scheme-live 24/24, academy-programs 21/21, completion-attendance 16/16, completion-approval 26/26, certificate-path 27/27, learning-progress 12/12, profile-claim 37/37, console-badges 8/8, lifecycle. Build lulus.
+- Dicek di Chrome otomatis (hanya melihat): baris tagihan menunggu menampilkan Unggah bukti dan Batalkan.
 - `test:payment-bills-live` disesuaikan: status bukti dikirim kini wajib punya berkas bukti.
 
 ---
