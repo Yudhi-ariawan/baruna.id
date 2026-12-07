@@ -119,7 +119,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Peserta melihat "Your bill" di halaman course, hanya tagihannya sendiri.
   - Migrasi `20261207020000` (pengecek baris 102) sudah dijalankan 7 Des.
   - Bukti: `test:payment-bills-live` 35/35, `test:payment-scheme` 48/48, regresi lulus, build lulus.
-  - **Belum diuji manual.** Bukti bayar dan verifikasi menyusul (3.3 hari 3).
+  - **Sudah diuji manual oleh pemilik proyek (7 Des):** peserta mendaftar ke "Uji Berbagi Biaya Angkatan 1", admin menerbitkan 2 tagihan (peserta 40%, LRPT 60%), terbitkan ulang tidak menggandakan, peserta melihat "Your bills", pembatalan wajib alasan, dan tagihan batal bisa diterbitkan ulang dengan nomor baru. Bukti bayar dan verifikasi menyusul (3.3 hari 3).
 - **Skema pembayaran Course Offering: siapa yang membayar (7 Des, kurikulum 3.3 hari 1, Slide 46 dan 22/24, CATATAN_PERBAIKAN 2dd):**
   - Course Offering angkatan kini mencatat nama sponsor/mitra atau sumber dana dan porsi bayar peserta pada berbagi biaya.
   - Satu aturan di database dan aplikasi menentukan gratis atau berbayar, siapa yang ditagih, dan pembayaran untuk apa (pendaftaran atau sertifikat, tidak pernah kelulusan).
