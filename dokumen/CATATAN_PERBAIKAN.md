@@ -1686,7 +1686,15 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - `uploadProgramCover` kini menerima draf Course Offering, dengan pemeriksaan isi berkas yang sama.
 - Katalog: sampul angkatan → sampul Master Course → gambar bawaan. Tetap bisa dimuat di database tanpa migrasi ini.
 
-**Uji:** `test:offering-cover-live` setelah migrasi.
+**Uji:**
+- `test:offering-cover-live` **13/13** setelah migrasi dijalankan 7 Des, lewat aplikasi. Yang diuji:
+  - unggah sampul untuk draf Master Course dan Course Offering;
+  - jalur palsu dan format salah ditolak;
+  - tersimpan dan tercatat di riwayat versi;
+  - kartu katalog memakai sampul angkatan; draf ubah membawa sampul;
+  - setelah sampul angkatan dihapus, kartu kembali ke sampul Master Course;
+  - batasan tabel menolak jalur salah.
+- Regresi lulus: academy-programs 21/21, academy-guards 13/13, payment-scheme-live 24/24, payment-certificate-live 20/20, certificate-path 28/28, completion-attendance 16/16, offering-application 18/18, search 22/22, lifecycle. Build lulus.
 
 ---
 
