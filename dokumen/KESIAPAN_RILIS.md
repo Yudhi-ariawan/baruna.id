@@ -125,7 +125,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Menyalin jawaban peserta lain tidak lulus (uji: 20).
   - Tempel Cepat dari Naskah tidak lagi salah membaca kunci dari baris pembahasan.
   - Bukti: `test:quiz-shuffle` 19/19, uji lewat aplikasi `test:quiz-shuffle-live` 10/10, regresi lulus, build lulus.
-  - **Belum diuji manual** (bersama uji video interaktif, 3 Des).
+  - **Sudah diuji manual oleh pemilik proyek (7 Des):** dua akun peserta mendapat urutan soal dan pilihan yang berbeda, dan urutan tetap sama saat kuis dibuka ulang oleh akun yang sama.
 - **Video pembelajaran interaktif (2 Des, permintaan trainer; Slide 41 dan 11–25, CATATAN_PERBAIKAN 2cw):**
   - Trainer mengunggah video ke BARUNA (maks. 50 MB), menaruh kuis sela di menit tertentu (2–6 pilihan, satu benar), memilih aturan jawaban salah (mundur ke titik sebelumnya atau coba lagi), dan menambahkan subtitle .vtt/.srt.
   - Peserta:
@@ -149,7 +149,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tidak menimpa draf yang lebih baru dari perangkat lain, dan dihapus setelah Simpan/Kirim berhasil.
   - Ada peringatan bila halaman ditutup saat unggahan berjalan.
   - Bukti: `test:module-form-autosave` 20/20, form-validation 159/159, build lulus.
-  - **Belum diuji manual** (dijadwalkan 3 Des bersama uji video interaktif).
+  - **Sudah diuji manual oleh pemilik proyek (7 Des):** isian sebagian formulir Submit Module kembali setelah Ctrl+Shift+R, dengan pemberitahuan melayang.
 - **Formulir pendaftaran memeriksa isian (1 Des, Slide 42, CATATAN_PERBAIKAN 2cv):**
   - Telepon dengan pilihan kode negara dan jumlah angka per negara (Indonesia 9–12, diawali 8).
   - Email harus berformat `nama@domain.akhiran`, dengan saran bila salah ketik (gmial.com).
