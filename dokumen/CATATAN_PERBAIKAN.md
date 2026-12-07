@@ -1700,7 +1700,11 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - `test:payment-scheme` 41/41: profil semua model, validasi, pembersihan isian, dan teks untuk peserta.
-- `test:payment-scheme-live` (setelah migrasi): database sama dengan aplikasi untuk 12 kombinasi, aturan draf, batasan tabel, riwayat versi, kunci setelah ada pendaftar.
+- `test:payment-scheme-live` **24/24** setelah migrasi dijalankan 7 Des: database sama dengan aplikasi untuk 12 kombinasi, aturan draf, batasan tabel, riwayat versi, kunci setelah ada pendaftar.
+- Regresi lulus: academy-programs 21/21, academy-guards 13/13, completion-attendance 16/16, completion-approval 26/26, certificate-path 27/27, form-validation 159/159, lifecycle (Flow 1 dan 2). Build lulus.
+- Dicek di Chrome otomatis (hanya melihat): blok Cost tampil benar untuk offering peserta membayar (Paid), dana pemerintah dan mandiri gratis (Free for participants), dan belum ditentukan (Cost to be confirmed).
+  - Temuan: di HP panel samping berada paling bawah halaman, jadi biaya baru terlihat setelah menggulir melewati tombol daftar.
+  - Sekarang ada baris ringkas "Cost: …" di bawah tombol daftar, hanya pada layar yang panel sampingnya tidak berada di sebelah isi.
 
 ---
 

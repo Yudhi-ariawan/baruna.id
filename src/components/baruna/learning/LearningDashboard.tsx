@@ -263,6 +263,7 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
                   Enrolled
                 </div>
               )}
+              <OfferingCostInfo offering={offering} variant="compact" />
             </div>
           </div>
         </header>
