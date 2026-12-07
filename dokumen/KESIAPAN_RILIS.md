@@ -124,7 +124,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Konsol → Tagihan → Rekonsiliasi: semua tagihan lintas offering dengan filter periode (WIB), status, offering, pencarian, ringkasan, dan Unduh CSV.
   - Migrasi `20261207050000` (pengecek baris 105) sudah dijalankan 7 Des.
   - Bukti: `test:payment-certificate-live` 20/20, `test:certificate-path` 28/28, regresi lulus, build lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (7 Des):** kursus "Gratis belajar, sertifikat berbayar" dibuat, peserta belajar tanpa bayar, kelulusan disetujui dan tagihan biaya sertifikat terbit otomatis, bukti dikirim dan diverifikasi, sertifikat terbit otomatis, rekonsiliasi menampilkan tagihannya. Temuan: label "Gratis" dan "Gratis belajar" terlalu mirip, sudah diperjelas (CATATAN 2dh).
 - **Bukti bayar, verifikasi, dan akses belajar setelah lunas (7 Des, kurikulum 3.3 hari 3, Slide 46, CATATAN_PERBAIKAN 2df):**
   - Peserta mengirim bukti bayar (PDF maks 10 MB, JPG/PNG maks 2 MB, nomor transaksi opsional) dari panel "Your bill"; alasan penolakan tampil dan bisa kirim ulang.
   - Approver/Admin di Konsol → Tagihan: Lihat bukti, Verifikasi lunas, Tolak bukti (dengan alasan), atau Unggah bukti atas nama pembayar. Pengunggah bukti tidak bisa memverifikasinya sendiri (empat mata).
