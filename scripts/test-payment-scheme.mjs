@@ -70,6 +70,8 @@ check(same(payerPatchFor("cost_sharing"), {}), "ganti ke berbagi biaya: tidak ad
 console.log("Teks untuk peserta");
 let s = paymentPublicSummary(cohort("cost_sharing", { payer_name: "Pemprov Maluku", participant_share_percent: 40 }));
 check(s.label === "Cost sharing" && s.detail.includes("40%") && s.detail.includes("Pemprov Maluku covers 60%"), `berbagi biaya: ${s.detail}`);
+check(s.short === "Cost sharing · You pay 40%", `kartu katalog (singkat): ${s.short}`);
+check(paymentPublicSummary(cohort("participant")).short === "Paid", "kartu katalog untuk peserta membayar: Paid");
 s = paymentPublicSummary(cohort("government_or_public_funding"));
 check(s.label === "Free for participants", "dana pemerintah: Free for participants");
 s = paymentPublicSummary(cohort("institution"));

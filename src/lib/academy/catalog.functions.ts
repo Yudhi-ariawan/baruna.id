@@ -4,6 +4,7 @@
 // content lives in code already have their own static cards).
 import { createServerFn } from "@tanstack/react-start";
 import { PROGRAM_COVER_BUCKET } from "@/lib/academy/program-cover";
+import { paymentProfile, paymentPublicSummary } from "@/lib/academy/payment-scheme";
 import type {
   DeliveryFormat,
   EnrolmentAccessRule,
@@ -21,6 +22,8 @@ export type CatalogOffering = {
   deliveryFormat: DeliveryFormat;
   accessRule: EnrolmentAccessRule;
   selfPacedAccess: SelfPacedAccessModel | null;
+  /** What participants pay (3.3, Slide 46 "Lihat Tarif/Biaya"), from the shared payment rule. */
+  cost: { label: string; detail: string; short: string };
   cohortName: string | null;
   year: number | null;
   openingDate: string | null;
@@ -46,6 +49,9 @@ type Row = {
   delivery_format: DeliveryFormat;
   enrolment_access_rule: EnrolmentAccessRule;
   self_paced_access_model: SelfPacedAccessModel | null;
+  cohort_payment_responsibility: string | null;
+  payer_name?: string | null;
+  participant_share_percent?: number | null;
   opening_date: string | null;
   closing_date: string | null;
   enrolment_start_date: string | null;
@@ -81,11 +87,11 @@ async function publicClient() {
 export const listCatalogOfferings = createServerFn({ method: "GET" }).handler(
   async (): Promise<CatalogOffering[]> => {
     const supabase = await publicClient();
-    const selectOfferings = (withCover: boolean) =>
+    const selectOfferings = (withCover: boolean, withPayer = true) =>
       supabase
         .from("course_offerings")
         .select(
-          `id, offering_code, offering_title, cohort_name, year, status, learning_model, delivery_format, enrolment_access_rule, self_paced_access_model, opening_date, closing_date, enrolment_start_date, enrolment_end_date, created_at, master_courses(title, description, language, status, legacy_course_id,${withCover ? " cover_path," : ""} master_modules(learning_hours))`,
+          `id, offering_code, offering_title, cohort_name, year, status, learning_model, delivery_format, enrolment_access_rule, self_paced_access_model, cohort_payment_responsibility,${withPayer ? " payer_name, participant_share_percent," : ""} opening_date, closing_date, enrolment_start_date, enrolment_end_date, created_at, master_courses(title, description, language, status, legacy_course_id,${withCover ? " cover_path," : ""} master_modules(learning_hours))`,
         )
         .eq("status", "published");
     const [first, flags, languages] = await Promise.all([
@@ -93,8 +99,11 @@ export const listCatalogOfferings = createServerFn({ method: "GET" }).handler(
       supabase.from("learning_feature_flags").select("course_offering_id, engine_version, enabled"),
       supabase.from("languages_taxonomy").select("code, name"),
     ]);
-    // Before migration 20261104020000 the cover column does not exist yet: list without covers.
-    const offerings = first.error && /cover_path/.test(first.error.message) ? await selectOfferings(false) : first;
+    // Columns added by later migrations: retry without them on a database that lacks them
+    // (payer columns: 20261207010000; cover: 20261104020000).
+    let offerings = first;
+    if (offerings.error && /payer_name|participant_share_percent/.test(offerings.error.message)) offerings = await selectOfferings(true, false);
+    if (offerings.error && /cover_path/.test(offerings.error.message)) offerings = await selectOfferings(false, false);
     if (offerings.error) throw new Error(offerings.error.message);
 
     // Only offerings that run on the shared learning engine have a working course page.
@@ -132,6 +141,7 @@ export const listCatalogOfferings = createServerFn({ method: "GET" }).handler(
           deliveryFormat: o.delivery_format,
           accessRule: o.enrolment_access_rule,
           selfPacedAccess: o.self_paced_access_model,
+          cost: paymentPublicSummary(paymentProfile(o)),
           cohortName: o.cohort_name,
           year: o.year,
           openingDate: o.opening_date,

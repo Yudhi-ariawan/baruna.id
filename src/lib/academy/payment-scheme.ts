@@ -121,8 +121,17 @@ export function paymentSchemeErrors(p: PaymentSchemeInput): Partial<Record<"paye
   return e;
 }
 
-/** Participant-facing summary for the course page (English, like the rest of the page). */
-export function paymentPublicSummary(profile: PaymentProfile): { label: string; detail: string } {
+/**
+ * Participant-facing summary (English, like the course pages): label + sentence for the
+ * course page, and a short form for catalog cards ("Cost sharing · You pay 40%").
+ */
+export function paymentPublicSummary(profile: PaymentProfile): { label: string; detail: string; short: string } {
+  const s = paymentSummaryText(profile);
+  const pct = profile.participantSharePercent;
+  return { ...s, short: profile.participantPays === "share" && pct ? `${s.label} · You pay ${pct}%` : s.label };
+}
+
+function paymentSummaryText(profile: PaymentProfile): { label: string; detail: string } {
   switch (profile.pricing) {
     case "free":
       return {

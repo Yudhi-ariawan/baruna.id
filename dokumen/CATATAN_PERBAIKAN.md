@@ -1705,6 +1705,11 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Dicek di Chrome otomatis (hanya melihat): blok Cost tampil benar untuk offering peserta membayar (Paid), dana pemerintah dan mandiri gratis (Free for participants), dan belum ditentukan (Cost to be confirmed).
   - Temuan: di HP panel samping berada paling bawah halaman, jadi biaya baru terlihat setelah menggulir melewati tombol daftar.
   - Sekarang ada baris ringkas "Cost: …" di bawah tombol daftar, hanya pada layar yang panel sampingnya tidak berada di sebelah isi.
+- **Uji manual pemilik proyek (7 Des) sesuai:** offering berbagi biaya (LRPT, 40%) dibuat, disetujui akun lain, dan blok Cost tampil di halaman course.
+  - Temuan: di katalog, dua angkatan dari Master Course yang sama tampak sama (judul kartu = judul course), dan biaya tidak terlihat sebelum memilih (Slide 46 "Lihat Tarif/Biaya → Pilih Layanan").
+  - Sekarang setiap kartu katalog punya baris biaya dari aturan yang sama (`listCatalogOfferings` → `paymentPublicSummary().short`, mis. "Cost sharing · You pay 40%", "Paid", "Free for participants").
+  - Akhiran model akses di label pendaftaran kursus mandiri ("· Free") dihapus karena sudah ada di baris biaya.
+  - Katalog tetap bisa dimuat di database tanpa migrasi ini (kolom pembayar dicoba ulang tanpa kolom itu). `test:payment-scheme` 43/43; dicek di Chrome otomatis (laptop dan lebar HP, 6 kartu Training).
 
 ---
 

@@ -115,12 +115,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Skema pembayaran Course Offering: siapa yang membayar (7 Des, kurikulum 3.3 hari 1, Slide 46 dan 22/24, CATATAN_PERBAIKAN 2dd):**
   - Course Offering angkatan kini mencatat nama sponsor/mitra atau sumber dana dan porsi bayar peserta pada berbagi biaya.
   - Satu aturan di database dan aplikasi menentukan gratis atau berbayar, siapa yang ditagih, dan pembayaran untuk apa (pendaftaran atau sertifikat, tidak pernah kelulusan).
-  - Halaman course menampilkan biaya (blok Cost; di HP satu baris di bawah tombol daftar).
+  - Halaman course menampilkan biaya (blok Cost; di HP satu baris di bawah tombol daftar), dan setiap kartu katalog punya baris biaya (mis. "Cost sharing · You pay 40%"), sehingga dua angkatan dari course yang sama bisa dibedakan.
   - Formulir Program Academy memunculkan kolom sesuai penanggung biaya dan pratinjau teks untuk peserta. Porsi peserta terkunci setelah ada pendaftar.
   - Belum ada tarif/nominal (menunggu ketentuan PNBP). Pelatihan mandiri berbayar tetap ditolak sampai tagihan dan verifikasi tersedia (3.3 hari 2–3).
   - Migrasi `20261207010000` (pengecek baris 101) sudah dijalankan 7 Des.
-  - Bukti: `test:payment-scheme` 41/41, `test:payment-scheme-live` 24/24, regresi Program Academy dan kelulusan lulus, build lulus.
-  - **Belum diuji manual.**
+  - Bukti: `test:payment-scheme` 43/43, `test:payment-scheme-live` 24/24, regresi Program Academy dan kelulusan lulus, build lulus.
+  - **Sudah diuji manual oleh pemilik proyek (7 Des):** offering "Uji Berbagi Biaya Angkatan 1" (berbagi biaya, LRPT, porsi peserta 40%) dibuat, isian kosong ditolak, pratinjau teks peserta sesuai, disetujui akun lain, dan halaman course menampilkan "Cost sharing — You pay 40% of the fee; LRPT covers 60%."
 - **Sertifikat modul mandiri lewat periksa identitas dan persetujuan (3 Des, Slide 24 PB-ACA-05, FB-20, CATATAN_PERBAIKAN 2db):**
   - Lulus kuis tidak lagi langsung menerbitkan sertifikat. Peserta memeriksa identitas, dan perbaikan disimpan ke biodata dan profil akun. Lalu mengajukan.
   - Approver/Admin memutuskan di Konsol Kurasi → Persetujuan Kelulusan → Modul Mandiri: Setujui (sertifikat terbit, nomor unik, identitas dibekukan) atau Minta perbaikan data. Operator dan Reviewer hanya melihat.

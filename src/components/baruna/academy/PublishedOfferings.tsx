@@ -1,12 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarDays, Clock, Globe, Layers, Lock, Monitor } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock, Globe, Layers, Lock, Monitor, Wallet } from "lucide-react";
 import type { CatalogOffering } from "@/lib/academy/catalog.functions";
-import {
-  DELIVERY_FORMAT_LABEL,
-  ENROLMENT_ACCESS_RULE_LABEL,
-  LEARNING_MODEL_LABEL,
-  SELF_PACED_ACCESS_MODEL_LABEL,
-} from "@/lib/learning/classification";
+import { DELIVERY_FORMAT_LABEL, ENROLMENT_ACCESS_RULE_LABEL, LEARNING_MODEL_LABEL } from "@/lib/learning/classification";
 import { MetaItem } from "@/components/baruna/academy/ui";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -60,10 +55,8 @@ function OfferingCard({ offering: o, image }: { offering: CatalogOffering; image
   const schedule = range(o.openingDate, o.closingDate);
   const enrolment = range(o.enrolmentStartDate, o.enrolmentEndDate);
   const subtitle = [o.offeringTitle, o.cohortName].filter(Boolean).join(" · ");
-  const access =
-    o.learningModel === "self_paced" && o.selfPacedAccess
-      ? `${ENROLMENT_ACCESS_RULE_LABEL[o.accessRule]} · ${SELF_PACED_ACCESS_MODEL_LABEL[o.selfPacedAccess]}`
-      : ENROLMENT_ACCESS_RULE_LABEL[o.accessRule];
+  // Free/paid now shows in its own "cost" row (3.3), so the access label carries the rule only.
+  const access = ENROLMENT_ACCESS_RULE_LABEL[o.accessRule];
 
   return (
     <Link
@@ -112,6 +105,12 @@ function OfferingCard({ offering: o, image }: { offering: CatalogOffering; image
           <MetaItem icon={Clock}>{o.totalHours} Hours</MetaItem>
           {o.languageName && <MetaItem icon={Globe}>{o.languageName}</MetaItem>}
           <MetaItem icon={o.accessRule === "open" ? Monitor : Lock}>{access}</MetaItem>
+          {o.cost ? (
+            <p className="col-span-2 flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="catalog-cost" title={o.cost.detail}>
+              <Wallet className="mt-px h-3.5 w-3.5 shrink-0 text-marine/70" />
+              <span className="font-semibold text-navy">{o.cost.short}</span>
+            </p>
+          ) : null}
         </div>
 
         {(schedule || enrolment) && (
