@@ -14,7 +14,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 106 baris (semua sudah dijalankan di intern-update, terakhir 106 pada 7 Des);
+- pengecek `check_migrations.sql` kini 107 baris (semua sudah dijalankan di intern-update, terakhir 107 pada 7 Des);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 
@@ -112,6 +112,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Audit bom waktu pembayaran (7 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dj):**
+  - Tagihan biaya sertifikat yang dibatalkan kini bisa diterbitkan ulang dari Konsol → Tagihan ("Terbitkan ulang tagihan sertifikat"), sehingga sertifikat tidak tertahan selamanya.
+  - Daftar kerja staf (lonceng dan angka menu Tagihan) dihitung sekali per course dan daftar bukti menunggu dibatasi 50 terbaru dengan jumlah total, agar tidak melambat saat peserta bertambah.
+  - Batasan yang dicatat: berkas bukti yang tidak jadi dikirim tertinggal di penyimpanan, nominal tagihan menunggu tarif PNBP (tagihan lunas tanpa nominal terkunci), nomor tagihan bisa melompat, course bertagihan tidak bisa dihapus. Pertanyaan mentor di MENUNGGU_ARAHAN_MENTOR butir 13 nomor 5.
+  - Migrasi `20261207070000` (pengecek baris 107) sudah dijalankan 7 Des.
+  - **Belum diuji otomatis setelah migrasi** (`test:payment-certificate-live` versi diperluas dan regresi pembayaran, ditunda pemilik proyek); build lulus.
+  - **Belum diuji manual.**
 - **Gambar sampul per Course Offering (7 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2di):**
   - Formulir Course Offering punya kolom Gambar sampul angkatan (opsional), lewat draf dan persetujuan; aturan berkas sama dengan sampul Master Course (PNG/JPG/WebP maks 2 MB, isi diperiksa server).
   - Katalog memakai sampul angkatan, lalu sampul Master Course, lalu gambar bawaan.
