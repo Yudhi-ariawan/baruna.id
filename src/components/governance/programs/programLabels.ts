@@ -39,7 +39,11 @@ export const SELECTABLE_ACCESS_RULE = {
 } as const;
 /** Delivery modes not offered here. */
 export const UNSUPPORTED_DELIVERY_MODES: string[] = [];
-export const SELF_PACED_ACCESS = { free: "Gratis", paid: "Berbayar", free_to_learn: "Gratis belajar" } as const;
+export const SELF_PACED_ACCESS = {
+  free: "Gratis (belajar dan sertifikat)",
+  paid: "Berbayar (bayar sebelum belajar)",
+  free_to_learn: "Gratis belajar, sertifikat berbayar",
+} as const;
 export const PAYMENT_RESPONSIBILITY = {
   participant: "Peserta",
   institution: "Instansi peserta",

@@ -15,7 +15,7 @@ import {
 } from "./programLabels";
 import { cleanCode, errCls, type FieldErrors } from "./programValidation";
 import { FieldError } from "./FieldError";
-import { PaymentSchemeFields } from "./PaymentSchemeFields";
+import { PaymentSchemeFields, PaymentSummaryNote } from "./PaymentSchemeFields";
 import { CourseCoverField } from "./CourseCoverField";
 import { payerPatchFor } from "@/lib/academy/payment-scheme";
 
@@ -186,10 +186,13 @@ export function OfferingDraftForm({ draftId, value, onChange, lookups, isNew, in
             <Options map={accessModels} />
           </select>
           <span className="mt-1 block font-normal text-muted-foreground">
-            "Berbayar": peserta membayar sebelum belajar (tagihan diterbitkan di Konsol → Tagihan). "Gratis belajar": belajar gratis, biaya sertifikat ditagih otomatis saat lulus disetujui dan sertifikat terbit setelah lunas.
+            "Berbayar": tagihan diterbitkan di Konsol → Tagihan dan belajar terbuka setelah lunas. "Gratis belajar, sertifikat berbayar": biaya sertifikat ditagih otomatis saat lulus disetujui, sertifikat terbit setelah lunas.
           </span>
           <FieldError msg={errors.self_paced_access_model} />
       </label>
+      ) : null}
+      {selfPaced && value.self_paced_access_model ? (
+        <PaymentSummaryNote value={value} />
       ) : value.learning_model === "cohort_based" ? (
         <label className={label}>
           Penanggung biaya (model biaya: fee-based)

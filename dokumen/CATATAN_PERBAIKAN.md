@@ -1734,6 +1734,11 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - Akibatnya penghapusan course uji ditolak (tagihan `ON DELETE RESTRICT`), sehingga 5 course uji dan 1 tagihan tertinggal.
   - Pembersihan tes kini menghapus tagihan lebih dulu; sisa data dihapus dan dicek bersih (0 course uji, 0 tagihan tanpa pemilik).
 - Dicek di Chrome otomatis (hanya melihat): tab Rekonsiliasi menampilkan ringkasan per status, pihak, dan tujuan, tabel, serta "Unduh CSV".
+- **Temuan uji manual (7 Des), bagian C:** course "uji-gratis-belajar" tidak menerbitkan tagihan biaya sertifikat. Penyebabnya bukan alur sertifikat: draf dan versinya tersimpan dengan model akses **"Gratis"** (`free`), bukan "Gratis belajar", sehingga sertifikat terbit langsung sesuai aturan course gratis.
+  - Nama pilihan terlalu mirip ("Gratis" dan "Gratis belajar"), dan halaman formulir mungkin masih memuat daftar lama.
+  - Sekarang pilihannya: **Gratis (belajar dan sertifikat)**, **Berbayar (bayar sebelum belajar)**, **Gratis belajar, sertifikat berbayar**.
+  - Kursus mandiri juga menampilkan kotak "Yang dilihat peserta di halaman course" (`PaymentSummaryNote`), sehingga salah pilih terlihat sebelum dikirim.
+  - Dicek di Chrome otomatis (draf kosong uji dihapus): ketiga label tampil, dan pratinjau berbunyi "Free for participants" / "Paid" / "Free to learn, certificate fee".
 
 ---
 

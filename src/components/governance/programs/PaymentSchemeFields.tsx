@@ -58,12 +58,18 @@ export function PaymentSchemeFields({
           <FieldError msg={errors.participant_share_percent} />
         </label>
       ) : null}
-      {summary ? (
-        <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground/80 sm:col-span-2" data-field="payment_summary">
-          <span className="font-semibold text-navy">Yang dilihat peserta di halaman course:</span> {summary.label}. {summary.detail}
-          <span className="mt-1 block text-muted-foreground">Tarif belum ditetapkan (menunggu ketentuan PNBP); tagihan dibuat terpisah dan tidak menentukan kelulusan.</span>
-        </p>
-      ) : null}
+      {summary ? <PaymentSummaryNote value={value} /> : null}
     </>
+  );
+}
+
+/** What participants read about the cost on the course page (cohort and self-paced alike). */
+export function PaymentSummaryNote({ value }: { value: OfferingPayload }) {
+  const summary = paymentPublicSummary(paymentProfile(value));
+  return (
+    <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground/80 sm:col-span-2" data-field="payment_summary">
+      <span className="font-semibold text-navy">Yang dilihat peserta di halaman course:</span> {summary.label}. {summary.detail}
+      <span className="mt-1 block text-muted-foreground">Tarif belum ditetapkan (menunggu ketentuan PNBP); tagihan dibuat terpisah dan tidak menentukan kelulusan.</span>
+    </p>
   );
 }
