@@ -48,7 +48,7 @@ import { OfferingApplicationAction } from "@/components/baruna/learning/Offering
 import { MyAttendanceSection } from "@/components/baruna/learning/MyAttendanceSection";
 import { CertificateSheetActions } from "@/components/baruna/learning/CertificateSheetActions";
 import { OfferingCostInfo } from "@/components/baruna/learning/OfferingCostInfo";
-import { MyBillsInfo } from "@/components/baruna/learning/MyBillsInfo";
+import { MyBillsInfo, PaymentAccessNotice } from "@/components/baruna/learning/MyBillsInfo";
 
 const MENU_ICONS: Partial<Record<MenuItemId, LucideIcon>> = {
   overview: Compass,
@@ -269,6 +269,8 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
             </div>
           </div>
         </header>
+
+        {enrolment ? <PaymentAccessNotice offeringId={offering.id} /> : null}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
           <nav

@@ -194,6 +194,9 @@ const LEARNING_ERRORS: Record<string, string> = {
   enrolment_not_found: "Data pendaftaran kursus tidak ditemukan.",
   enrolment_not_active: "Pendaftaran kursus ini sudah tidak aktif.",
   activity_not_in_course: "Aktivitas ini bukan bagian dari kursus.",
+  // 3.3 hari 3 (migration 20261207030000): learning opens once the enrolment bill is verified.
+  payment_verification_required:
+    "Akses belajar terbuka setelah pembayaran diverifikasi. Kirim bukti bayar di panel tagihan (Your bill).",
   invalid_evaluation_type: "Jenis evaluasi tidak valid.",
   response_too_large: "Jawaban evaluasi terlalu besar.",
   invalid_certificate_type: "Jenis sertifikat tidak valid.",

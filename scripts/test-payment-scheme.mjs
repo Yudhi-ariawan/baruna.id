@@ -7,7 +7,7 @@ import {
   payerFieldRules,
   payerPatchFor,
 } from "../src/lib/academy/payment-scheme.ts";
-import { billAmountText, billingErrorText } from "../src/lib/academy/billing.ts";
+import { billAmountText, billingErrorText, paymentProofProblem, paymentProofType } from "../src/lib/academy/billing.ts";
 
 let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
@@ -90,6 +90,18 @@ check(billAmountText(1250000, "IDR") === "Rp 1.250.000", `nominal rupiah: ${bill
 check(/migrasi 20261207020000/.test(billingErrorText('relation "public.payment_transactions" does not exist')), "tabel belum ada: arahkan ke migrasi");
 check(/tidak menghasilkan tagihan/.test(billingErrorText("payment_not_required")), "offering gratis: pesan jelas");
 check(/Muat ulang/.test(billingErrorText("payment_stale")), "data lama: minta muat ulang");
+
+console.log("Berkas bukti bayar (sama dengan payment_proof_submit)");
+const MB = 1024 * 1024;
+check(paymentProofType({ name: "Bukti.PDF", type: "application/pdf", size: 1 })?.ext === "pdf", "PDF diterima (huruf besar juga)");
+check(paymentProofType({ name: "transfer.jpeg", type: "image/jpeg", size: 1 })?.ext === "jpg" && paymentProofType({ name: "a.png", type: "", size: 1 })?.ext === "png", "JPG/JPEG/PNG diterima");
+check(paymentProofType({ name: "bukti.docx", type: "", size: 1 }) === null && paymentProofType({ name: "pdf.exe", type: "application/pdf", size: 1 }) === null, "Word dan nama palsu ditolak");
+check(paymentProofType({ name: "bukti.pdf", type: "image/png", size: 1 }) === null, "jenis berkas tidak cocok dengan nama ditolak");
+check(paymentProofProblem({ name: "a.pdf", type: "application/pdf", size: 10 * MB }) === null && Boolean(paymentProofProblem({ name: "a.pdf", type: "application/pdf", size: 10 * MB + 1 })), "PDF maks 10 MB");
+check(paymentProofProblem({ name: "a.jpg", type: "image/jpeg", size: 2 * MB }) === null && Boolean(paymentProofProblem({ name: "a.jpg", type: "image/jpeg", size: 2 * MB + 1 })), "gambar maks 2 MB");
+check(Boolean(paymentProofProblem({ name: "a.pdf", type: "application/pdf", size: 0 })), "berkas kosong ditolak");
+check(/diverifikasi Approver\/Admin lain/.test(billingErrorText("payment_self_verification_forbidden")), "verifikasi bukti sendiri: pesan empat mata");
+check(/setelah pembayaran diverifikasi/.test(billingErrorText("payment_verification_required")), "akses belajar tertahan: pesan jelas");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

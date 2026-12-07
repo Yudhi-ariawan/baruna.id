@@ -126,7 +126,7 @@ function BillingPage() {
                     {issueState.hint ? <p className="mt-1 text-[11px] text-muted-foreground">{issueState.hint}</p> : null}
                   </div>
                 </div>
-                <BillsTable items={ov.items} canCancel={ov.canCancel} onChanged={refresh} />
+                <BillsTable items={ov.items} canDecide={Boolean(ov.canVerify ?? ov.canCancel)} onChanged={refresh} />
               </>
             ) : overviewQ.isError ? (
               <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{String((overviewQ.error as Error).message)}</p>

@@ -218,6 +218,12 @@ const LINK_ERRORS: Record<string, string> = {
   expert_subject_not_found: "Pengajuan tidak ditemukan.",
 };
 
+/** Longest matching code wins ("self_decision_forbidden" also contains "forbidden"). */
+function linkErrorText(message: string): string {
+  const key = Object.keys(LINK_ERRORS).filter((k) => message.includes(k)).sort((x, y) => y.length - x.length)[0];
+  return key ? LINK_ERRORS[key] : message;
+}
+
 export const getExpertClaimInfo = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((input) => z.object({ subjectId: z.string().uuid() }).parse(input))
@@ -225,7 +231,7 @@ export const getExpertClaimInfo = createServerFn({ method: "GET" })
     const { data: result, error } = await rpc(context.supabase).rpc("admin_expert_claim_info", { _subject_id: data.subjectId });
     if (error) {
       if (error.message.includes("Could not find the function") || error.message.includes("schema cache")) return null;
-      throw new Error(LINK_ERRORS[Object.keys(LINK_ERRORS).find((k) => error.message.includes(k)) ?? ""] ?? error.message);
+      throw new Error(linkErrorText(error.message));
     }
     return result as ExpertClaimInfo;
   });
@@ -241,7 +247,7 @@ export const setExpertLinkTarget = createServerFn({ method: "POST" })
       _expert_id: data.expertId,
       _expected_updated_at: data.expectedUpdatedAt,
     });
-    if (error) throw new Error(LINK_ERRORS[Object.keys(LINK_ERRORS).find((k) => error.message.includes(k)) ?? ""] ?? error.message);
+    if (error) throw new Error(linkErrorText(error.message));
     return result as { subjectId: string; linkExpertId: string | null; updatedAt: string; changed: boolean };
   });
 

@@ -22,6 +22,14 @@ export type BillItem = {
   decidedAt: string | null;
   decisionNote: string | null;
   updatedAt: string;
+  /** Proof of payment (3.3 hari 3, migration 20261207030000). */
+  hasProof?: boolean;
+  proofName?: string | null;
+  payerReference?: string | null;
+  paidBy?: string | null;
+  decidedBy?: string | null;
+  /** Sent the proof or is the billed participant: may not verify it (four eyes). */
+  mine?: boolean;
 };
 
 export type BillableOffering = {
@@ -37,6 +45,8 @@ export type BillableOffering = {
 
 export type BillsOverview = {
   canCancel: boolean;
+  /** Approver/Admin (migration 20261207030000). */
+  canVerify?: boolean;
   profile: PaymentProfile;
   payerName: string | null;
   unbilled: number;
@@ -55,7 +65,37 @@ export type MyBill = {
   amount: number | null;
   currency: string;
   issued_at: string;
+  updated_at: string;
+  decision_note?: string | null;
+  paid_at?: string | null;
+  proof_name?: string | null;
+  payer_reference?: string | null;
 };
+
+// Proof of payment files (same limits as the database, migration 20261207030000).
+export const PAYMENT_PROOF_BUCKET = "payment-proofs";
+export const PAYMENT_PROOF_PDF_MAX = 10 * 1024 * 1024;
+export const PAYMENT_PROOF_IMAGE_MAX = 2 * 1024 * 1024;
+type FileLike = { name: string; type: string; size: number };
+
+/** Content type and extension the proof is stored with, or null when not allowed. */
+export function paymentProofType(file: FileLike): { contentType: string; ext: "pdf" | "jpg" | "png" } | null {
+  const name = file.name.toLowerCase();
+  if (/\.pdf$/.test(name) && (file.type === "application/pdf" || file.type === "")) return { contentType: "application/pdf", ext: "pdf" };
+  if (/\.jpe?g$/.test(name) && (file.type === "image/jpeg" || file.type === "")) return { contentType: "image/jpeg", ext: "jpg" };
+  if (/\.png$/.test(name) && (file.type === "image/png" || file.type === "")) return { contentType: "image/png", ext: "png" };
+  return null;
+}
+
+/** Why the proof file cannot be used (Indonesian / English), or null. */
+export function paymentProofProblem(file: FileLike): { id: string; en: string } | null {
+  const t = paymentProofType(file);
+  if (!t) return { id: "Bukti bayar harus PDF, JPG, atau PNG.", en: "The proof must be a PDF, JPG or PNG file." };
+  if (file.size < 1) return { id: "Berkas kosong.", en: "The file is empty." };
+  if (t.ext === "pdf" && file.size > PAYMENT_PROOF_PDF_MAX) return { id: "Ukuran PDF maksimal 10 MB.", en: "PDF files can be at most 10 MB." };
+  if (t.ext !== "pdf" && file.size > PAYMENT_PROOF_IMAGE_MAX) return { id: "Ukuran gambar maksimal 2 MB.", en: "Images can be at most 2 MB." };
+  return null;
+}
 
 /** Console (Indonesian). */
 export const BILL_STATUS_LABEL: Record<BillStatus, string> = {
@@ -110,12 +150,23 @@ const ERRORS: Record<string, string> = {
   payment_field_immutable: "Data pokok tagihan tidak bisa diubah.",
   payment_verified_final: "Tagihan yang sudah lunas tidak bisa diubah.",
   payment_amount_locked: "Nominal tidak bisa diubah setelah bukti pembayaran dikirim.",
+  payment_proof_not_expected: "Bukti hanya bisa dikirim untuk tagihan yang menunggu pembayaran atau buktinya ditolak.",
+  payment_proof_invalid: "Berkas bukti tidak valid: harus PDF (maks 10 MB) atau JPG/PNG (maks 2 MB), dan sudah selesai diunggah.",
+  payment_proof_under_review: "Bukti sedang diperiksa. Bukti baru bisa dikirim setelah bukti ini ditolak.",
+  payment_reference_too_long: "Nomor transaksi maksimal 120 karakter.",
+  payment_decision_invalid: "Keputusan tidak dikenal.",
+  payment_not_awaiting_verification: "Tagihan ini tidak sedang menunggu verifikasi.",
+  payment_self_verification_forbidden: "Bukti yang Anda kirim sendiri (atau tagihan Anda sendiri) harus diverifikasi Approver/Admin lain.",
+  payment_verification_required: "Akses belajar terbuka setelah pembayaran diverifikasi. Kirim bukti bayar di panel tagihan.",
 };
 
 export function billingErrorText(message: string): string {
   if (/payment_transactions|payment_bills_|payment_billable_offerings/.test(message) && /does not exist|Could not find|schema cache/.test(message)) {
     return "Fitur tagihan membutuhkan migrasi 20261207020000. Jalankan supabase/check_migrations.sql.";
   }
-  const code = Object.keys(ERRORS).find((k) => message.includes(k));
+  // The most specific code wins ("payment_self_verification_forbidden" also contains "forbidden").
+  const code = Object.keys(ERRORS)
+    .filter((k) => message.includes(k))
+    .sort((a, b) => b.length - a.length)[0];
   return code ? ERRORS[code] : message;
 }

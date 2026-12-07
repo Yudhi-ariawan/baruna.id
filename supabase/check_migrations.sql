@@ -455,7 +455,15 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_overview')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_billable_offerings')
       AND NOT has_table_privilege('authenticated', 'public.payment_transactions', 'INSERT')
-      AND NOT has_table_privilege('authenticated', 'public.payment_transactions', 'UPDATE'))
+      AND NOT has_table_privilege('authenticated', 'public.payment_transactions', 'UPDATE')),
+  (103, '20261207030000_payment_proof_verification',
+      EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'payment-proofs' AND NOT public)
+      AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'payment_transactions' AND column_name = 'proof_path')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_proof_submit' AND prosrc LIKE '%storage.objects%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_verify' AND prosrc LIKE '%payment_self_verification_forbidden%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_proof_path')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'learning_progress_mark' AND prosrc LIKE '%_payment_access_open%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_transaction_guard' AND prosrc LIKE '%payment_proof_under_review%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

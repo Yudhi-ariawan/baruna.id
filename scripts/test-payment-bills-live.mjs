@@ -145,7 +145,7 @@ try {
   check(/payment_status_transition_invalid/.test(errOf(await svc.from("payment_transactions").update({ status: "verified" }).eq("id", pA.id))), "menunggu -> lunas langsung ditolak");
   check(/payment_field_immutable/.test(errOf(await svc.from("payment_transactions").update({ reference: "BRN-UBAH" }).eq("id", pA.id))), "nomor referensi tidak bisa diubah");
   check(/payment_field_immutable/.test(errOf(await svc.from("payment_transactions").update({ share_percent: 50 }).eq("id", pA.id))), "porsi tidak bisa diubah");
-  check(!errOf(await svc.from("payment_transactions").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", pA.id)), "menunggu -> bukti dikirim");
+  check(!errOf(await svc.from("payment_transactions").update({ status: "paid", paid_at: new Date().toISOString(), proof_path: "proofs/uji/bukti.pdf" }).eq("id", pA.id)), "menunggu -> bukti dikirim");
   check(/payment_amount_locked/.test(errOf(await svc.from("payment_transactions").update({ amount: 100000 }).eq("id", pA.id))), "nominal terkunci setelah bukti dikirim");
   check(!errOf(await svc.from("payment_transactions").update({ status: "verified", decided_by: approver.id, decided_at: new Date().toISOString() }).eq("id", pA.id)), "bukti dikirim -> lunas");
   check(/payment_verified_final/.test(errOf(await svc.from("payment_transactions").update({ decision_note: "ubah" }).eq("id", pA.id))), "tagihan lunas tidak bisa diubah");

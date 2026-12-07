@@ -1667,6 +1667,46 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2df. Bukti bayar, verifikasi, dan akses belajar setelah lunas (7 Des; kurikulum 3.3 hari 3, Slide 46 "Verifikasi Bukti / Status Pembayaran", "Aktifkan Layanan")
+
+**Migrasi `20261207030000_payment_proof_verification.sql` (pengecek baris 103):**
+1. **Bukti bayar** disimpan di bucket privat `payment-proofs` dengan jalur `proofs/<id tagihan>/<acak>.<ext>`.
+   - PDF maksimal 10 MB, JPG/PNG maksimal 2 MB.
+   - Aplikasi membuat URL unggah bertanda tangan hanya untuk peserta pemilik tagihan atau pengelola program. Pengelola bisa mengunggah atas nama pembayar, misalnya sponsor yang mentransfer langsung.
+   - `payment_proof_submit` memeriksa lagi bahwa berkas benar ada di bucket, jenis dan ukurannya, serta jalurnya milik tagihan itu.
+2. **Status:** menunggu/ditolak → bukti dikirim (nama berkas, nomor transaksi opsional, pengirim, waktu).
+   - Bukti yang sedang diperiksa tidak bisa ditukar. Bukti baru hanya bisa dikirim setelah ditolak.
+   - Setelah lunas, bukti terkunci.
+3. **Verifikasi** (`payment_verify`) oleh Approver/Admin: lunas, atau ditolak dengan alasan minimal 5 karakter.
+   - **Empat mata:** pengirim bukti dan peserta pemilik tagihan tidak bisa memverifikasinya sendiri.
+   - Kirim, tolak, dan lunas tercatat di audit trail.
+4. **Akses belajar:** `learning_progress_mark` menolak (`payment_verification_required`) selama peserta punya tagihan pendaftaran yang belum lunas (menunggu, bukti dikirim, atau ditolak).
+   - Peserta tanpa tagihan tidak terpengaruh, sehingga pendaftaran lama tetap berjalan.
+   - Aturan kelulusan dan sertifikat **tidak** diubah (Slide 22/24).
+   - Boleh tidaknya sertifikat terbit sebelum lunas masih menunggu mentor (MENUNGGU_ARAHAN_MENTOR 13, pertanyaan 4).
+
+**Aplikasi:**
+- **Halaman course (peserta):**
+  - setiap tagihan menunggu atau ditolak punya formulir **Send proof** (berkas dan nomor transaksi);
+  - alasan penolakan tampil, ada tautan **View proof**;
+  - pemberitahuan di atas course: "Learning activities open after your payment is verified".
+- **Konsol → Tagihan:**
+  - kolom status memuat info bukti (nama berkas, nomor transaksi, pengirim, waktu) dan siapa yang memutuskan;
+  - tombol **Lihat bukti** (tautan bertanda tangan 10 menit, dibuka di tab baru);
+  - **Verifikasi lunas** (dengan konfirmasi), **Tolak bukti** (dengan alasan), dan **Unggah bukti** atas nama pembayar.
+  - Bila Anda sendiri pengirim buktinya, tertulis "diverifikasi Approver/Admin lain".
+
+**Temuan saat menulis tes:** pemeta pesan galat mencocokkan kode per potongan kata, sehingga `payment_self_verification_forbidden` tertangkap `forbidden` ("Akun ini tidak punya hak").
+- Sekarang kode terpanjang yang menang.
+- Bug lama yang sama di penautan Profile Claim (`self_decision_forbidden` tampil sebagai "Hanya Approver atau Admin…") ikut dibetulkan (`linkErrorText`).
+
+**Uji:**
+- `test:payment-scheme` 57/57 (ditambah aturan berkas bukti dan pesan galat).
+- `test:payment-proof-live` setelah migrasi.
+- `test:payment-bills-live` disesuaikan: status bukti dikirim kini wajib punya berkas bukti.
+
+---
+
 ## 2de. Tagihan Course Offering (7 Des; kurikulum 3.3 hari 2, Slide 46 "Buat/Terbitkan Billing", Slide 22/24)
 
 **Migrasi `20261207020000_payment_transactions.sql` (pengecek baris 102):**
@@ -3727,6 +3767,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261203030000_module_certificate_freeze.sql` (sertifikat modul mandiri: judul modul dan JP dibekukan saat terbit, sertifikat yang sudah terbit diisi nilai saat ini; "Setujui terpilih" memeriksa data basi per baris (`module_completion_decide_many(_items jsonb)`, versi `uuid[]` dihapus); tahun nomor sertifikat memakai WIB; verifikasi publik memakai judul yang dibekukan). Lihat bagian 2dc. **Jalankan setelah `20261203020000`.** Pengecek: baris 100.
 - `20261207010000_offering_payment_scheme.sql` (skema pembayaran Course Offering, kurikulum 3.3 hari 1: kolom `payer_name` dan `participant_share_percent` dengan batasan tabel; fungsi `offering_payment_profile` (gratis/berbayar, siapa ditagih, bayar untuk apa); aturan isian di `_program_offering_problem`, penyimpanan di `_program_apply_offering` dan riwayat versi). Lihat bagian 2dd. **Jalankan setelah `20261123020000`.** Pengecek: baris 101.
 - `20261207020000_payment_transactions.sql` (tagihan Course Offering, kurikulum 3.3 hari 2: tabel `payment_transactions` dengan nomor referensi `BRN-<tahun>-<urut>`, status menunggu → bukti dikirim → lunas/ditolak, batal; penjaga status di trigger; terbitkan tagihan per peserta dan pihak pembayar, batalkan dengan alasan, ringkasan konsol; peserta hanya membaca tagihannya sendiri). Lihat bagian 2de. **Jalankan setelah `20261207010000`.** Pengecek: baris 102.
+- `20261207030000_payment_proof_verification.sql` (bukti bayar dan verifikasi, kurikulum 3.3 hari 3: bucket privat `payment-proofs` (PDF 10 MB, JPG/PNG 2 MB), kolom bukti di `payment_transactions`, `payment_proof_submit`, `payment_verify` (empat mata), `payment_proof_path`; penjaga status menolak tukar bukti yang sedang diperiksa; `learning_progress_mark` menahan progres selama tagihan pendaftaran belum lunas). Lihat bagian 2df. **Jalankan setelah `20261207020000`.** Pengecek: baris 103.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
