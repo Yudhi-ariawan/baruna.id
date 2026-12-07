@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Lock } from "lucide-react";
 import { barunaToast } from "@/lib/downloads";
 import { getPaymentProofUrl } from "@/lib/academy/billing.functions";
-import { BILL_PAYER_PUBLIC, BILL_STATUS_PUBLIC, billAmountText } from "@/lib/academy/billing";
+import { BILL_PAYER_PUBLIC, BILL_PURPOSE_PUBLIC, BILL_STATUS_PUBLIC, billAmountText } from "@/lib/academy/billing";
 import { paymentHold, useMyOfferingBills } from "@/lib/academy/use-my-offering-bills";
 import { paymentProfile, type PaymentSchemeInput } from "@/lib/academy/payment-scheme";
 import { PaymentProofForm } from "./PaymentProofForm";
@@ -55,6 +55,7 @@ export function MyBillsInfo({ offeringId }: { offeringId: string }) {
         {bills.map((b) => (
           <li key={b.id} className="rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs" data-bill={b.reference}>
             <p className="font-mono text-[11px] font-semibold text-navy">{b.reference}</p>
+            <p className="text-[11px] text-muted-foreground">{BILL_PURPOSE_PUBLIC[b.payment_for ?? "enrolment"]}</p>
             <p className={`mt-0.5 font-semibold ${b.status === "verified" ? "text-emerald-700" : b.status === "rejected" ? "text-red-700" : "text-navy"}`}>
               {BILL_STATUS_PUBLIC[b.status]}
             </p>

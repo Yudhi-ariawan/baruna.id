@@ -115,7 +115,7 @@ export async function buildCompletionNotifications(userId: string): Promise<RawN
       title: approved ? `Anda lulus: "${title}"` : `Perlu tindak lanjut: "${title}"`,
       body: approved
         ? c.certificate_held_reason
-          ? "Kelulusan Anda telah disetujui. Sertifikat course ini berbayar, dan pembayaran belum tersedia."
+          ? "Kelulusan Anda telah disetujui. Sertifikat terbit otomatis setelah pembayaran diverifikasi; lihat tagihan di halaman course."
           : "Kelulusan Anda telah disetujui. Sertifikat sudah tersedia di halaman course dan My Learning."
         : c.decision_note ?? "Reviewer meminta tindak lanjut sebelum kelulusan Anda disetujui.",
       subjectKind: "other" as const,

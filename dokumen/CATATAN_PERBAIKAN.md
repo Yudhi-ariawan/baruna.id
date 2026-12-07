@@ -1667,6 +1667,39 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dh. Pembayaran dan sertifikat, serta rekonsiliasi (7 Des; kurikulum 3.3 hari 4, Slide 46 "Rekonsiliasi", "Aktifkan Layanan / Sertifikat", Slide 22/24)
+
+**Sebelumnya** (20261109010000): kursus mandiri "Berbayar" dan "Gratis belajar" bisa lulus, tetapi sertifikatnya **ditahan selamanya**, karena BARUNA belum punya pembayaran. Formulir admin juga menolak kedua model itu.
+
+**Migrasi `20261207050000_payment_certificate_reconciliation.sql` (pengecek baris 105):**
+1. **Kelulusan tetap tidak bergantung pembayaran** (Slide 22/24).
+   - Sertifikat terbit saat lulus disetujui bila pembayarannya sudah beres (`_payment_certificate_ready`).
+   - Course yang menagih pendaftaran: semua tagihan pendaftaran lunas. Ini praktis selalu, karena belajar pun baru terbuka setelah lunas.
+   - "Gratis belajar": tagihan biaya sertifikat lunas.
+2. **Biaya sertifikat** ("Gratis belajar"): saat lulus disetujui, sertifikat ditahan dan tagihan biaya sertifikat untuk peserta **terbit otomatis** (`_payment_ensure_certificate_bill`). Tombol Terbitkan tagihan tidak dipakai untuk biaya ini.
+3. **Sertifikat otomatis setelah lunas:** `payment_verify` memanggil `_payment_release_certificates`, yang menerbitkan sertifikat yang ditahan begitu pembayaran peserta lengkap (Slide 46 "Aktifkan Layanan / Sertifikat"). Tercatat di audit (`completion_certificate_released`).
+   - Urutan kunci di `payment_verify` diubah menjadi pendaftaran → tagihan, sama dengan keputusan kelulusan, supaya keduanya tidak saling mengunci.
+4. **Formulir Program Academy** kini menerima kursus mandiri "Berbayar" dan "Gratis belajar", dengan keterangan alurnya.
+5. **Rekonsiliasi** (`payment_transactions_report`): semua tagihan lintas offering.
+   - Filter: tanggal terbit (WIB), status, dan offering.
+   - Ringkasan per status (jumlah dan total nominal bila ada), per pihak pembayar, dan per tujuan (pendaftaran / biaya sertifikat).
+   - Maksimal 5.000 baris dengan tanda bila terpotong.
+   - Hanya pengelola program.
+6. **Data lama:** kelulusan yang sertifikatnya masih ditahan diproses ulang dengan aturan ini.
+
+**Aplikasi:**
+- Konsol → Tagihan punya tab **Rekonsiliasi**:
+  - filter periode, status, offering, dan pencarian (nomor, peserta, pembayar, nomor transaksi);
+  - kartu ringkasan, tabel, dan **Unduh CSV** (aman untuk Excel, memakai `csvTable` yang sama dengan Laporan Manajemen).
+- Teks "sertifikat ditahan" di halaman course, konsol kelulusan, dan notifikasi kini menjelaskan bahwa sertifikat terbit otomatis setelah pembayaran diverifikasi.
+- Panel tagihan peserta menandai "Certificate fee"; notifikasi "Tagihan biaya sertifikat" dan "lunas: sertifikat terbit".
+
+**Uji:**
+- `test:payment-certificate-live`: kedua model bisa dibuat lewat formulir; Gratis belajar (lulus → tahan + tagihan otomatis → lunas → sertifikat otomatis); Berbayar (tertahan → lunas → belajar → lulus → sertifikat langsung); rekonsiliasi (hak, filter status/offering/periode WIB, periode terbalik, status tidak dikenal).
+- `test:certificate-path` disesuaikan: "Berbayar" yang sudah lunas langsung terbit; "Gratis belajar" tertahan dengan tagihan otomatis; formulir menerima "Gratis belajar".
+
+---
+
 ## 2dg. Course berbayar tertutup sampai lunas, dan notifikasi pembayaran (7 Des; temuan uji manual pemilik proyek)
 
 **Temuan uji manual:**
@@ -3814,6 +3847,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207020000_payment_transactions.sql` (tagihan Course Offering, kurikulum 3.3 hari 2: tabel `payment_transactions` dengan nomor referensi `BRN-<tahun>-<urut>`, status menunggu → bukti dikirim → lunas/ditolak, batal; penjaga status di trigger; terbitkan tagihan per peserta dan pihak pembayar, batalkan dengan alasan, ringkasan konsol; peserta hanya membaca tagihannya sendiri). Lihat bagian 2de. **Jalankan setelah `20261207010000`.** Pengecek: baris 102.
 - `20261207030000_payment_proof_verification.sql` (bukti bayar dan verifikasi, kurikulum 3.3 hari 3: bucket privat `payment-proofs` (PDF 10 MB, JPG/PNG 2 MB), kolom bukti di `payment_transactions`, `payment_proof_submit`, `payment_verify` (empat mata), `payment_proof_path`; penjaga status menolak tukar bukti yang sedang diperiksa; `learning_progress_mark` menahan progres selama tagihan pendaftaran belum lunas). Lihat bagian 2df. **Jalankan setelah `20261207020000`.** Pengecek: baris 103.
 - `20261207040000_payment_access_until_paid.sql` (temuan uji manual 7 Des: offering berbayar baru bisa dipelajari bila setiap pihak yang ditagih punya tagihan lunas, termasuk sebelum tagihan diterbitkan; `_payment_staff_work` untuk notifikasi dan angka menu Tagihan). Lihat bagian 2dg. **Jalankan setelah `20261207030000`.** Pengecek: baris 104.
+- `20261207050000_payment_certificate_reconciliation.sql` (kurikulum 3.3 hari 4: sertifikat terbit saat lulus bila pembayaran beres, atau otomatis setelah lunas; tagihan biaya sertifikat "Gratis belajar" otomatis saat lulus disetujui; `payment_verify` melepas sertifikat yang ditahan; formulir menerima kursus mandiri "Berbayar" dan "Gratis belajar"; `payment_transactions_report` untuk rekonsiliasi; kelulusan lama yang ditahan diproses ulang). Lihat bagian 2dh. **Jalankan setelah `20261207040000`.** Pengecek: baris 105.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

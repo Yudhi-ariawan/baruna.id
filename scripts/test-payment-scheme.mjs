@@ -7,7 +7,7 @@ import {
   payerFieldRules,
   payerPatchFor,
 } from "../src/lib/academy/payment-scheme.ts";
-import { billAmountText, billingErrorText, paymentHold, paymentProofProblem, paymentProofType } from "../src/lib/academy/billing.ts";
+import { billAmountText, billingErrorText, filterReportRows, paymentHold, paymentProofProblem, paymentProofType, reportCsvLines } from "../src/lib/academy/billing.ts";
 
 let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
@@ -115,6 +115,17 @@ check(paymentHold(paymentProfile(share), [mk("participant", "cancelled"), mk("pa
 check(paymentHold(paymentProfile({ learning_model: "cohort_based", cohort_payment_responsibility: "government_or_public_funding" }), []) === null, "dana pemerintah: tidak pernah tertahan");
 check(paymentHold(paymentProfile({ learning_model: "self_paced", self_paced_access_model: "free" }), undefined) === null, "mandiri gratis: tidak tertahan");
 check(paymentHold(paymentProfile({ learning_model: "cohort_based", cohort_payment_responsibility: "to_be_determined" }), []) === null, "penanggung belum ditentukan: tidak tertahan (tidak bisa ditagih)");
+
+console.log("Rekonsiliasi (pencarian dan CSV)");
+const row = (o) => ({ id: "1", reference: "BRN-2026-000001", status: "verified", offeringCode: "uji-berbagi-biaya", offeringTitle: "Uji Berbagi Biaya", courseTitle: "Rumput Laut",
+  participant: "Andi", payerType: "sponsor", payerName: "LRPT", paymentFor: "enrolment", sharePercent: 60, amount: null, currency: "IDR", payerReference: "TRX-001",
+  issuedAt: "2026-12-07T02:00:00Z", paidAt: null, decidedAt: null, decisionNote: null, decidedBy: null, ...o });
+const rows = [row({}), row({ id: "2", reference: "BRN-2026-000002", participant: "Budi", payerName: null, payerReference: null, paymentFor: "certificate", payerType: "participant" })];
+check(filterReportRows(rows, "lrpt").length === 1 && filterReportRows(rows, "trx-001").length === 1 && filterReportRows(rows, "budi").length === 1, "cari pembayar, nomor transaksi, peserta");
+check(filterReportRows(rows, "  ").length === 2 && filterReportRows(rows, "000002")[0].id === "2", "kosong = semua; cari nomor referensi");
+const lines = reportCsvLines(rows, (d) => (d ? d.slice(0, 10) : ""));
+check(lines.length === 3 && lines[0][0] === "Nomor referensi" && lines[1][1] === "Lunas (diverifikasi)" && lines[2][8] === "Biaya sertifikat" && lines[1][13] === "2026-12-07",
+  "CSV: header, status, tujuan, dan tanggal dalam bahasa Indonesia");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

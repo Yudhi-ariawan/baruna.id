@@ -89,6 +89,7 @@
     "test:payment-scheme-live": "node --env-file-if-exists=.env scripts/test-payment-scheme-live.mjs",
     "test:payment-bills-live": "node --env-file-if-exists=.env scripts/test-payment-bills-live.mjs",
     "test:payment-proof-live": "node --env-file-if-exists=.env scripts/test-payment-proof-live.mjs",
+    "test:payment-certificate-live": "node --env-file-if-exists=.env scripts/test-payment-certificate-live.mjs",
     "test:module-certificate-live": "node --env-file-if-exists=.env scripts/test-module-certificate-live.mjs",
     "test:contact-validation": "node scripts/test-contact-validation.mjs",
     "uat:sheet": "python scripts/uat/build_uat_workbook.py",

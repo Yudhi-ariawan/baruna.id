@@ -49,11 +49,8 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
     (m) => !UNSUPPORTED_DELIVERY_MODES.includes(m.code) && (!value.learning_model || SELF_PACED_MODES.includes(m.code) === selfPaced),
   );
   const templates = (lookups.evaluationTemplates ?? []).filter((t) => t.context === value.completion_evaluation_context);
-  // Paid access models need a payment that does not exist yet (migration 20261105030000).
-  const accessModels: Record<string, string> =
-    value.self_paced_access_model && value.self_paced_access_model !== "free"
-      ? { free: SELF_PACED_ACCESS.free, [value.self_paced_access_model]: `${SELF_PACED_ACCESS[value.self_paced_access_model]} (belum tersedia)` }
-      : { free: SELF_PACED_ACCESS.free };
+  // "Berbayar" and "Gratis belajar" are billed since 3.3 (migrations 20261207020000-050000).
+  const accessModels: Record<string, string> = SELF_PACED_ACCESS;
   // An older draft may still hold a rule that is no longer offered: show it so the form is honest.
   const rules: Record<string, string> =
     value.enrolment_access_rule && !(value.enrolment_access_rule in SELECTABLE_ACCESS_RULE)
@@ -183,7 +180,7 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
             <Options map={accessModels} />
           </select>
           <span className="mt-1 block font-normal text-muted-foreground">
-            "Berbayar" dan "Gratis belajar" (sertifikat berbayar) belum tersedia: sistem belum punya pembayaran.
+            "Berbayar": peserta membayar sebelum belajar (tagihan diterbitkan di Konsol → Tagihan). "Gratis belajar": belajar gratis, biaya sertifikat ditagih otomatis saat lulus disetujui dan sertifikat terbit setelah lunas.
           </span>
           <FieldError msg={errors.self_paced_access_model} />
       </label>

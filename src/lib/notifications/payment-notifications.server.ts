@@ -18,7 +18,7 @@ export async function buildPaymentNotifications(userId: string): Promise<RawNoti
   const [bills, events] = await Promise.all([
     db
       .from("payment_transactions")
-      .select("id, reference, payer_type, payer_name, share_percent, issued_at, course_offerings(offering_code, offering_title)")
+      .select("id, reference, payer_type, payer_name, share_percent, payment_for, issued_at, course_offerings(offering_code, offering_title)")
       .eq("learner_id", userId)
       .order("issued_at", { ascending: false })
       .limit(100),
@@ -33,7 +33,7 @@ export async function buildPaymentNotifications(userId: string): Promise<RawNoti
   ]);
   if (bills.error) throw new Error(bills.error.message);
   type Bill = {
-    id: string; reference: string; payer_type: string; payer_name: string | null; share_percent: number; issued_at: string;
+    id: string; reference: string; payer_type: string; payer_name: string | null; share_percent: number; payment_for: string; issued_at: string;
     course_offerings: { offering_code: string; offering_title: string } | null;
   };
   const rows = (bills.data ?? []) as Bill[];
@@ -44,9 +44,11 @@ export async function buildPaymentNotifications(userId: string): Promise<RawNoti
       id: `pay-${b.id}-issued`,
       subjectId: `pay-${b.id}`,
       type: "info" as const,
-      title: `Tagihan diterbitkan: "${title}"`,
+      title: b.payment_for === "certificate" ? `Tagihan biaya sertifikat: "${title}"` : `Tagihan diterbitkan: "${title}"`,
       body: `Nomor ${b.reference}, ditagihkan ke ${PAYER[b.payer_type] ?? "pembayar"}${b.payer_type !== "participant" && b.payer_name ? ` (${b.payer_name})` : ""}, ${b.share_percent}% biaya. `
-        + "Kirim bukti bayar di halaman course; akses belajar terbuka setelah pembayaran diverifikasi.",
+        + (b.payment_for === "certificate"
+          ? "Kelulusan Anda sudah tercatat; kirim bukti bayar di halaman course, sertifikat terbit otomatis setelah pembayaran diverifikasi."
+          : "Kirim bukti bayar di halaman course; akses belajar terbuka setelah pembayaran diverifikasi."),
       subjectKind: "other" as const,
       subjectTitle: title,
       targetUrl: b.course_offerings ? `/academy/course/${b.course_offerings.offering_code}` : "/academy/learn",
@@ -63,7 +65,9 @@ export async function buildPaymentNotifications(userId: string): Promise<RawNoti
     const url = b.course_offerings ? `/academy/course/${b.course_offerings.offering_code}` : "/academy/learn";
     const content =
       e.event_type === "payment_verified"
-        ? { type: "approved" as const, title: `Pembayaran lunas: "${title}"`, body: `Tagihan ${b.reference} sudah diverifikasi. Akses belajar terbuka bila semua tagihan Anda untuk course ini lunas.` }
+        ? { type: "approved" as const, title: `Pembayaran lunas: "${title}"`, body: b.payment_for === "certificate"
+            ? `Biaya sertifikat ${b.reference} sudah diverifikasi. Sertifikat Anda terbit dan bisa diunduh di halaman course.`
+            : `Tagihan ${b.reference} sudah diverifikasi. Akses belajar terbuka bila semua tagihan Anda untuk course ini lunas.` }
         : e.event_type === "payment_rejected"
           ? { type: "revision_requested" as const, title: `Bukti bayar ditolak: "${title}"`, body: `${note || "Bukti bayar belum sesuai."} Kirim bukti baru untuk tagihan ${b.reference} di halaman course.` }
           : { type: "archived" as const, title: `Tagihan dibatalkan: "${title}"`, body: `Tagihan ${b.reference} dibatalkan.${note ? ` Alasan: ${note}` : ""}` };

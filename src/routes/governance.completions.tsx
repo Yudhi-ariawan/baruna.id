@@ -159,7 +159,7 @@ function CompletionsPage() {
                   {i.decisionNote ? <p className="mt-1 text-xs text-foreground/80"><span className="font-semibold">Catatan:</span> {i.decisionNote}</p> : null}
                   {i.decidedAt && i.decidedBy ? <p className="mt-0.5 text-xs text-muted-foreground">Diputuskan {i.decidedBy} · {fmt(i.decidedAt)}</p> : null}
                   {i.certificateNumber ? <p className="mt-1 font-mono text-xs text-navy">{i.certificateNumber}</p> : null}
-                  {i.certificateHeldReason ? <p className="mt-1 text-xs text-amber-800">Lulus; sertifikat ditahan karena course berbayar dan pembayaran belum tersedia.</p> : null}
+                  {i.certificateHeldReason ? <p className="mt-1 text-xs text-amber-800">Lulus; sertifikat menunggu pembayaran dan terbit otomatis setelah tagihannya diverifikasi di Konsol → Tagihan.</p> : null}
                 </div>
               </div>
               {selectable(i) ? (

@@ -210,8 +210,9 @@ export const ELIGIBILITY_REASONS: Record<string, string> = {
   // Aturan Kelulusan (migration 20261123020000).
   attendance_below_minimum: "Kehadiran Anda belum mencapai minimal yang ditetapkan program.",
   attendance_not_recorded: "Program ini mewajibkan kehadiran, dan kehadiran Anda belum dicatat penyelenggara.",
+  // 3.3 hari 4 (migration 20261207050000): released automatically once the payment is verified.
   certificate_payment_required:
-    "Sertifikat kursus ini berbayar, dan pembayaran belum tersedia di BARUNA. Hubungi admin BARUNA.",
+    "Sertifikat terbit otomatis setelah pembayaran diverifikasi. Lihat tagihan Anda di panel kanan halaman course.",
   // Before migration 20261105010000 (old evaluation table).
   evaluation_missing: "Isi evaluasi kursus terlebih dahulu.",
   no_modules_configured: "Kursus ini belum memiliki modul.",

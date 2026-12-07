@@ -66,6 +66,8 @@ export type MyBill = {
   currency: string;
   issued_at: string;
   updated_at: string;
+  /** "certificate": certificate fee of "Gratis belajar" (3.3 hari 4). */
+  payment_for?: "enrolment" | "certificate";
   decision_note?: string | null;
   paid_at?: string | null;
   proof_name?: string | null;
@@ -111,6 +113,64 @@ export function paymentHold(p: PaymentProfile, bills: MyBill[] | undefined): nul
   if (!bills || p.billedTo.some((party) => !open.some((b) => b.payer_type === party))) return "not_billed";
   if (open.some((b) => b.status === "pending" || b.status === "rejected")) return "unpaid";
   return "verifying";
+}
+
+/** One row of the reconciliation report (payment_transactions_report, migration 20261207050000). */
+export type ReportRow = {
+  id: string;
+  reference: string;
+  status: BillStatus;
+  offeringCode: string;
+  offeringTitle: string;
+  courseTitle: string;
+  participant: string | null;
+  payerType: BillPayerType;
+  payerName: string | null;
+  paymentFor: "enrolment" | "certificate";
+  sharePercent: number;
+  amount: number | null;
+  currency: string;
+  payerReference: string | null;
+  issuedAt: string;
+  paidAt: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  decidedBy: string | null;
+};
+export type PaymentReport = {
+  total: number;
+  truncated: boolean;
+  byStatus: Partial<Record<BillStatus, { count: number; amount: number | null }>>;
+  byPayer: Partial<Record<BillPayerType, number>>;
+  byPurpose: Partial<Record<"enrolment" | "certificate", number>>;
+  rows: ReportRow[];
+};
+
+export const BILL_PURPOSE_LABEL = { enrolment: "Pendaftaran", certificate: "Biaya sertifikat" } as const;
+export const BILL_PURPOSE_PUBLIC = { enrolment: "Participation fee", certificate: "Certificate fee" } as const;
+
+/** Rows matching a free-text search (reference, participant, payer, offering, transaction number). */
+export function filterReportRows(rows: ReportRow[], query: string): ReportRow[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((r) =>
+    [r.reference, r.participant, r.payerName, r.offeringCode, r.offeringTitle, r.courseTitle, r.payerReference]
+      .some((v) => (v ?? "").toLowerCase().includes(q)),
+  );
+}
+
+/** Table for the CSV export of the reconciliation (one header row, one row per bill). */
+export function reportCsvLines(rows: ReportRow[], dateText: (iso: string | null) => string): Array<Array<string | number>> {
+  return [
+    ["Nomor referensi", "Status", "Kode offering", "Offering", "Course", "Peserta", "Ditagihkan ke", "Nama pembayar", "Tujuan",
+      "Porsi (%)", "Nominal", "Mata uang", "No. transaksi", "Diterbitkan", "Bukti dikirim", "Diputuskan", "Diputuskan oleh", "Catatan"],
+    ...rows.map((r) => [
+      r.reference, BILL_STATUS_LABEL[r.status], r.offeringCode, r.offeringTitle, r.courseTitle, r.participant ?? "",
+      BILL_PAYER_LABEL[r.payerType], r.payerName ?? "", BILL_PURPOSE_LABEL[r.paymentFor], r.sharePercent,
+      r.amount ?? "", r.currency, r.payerReference ?? "", dateText(r.issuedAt), dateText(r.paidAt), dateText(r.decidedAt),
+      r.decidedBy ?? "", r.decisionNote ?? "",
+    ]),
+  ];
 }
 
 /** Console (Indonesian). */
@@ -174,6 +234,8 @@ const ERRORS: Record<string, string> = {
   payment_not_awaiting_verification: "Tagihan ini tidak sedang menunggu verifikasi.",
   payment_self_verification_forbidden: "Bukti yang Anda kirim sendiri (atau tagihan Anda sendiri) harus diverifikasi Approver/Admin lain.",
   payment_verification_required: "Akses belajar terbuka setelah pembayaran diverifikasi. Kirim bukti bayar di panel tagihan.",
+  payment_status_invalid: "Status tagihan tidak dikenal.",
+  payment_period_invalid: "Tanggal akhir tidak boleh sebelum tanggal awal.",
 };
 
 export function billingErrorText(message: string): string {

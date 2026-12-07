@@ -176,7 +176,16 @@ try {
     const ap = await approve(e);
     const held = (await svc.from("course_completions").select("status, certificate_held_reason").eq("enrolment_id", e).maybeSingle()).data;
     const { count: nCert } = await svc.from("certificates").select("id", { count: "exact", head: true }).eq("enrolment_id", e);
-    check(!ap.error && held?.certificate_held_reason === "certificate_payment_required" && nCert === 0, `${model}: lulus, sertifikat tidak terbit gratis (${errOf(ap).slice(0, 40) || nCert})`);
+    if (model === "paid") {
+      // Paid before learning (verified bill above): the certificate is issued at once (20261207050000).
+      check(!ap.error && !held?.certificate_held_reason && nCert === 1, `paid: sudah lunas, sertifikat langsung terbit (${errOf(ap).slice(0, 40) || nCert})`);
+    } else {
+      // Certificate fee: held, and its bill is issued with the completion (20261207050000).
+      const { count: nBill } = await svc.from("payment_transactions").select("id", { count: "exact", head: true })
+        .eq("course_offering_id", o.data.id).eq("payment_for", "certificate").eq("status", "pending");
+      check(!ap.error && held?.certificate_held_reason === "certificate_payment_required" && nCert === 0 && nBill === 1,
+        `free_to_learn: lulus, sertifikat menunggu biaya sertifikat yang ditagih otomatis (${errOf(ap).slice(0, 40) || `${nCert} sertifikat, ${nBill} tagihan`})`);
+    }
   }
 
   console.log("4. Template evaluasi di draf offering");
@@ -212,7 +221,8 @@ try {
   await save(operator, ds, off({ offering_code: `${OFF_DRAFT}-sp`, delivery_mode_code: "open_self_paced", learning_model: "self_paced", delivery_format: "fully_online",
     cohort_payment_responsibility: null, self_paced_access_model: "free_to_learn", completion_evaluation_required: false, completion_evaluation_context: null }));
   r = await operator.c.rpc("program_draft_submit", { _draft_id: ds });
-  check(/program_access_model_unsupported/.test(errOf(r)), `offering mandiri "sertifikat berbayar" ditolak di layar admin (${errOf(r).slice(0, 50) || "DITERIMA"})`);
+  // Since 20261207050000 the certificate fee is billed, so the admin form accepts this model.
+  check(!errOf(r), `offering mandiri "Gratis belajar" kini diterima layar admin (${errOf(r).slice(0, 50) || "diterima"})`);
   if (!r.error) await operator.c.rpc("program_draft_withdraw", { _draft_id: ds });
 } finally {
   console.log("\nMembersihkan data uji...");

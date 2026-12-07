@@ -466,7 +466,14 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_transaction_guard' AND prosrc LIKE '%payment_proof_under_review%')),
   (104, '20261207040000_payment_access_until_paid',
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_access_open' AND prosrc LIKE '%billedTo%' AND prosrc LIKE '%verified%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_staff_work'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_staff_work')),
+  (105, '20261207050000_payment_certificate_reconciliation',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_certificate_ready')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_release_certificates')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_completion_decide_one' AND prosrc LIKE '%_payment_certificate_ready%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_verify' AND prosrc LIKE '%_payment_release_certificates%')
+      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_access_model_unsupported%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_transactions_report'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

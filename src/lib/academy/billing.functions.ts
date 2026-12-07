@@ -16,6 +16,7 @@ import {
   type BillableOffering,
   type BillsOverview,
   type MyBill,
+  type PaymentReport,
 } from "./billing";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +62,7 @@ export const getMyOfferingBills = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((d) => z.object({ offeringId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }): Promise<MyBill[]> => {
-    const BASE = "id, reference, status, payer_type, payer_name, share_percent, amount, currency, issued_at, updated_at, decision_note";
+    const BASE = "id, reference, status, payer_type, payer_name, share_percent, amount, currency, issued_at, updated_at, decision_note, payment_for";
     const read = (cols: string) =>
       (context.supabase as Db)
         .from("payment_transactions")
@@ -80,6 +81,28 @@ export const getMyOfferingBills = createServerFn({ method: "GET" })
     }
     return (res.data ?? []) as MyBill[];
   });
+
+/** Reconciliation across offerings (3.3 hari 4, migration 20261207050000). */
+export const getPaymentReport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) =>
+    z
+      .object({
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+        status: z.enum(["pending", "paid", "verified", "rejected", "cancelled"]).nullable(),
+        offeringId: z.string().uuid().nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<PaymentReport>(context, "payment_transactions_report", {
+      _from: data.from,
+      _to: data.to,
+      _status: data.status,
+      _offering_id: data.offeringId,
+    }),
+  );
 
 // ------------------------------------------------------------- bukti bayar (3.3 hari 3)
 /**

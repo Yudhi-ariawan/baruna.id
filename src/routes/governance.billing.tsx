@@ -9,6 +9,7 @@ import { FilePlus2, Loader2, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 import { BillsTable } from "@/components/governance/billing/BillsTable";
+import { ReconciliationPanel } from "@/components/governance/billing/ReconciliationPanel";
 import { getBillsOverview, issueBills, listBillableOfferings } from "@/lib/academy/billing.functions";
 import { BILL_STATUS_LABEL, type BillStatus } from "@/lib/academy/billing";
 import { paymentPublicSummary } from "@/lib/academy/payment-scheme";
@@ -26,6 +27,8 @@ function BillingPage() {
   const overviewFn = useServerFn(getBillsOverview);
   const issueFn = useServerFn(issueBills);
   const [picked, setPicked] = useState<string | null>(null);
+  // "Per offering" (issue / verify) or "Rekonsiliasi" across offerings (3.3 hari 4).
+  const [view, setView] = useState<"offering" | "report">("offering");
 
   const offeringsQ = useQuery({ queryKey: ["governance", "billing", "offerings"], queryFn: () => listFn(), staleTime: 30_000 });
   const offerings = offeringsQ.data ?? [];
@@ -43,7 +46,7 @@ function BillingPage() {
   const issueState: { enabled: boolean; label: string; hint?: string } = !ov
     ? { enabled: false, label: "Terbitkan tagihan" }
     : ov.profile.paymentFor === "certificate"
-      ? { enabled: false, label: "Ditagih bersama sertifikat", hint: "Biaya sertifikat (Gratis belajar) ditagih saat sertifikat diajukan, belum dari halaman ini." }
+      ? { enabled: false, label: "Ditagih bersama sertifikat", hint: "Biaya sertifikat (Gratis belajar) ditagih otomatis saat kelulusan peserta disetujui; sertifikat terbit setelah lunas." }
       : (selected?.participants ?? 0) === 0
         ? { enabled: false, label: "Belum ada peserta terdaftar", hint: "Tagihan dibuat untuk peserta yang sudah terdaftar di offering ini." }
         : ov.unbilled > 0
@@ -78,15 +81,25 @@ function BillingPage() {
         </p>
       </div>
 
+      <div className="flex gap-1 border-b border-border" role="tablist">
+        {([["offering", "Per offering"], ["report", "Rekonsiliasi"]] as const).map(([key, text]) => (
+          <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} data-tab={key}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${view === key ? "border-marine text-marine" : "border-transparent text-muted-foreground hover:text-navy"}`}>
+            {text}
+          </button>
+        ))}
+      </div>
+      {view === "report" ? <ReconciliationPanel offerings={offerings} /> : null}
+
       {offeringsQ.isLoading ? <LoadingSkeleton /> : null}
       {offeringsQ.isError ? <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{String((offeringsQ.error as Error).message)}</p> : null}
-      {!offeringsQ.isLoading && !offeringsQ.isError && offerings.length === 0 ? (
+      {view === "offering" && !offeringsQ.isLoading && !offeringsQ.isError && offerings.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           Belum ada Course Offering berbayar. Offering gratis, dana pemerintah, atau penanggung biaya "Belum ditentukan" tidak ditagih.
         </p>
       ) : null}
 
-      {offerings.length > 0 ? (
+      {view === "offering" && offerings.length > 0 ? (
         <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
           <ul className="space-y-2" aria-label="Course Offering berbayar">
             {offerings.map((o) => (
