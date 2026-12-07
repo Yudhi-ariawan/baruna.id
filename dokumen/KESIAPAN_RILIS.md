@@ -14,7 +14,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 101 baris (semua sudah dijalankan di intern-update, terakhir 101 pada 7 Des);
+- pengecek `check_migrations.sql` kini 102 baris (semua sudah dijalankan di intern-update, terakhir 102 pada 7 Des);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 
@@ -112,6 +112,14 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Tagihan Course Offering (7 Des, kurikulum 3.3 hari 2, Slide 46 "Buat/Terbitkan Billing", CATATAN_PERBAIKAN 2de):**
+  - Konsol Kurasi → Tagihan: daftar offering berbayar, tombol Terbitkan tagihan untuk peserta yang belum ditagih, dan Batalkan beralasan (Approver/Admin).
+  - Tagihan per peserta dan pihak pembayar mengikuti skema (peserta, instansi, sponsor, berbagi biaya 40/60). Nomor referensi unik `BRN-2026-000001`; nominal menunggu tarif resmi.
+  - Status menunggu → bukti dikirim → lunas/ditolak, atau dibatalkan, dijaga database. Tidak ada tagihan ganda walau dua admin menekan bersamaan.
+  - Peserta melihat "Your bill" di halaman course, hanya tagihannya sendiri.
+  - Migrasi `20261207020000` (pengecek baris 102) sudah dijalankan 7 Des.
+  - Bukti: `test:payment-bills-live` 35/35, `test:payment-scheme` 48/48, regresi lulus, build lulus.
+  - **Belum diuji manual.** Bukti bayar dan verifikasi menyusul (3.3 hari 3).
 - **Skema pembayaran Course Offering: siapa yang membayar (7 Des, kurikulum 3.3 hari 1, Slide 46 dan 22/24, CATATAN_PERBAIKAN 2dd):**
   - Course Offering angkatan kini mencatat nama sponsor/mitra atau sumber dana dan porsi bayar peserta pada berbagi biaya.
   - Satu aturan di database dan aplikasi menentukan gratis atau berbayar, siapa yang ditagih, dan pembayaran untuk apa (pendaftaran atau sertifikat, tidak pernah kelulusan).

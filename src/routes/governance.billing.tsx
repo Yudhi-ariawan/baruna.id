@@ -39,6 +39,16 @@ function BillingPage() {
   });
   const ov = overviewQ.data;
   const refresh = () => void qc.invalidateQueries({ queryKey: ["governance", "billing"] });
+  // What the issue button can do for this offering (the server checks the same).
+  const issueState: { enabled: boolean; label: string; hint?: string } = !ov
+    ? { enabled: false, label: "Terbitkan tagihan" }
+    : ov.profile.paymentFor === "certificate"
+      ? { enabled: false, label: "Ditagih bersama sertifikat", hint: "Biaya sertifikat (Gratis belajar) ditagih saat sertifikat diajukan, belum dari halaman ini." }
+      : (selected?.participants ?? 0) === 0
+        ? { enabled: false, label: "Belum ada peserta terdaftar", hint: "Tagihan dibuat untuk peserta yang sudah terdaftar di offering ini." }
+        : ov.unbilled > 0
+          ? { enabled: true, label: `Terbitkan tagihan (${ov.unbilled})` }
+          : { enabled: false, label: "Semua peserta sudah ditagih" };
 
   const issueM = useMutation({
     mutationFn: () => issueFn({ data: { offeringId: selectedId! } }),
@@ -107,11 +117,14 @@ function BillingPage() {
                       ))}
                     </p>
                   </div>
-                  <button type="button" onClick={issue} disabled={issueM.isPending || ov.unbilled === 0} data-action="issue-bills"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-50">
-                    {issueM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5" />}
-                    {ov.unbilled > 0 ? `Terbitkan tagihan (${ov.unbilled})` : "Semua peserta sudah ditagih"}
-                  </button>
+                  <div className="max-w-xs text-right">
+                    <button type="button" onClick={issue} disabled={issueM.isPending || !issueState.enabled} data-action="issue-bills"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-50">
+                      {issueM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5" />}
+                      {issueState.label}
+                    </button>
+                    {issueState.hint ? <p className="mt-1 text-[11px] text-muted-foreground">{issueState.hint}</p> : null}
+                  </div>
                 </div>
                 <BillsTable items={ov.items} canCancel={ov.canCancel} onChanged={refresh} />
               </>

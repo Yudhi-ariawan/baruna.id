@@ -1695,7 +1695,20 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Belum (sesuai rencana):** peserta mengirim bukti bayar, verifikasi admin, dan akses belajar terbuka setelah lunas (hari 3); rekonsiliasi dengan filter/ekspor dan kaitan dengan sertifikat (hari 4); biaya sertifikat "Gratis belajar" ditagih bersama sertifikat.
 
-**Uji:** `test:payment-scheme` 48/48 (ditambah teks nominal dan pesan galat tagihan); `test:payment-bills-live` setelah migrasi.
+**Uji:**
+- `test:payment-scheme` 48/48 (ditambah teks nominal dan pesan galat tagihan).
+- `test:payment-bills-live` **35/35** setelah migrasi dijalankan 7 Des. Yang diuji:
+  - hak akses; daftar hanya offering berbayar; dana pemerintah ditolak;
+  - dua penerbit bersamaan tetap 4 tagihan; peserta mundur tidak ditagih; porsi 40/60 dan nama pembayar;
+  - nomor BRN unik; terbitkan ulang aman; tagihan instansi dari biodata/profil;
+  - RLS hanya milik sendiri; peserta tidak bisa mengubah atau membuat tagihan;
+  - pembatalan: hak, alasan, data lama, tidak dua kali, terbit ulang;
+  - penjaga status dan kolom; audit;
+  - hapus akun pemutus tidak terhalang.
+- Regresi lulus: payment-scheme-live 24/24, academy-programs 21/21, academy-guards 13/13, completion-approval 26/26, certificate-path 27/27, console-badges 8/8, admin-access 23/23, lifecycle. Build lulus.
+- Dicek di Chrome otomatis (hanya melihat, sebagai admin99): menu Tagihan tampil dan berisi 3 offering berbayar.
+  - Temuan: offering tanpa peserta menampilkan "Semua peserta sudah ditagih", dan AZA (biaya sertifikat) punya tombol yang pasti ditolak server.
+  - Sekarang tombolnya menjelaskan "Belum ada peserta terdaftar" atau "Ditagih bersama sertifikat" dan nonaktif.
 
 ---
 
