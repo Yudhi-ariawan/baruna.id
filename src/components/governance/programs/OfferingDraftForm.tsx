@@ -16,6 +16,7 @@ import {
 import { cleanCode, errCls, type FieldErrors } from "./programValidation";
 import { FieldError } from "./FieldError";
 import { PaymentSchemeFields } from "./PaymentSchemeFields";
+import { CourseCoverField } from "./CourseCoverField";
 import { payerPatchFor } from "@/lib/academy/payment-scheme";
 
 const input = "mt-1 w-full rounded-lg border border-border px-2 py-1.5 text-sm disabled:bg-slate-50";
@@ -25,6 +26,8 @@ const SELF_PACED_MODES = ["open_self_paced", "approved_self_paced"];
 const DEFAULT_MIN_ATTENDANCE = 75;
 
 type Props = {
+  /** Draft id (the cover upload checks it). */
+  draftId: string;
   value: OfferingPayload;
   onChange: (next: OfferingPayload) => void;
   lookups: ProgramOverview["lookups"];
@@ -41,7 +44,7 @@ function Options({ map }: { map: Record<string, string> }) {
   return <>{Object.entries(map).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</>;
 }
 
-export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disabled, courseTitle, errors = {} }: Props) {
+export function OfferingDraftForm({ draftId, value, onChange, lookups, isNew, inUse, disabled, courseTitle, errors = {} }: Props) {
   const set = (patch: Partial<OfferingPayload>) => onChange({ ...value, ...patch });
   const locked = disabled || inUse;
   const selfPaced = value.learning_model === "self_paced";
@@ -99,6 +102,9 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
           onChange={(e) => set({ cohort_name: e.target.value || null })} placeholder="mis. Angkatan 1" />
         <FieldError msg={errors.cohort_name} />
       </label>
+      {/* Own cover per offering (20261207060000): cohorts of one course can look different. */}
+      <CourseCoverField draftId={draftId} value={value.cover_path} disabled={disabled} onChange={(cover_path) => set({ cover_path })}
+        label="Gambar sampul angkatan (opsional)" emptyText="Belum ada gambar: kartu memakai sampul Master Course, atau gambar bawaan" />
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>
           Tahun

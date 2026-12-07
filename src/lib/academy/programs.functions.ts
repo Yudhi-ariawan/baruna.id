@@ -47,6 +47,8 @@ export type OfferingPayload = {
   payer_name?: string | null;
   /** Participant share in percent, cost sharing only (1–99). */
   participant_share_percent?: number | null;
+  /** Own cover of this offering; empty = the Master Course cover (migration 20261207060000). */
+  cover_path?: string | null;
   completion_evaluation_required?: boolean;
   completion_evaluation_context?: string | null;
   /** Active completion evaluation template of the same context (required with the evaluation). */

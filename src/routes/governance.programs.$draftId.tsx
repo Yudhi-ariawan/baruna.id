@@ -144,7 +144,7 @@ function DraftEditor({ draft, overview }: { draft: ProgramDraft; overview: Progr
           <CourseDraftForm draftId={draft.id} value={payload} onChange={setPayload} lookups={overview.lookups} isNew={!draft.targetId}
             inUse={draft.inUse} disabled={!editable} errors={errors} />
         ) : (
-          <OfferingDraftForm value={payload} onChange={setPayload} lookups={overview.lookups} isNew={!draft.targetId}
+          <OfferingDraftForm draftId={draft.id} value={payload} onChange={setPayload} lookups={overview.lookups} isNew={!draft.targetId}
             inUse={draft.inUse} disabled={!editable} courseTitle={courseTitle} errors={errors} />
         )}
         {editable ? (

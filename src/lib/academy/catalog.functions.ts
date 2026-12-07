@@ -52,6 +52,7 @@ type Row = {
   cohort_payment_responsibility: string | null;
   payer_name?: string | null;
   participant_share_percent?: number | null;
+  cover_path?: string | null;
   opening_date: string | null;
   closing_date: string | null;
   enrolment_start_date: string | null;
@@ -91,7 +92,7 @@ export const listCatalogOfferings = createServerFn({ method: "GET" }).handler(
       supabase
         .from("course_offerings")
         .select(
-          `id, offering_code, offering_title, cohort_name, year, status, learning_model, delivery_format, enrolment_access_rule, self_paced_access_model, cohort_payment_responsibility,${withPayer ? " payer_name, participant_share_percent," : ""} opening_date, closing_date, enrolment_start_date, enrolment_end_date, created_at, master_courses(title, description, language, status, legacy_course_id,${withCover ? " cover_path," : ""} master_modules(learning_hours))`,
+          `id, offering_code, offering_title, cohort_name, year, status, learning_model, delivery_format, enrolment_access_rule, self_paced_access_model, cohort_payment_responsibility,${withPayer ? " payer_name, participant_share_percent, cover_path," : ""} opening_date, closing_date, enrolment_start_date, enrolment_end_date, created_at, master_courses(title, description, language, status, legacy_course_id,${withCover ? " cover_path," : ""} master_modules(learning_hours))`,
         )
         .eq("status", "published");
     const [first, flags, languages] = await Promise.all([
@@ -102,7 +103,9 @@ export const listCatalogOfferings = createServerFn({ method: "GET" }).handler(
     // Columns added by later migrations: retry without them on a database that lacks them
     // (payer columns: 20261207010000; cover: 20261104020000).
     let offerings = first;
-    if (offerings.error && /payer_name|participant_share_percent/.test(offerings.error.message)) offerings = await selectOfferings(true, false);
+    if (offerings.error && /payer_name|participant_share_percent|cover_path/.test(offerings.error.message) && !/master_courses/.test(offerings.error.message)) {
+      offerings = await selectOfferings(true, false);
+    }
     if (offerings.error && /cover_path/.test(offerings.error.message)) offerings = await selectOfferings(false, false);
     if (offerings.error) throw new Error(offerings.error.message);
 
@@ -150,8 +153,9 @@ export const listCatalogOfferings = createServerFn({ method: "GET" }).handler(
           enrolmentEndDate: o.enrolment_end_date,
           moduleCount: modules.length,
           totalHours: Math.round(totalHours * 10) / 10,
-          coverUrl: c.cover_path
-            ? supabase.storage.from(PROGRAM_COVER_BUCKET).getPublicUrl(c.cover_path).data.publicUrl
+          // The offering's own cover, else the Master Course cover (migration 20261207060000).
+          coverUrl: (o.cover_path ?? c.cover_path)
+            ? supabase.storage.from(PROGRAM_COVER_BUCKET).getPublicUrl((o.cover_path ?? c.cover_path) as string).data.publicUrl
             : null,
           enrolmentState:
             o.enrolment_start_date && today < o.enrolment_start_date

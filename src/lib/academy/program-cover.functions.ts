@@ -1,4 +1,4 @@
-// Master Course cover upload (migration 20261104020000).
+// Master Course and Course Offering cover upload (migrations 20261104020000, 20261207060000).
 // The server checks who uploads (author of an editable Master Course draft), the
 // size (<= 2 MB) and the real file type from its first bytes (PNG/JPEG/WebP; the
 // file name and the browser's type are not trusted). It stores the file in the
@@ -36,7 +36,9 @@ export const uploadProgramCover = createServerFn({ method: "POST" })
       rpc: (fn: string, a: Record<string, unknown>) => Promise<{ data: { kind: string; status: string; mine: boolean } | null; error: { message: string } | null }>;
     }).rpc("program_draft_get", { _draft_id: data.draftId });
     if (error) throw new Error(programErrorText(error.message));
-    if (!draft || draft.kind !== "master_course") throw new Error("Sampul hanya untuk draf Master Course.");
+    if (!draft || (draft.kind !== "master_course" && draft.kind !== "course_offering")) {
+      throw new Error("Sampul hanya untuk draf Master Course atau Course Offering.");
+    }
     if (!draft.mine) throw new Error(programErrorText("forbidden"));
     if (draft.status !== "draft" && draft.status !== "revision_requested") throw new Error(programErrorText("program_draft_not_editable"));
 

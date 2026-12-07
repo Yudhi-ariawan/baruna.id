@@ -17,9 +17,18 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
-type Props = { draftId: string; value: string | null | undefined; onChange: (path: string | null) => void; disabled: boolean };
+type Props = {
+  draftId: string;
+  value: string | null | undefined;
+  onChange: (path: string | null) => void;
+  disabled: boolean;
+  /** Field title (default: Master Course cover). */
+  label?: string;
+  /** What is shown while there is no image. */
+  emptyText?: string;
+};
 
-export function CourseCoverField({ draftId, value, onChange, disabled }: Props) {
+export function CourseCoverField({ draftId, value, onChange, disabled, label = "Gambar sampul (opsional)", emptyText = "Belum ada gambar (memakai gambar bawaan)" }: Props) {
   const upload = useServerFn(uploadProgramCover);
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -46,13 +55,13 @@ export function CourseCoverField({ draftId, value, onChange, disabled }: Props) 
 
   return (
     <div className="sm:col-span-2">
-      <p className="block text-xs font-semibold text-navy">Gambar sampul (opsional)</p>
+      <p className="block text-xs font-semibold text-navy">{label}</p>
       <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="aspect-video w-full overflow-hidden rounded-lg border border-border bg-slate-50 sm:w-64">
           {url ? (
             <img src={url} alt="Sampul course" className="h-full w-full object-cover" />
           ) : (
-            <div className="grid h-full place-items-center text-xs text-muted-foreground">Belum ada gambar (memakai gambar bawaan)</div>
+            <div className="grid h-full place-items-center p-2 text-center text-xs text-muted-foreground">{emptyText}</div>
           )}
         </div>
         <div className="space-y-2 text-xs text-muted-foreground">

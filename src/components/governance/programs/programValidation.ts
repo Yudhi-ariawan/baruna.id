@@ -127,6 +127,6 @@ export function fieldLabel(key: string): string {
     delivery_format: "Format penyampaian", enrolment_access_rule: "Aturan pendaftaran", required_documents: "Dokumen persyaratan",
     self_paced_access_model: "Model akses mandiri", cohort_payment_responsibility: "Penanggung biaya", closing_date: "Tanggal penutupan",
     enrolment_end_date: "Pendaftaran ditutup", completion_evaluation_context: "Konteks evaluasi", completion_evaluation_template_id: "Template evaluasi",
-    completion_min_attendance_pct: "Minimal kehadiran", payer_name: "Nama pembayar", participant_share_percent: "Porsi peserta",
+    completion_min_attendance_pct: "Minimal kehadiran", payer_name: "Nama pembayar", participant_share_percent: "Porsi peserta", cover_path: "Gambar sampul",
   } as Record<string, string>)[key] ?? key;
 }

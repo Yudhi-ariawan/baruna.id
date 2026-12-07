@@ -473,7 +473,15 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_completion_decide_one' AND prosrc LIKE '%_payment_certificate_ready%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_verify' AND prosrc LIKE '%_payment_release_certificates%')
       AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_access_model_unsupported%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_transactions_report'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_transactions_report')),
+  (106, '20261207060000_offering_cover',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'cover_path')
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'course_offerings_cover_path_format')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_cover_invalid%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%cover_path = v_cover%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_snapshot' AND prosrc LIKE '%cover_path%')
+      -- The cover change must not bring back the old block on paid self-paced offerings.
+      AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_access_model_unsupported%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

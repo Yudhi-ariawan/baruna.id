@@ -1667,6 +1667,29 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2di. Gambar sampul per Course Offering (7 Des; permintaan pemilik proyek)
+
+**Temuan:**
+- Di katalog Training, lima angkatan dari Master Course yang sama tampil dengan gambar identik.
+- Sampul hanya ada di Master Course (20261104020000), padahal satu course bisa punya angkatan dengan tema, lokasi, atau mitra berbeda.
+- Pemilik proyek memutuskan sampul juga bisa diatur per angkatan.
+
+**Migrasi `20261207060000_offering_cover.sql` (pengecek baris 106):**
+- Kolom `course_offerings.cover_path` (opsional) dengan batasan format `academy-courses/<32 hex>.(png|jpg|webp)`.
+- `_program_offering_problem` memeriksanya dengan `_program_cover_ok` yang sama dengan sampul Master Course: bucket `knowledge-module-covers`, PNG/JPG/WebP, maksimal 2 MB, berkas benar-benar terunggah.
+- `_program_apply_offering` menyimpannya, dan `_program_offering_snapshot` mencatatnya di riwayat versi.
+- Sampul boleh diganti walau sudah ada pendaftar, karena hanya tampilan.
+- Fungsi disalin dari versi terakhir: problem dari 20261207050000, jadi kursus mandiri berbayar tetap diterima. Pengecek baris 106 memastikan hal itu.
+
+**Aplikasi:**
+- Formulir Course Offering punya kolom **Gambar sampul angkatan (opsional)** di bawah Nama angkatan. Bila kosong, tertulis bahwa kartu memakai sampul Master Course atau gambar bawaan.
+- `uploadProgramCover` kini menerima draf Course Offering, dengan pemeriksaan isi berkas yang sama.
+- Katalog: sampul angkatan → sampul Master Course → gambar bawaan. Tetap bisa dimuat di database tanpa migrasi ini.
+
+**Uji:** `test:offering-cover-live` setelah migrasi.
+
+---
+
 ## 2dh. Pembayaran dan sertifikat, serta rekonsiliasi (7 Des; kurikulum 3.3 hari 4, Slide 46 "Rekonsiliasi", "Aktifkan Layanan / Sertifikat", Slide 22/24)
 
 **Sebelumnya** (20261109010000): kursus mandiri "Berbayar" dan "Gratis belajar" bisa lulus, tetapi sertifikatnya **ditahan selamanya**, karena BARUNA belum punya pembayaran. Formulir admin juga menolak kedua model itu.
@@ -3854,6 +3877,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207030000_payment_proof_verification.sql` (bukti bayar dan verifikasi, kurikulum 3.3 hari 3: bucket privat `payment-proofs` (PDF 10 MB, JPG/PNG 2 MB), kolom bukti di `payment_transactions`, `payment_proof_submit`, `payment_verify` (empat mata), `payment_proof_path`; penjaga status menolak tukar bukti yang sedang diperiksa; `learning_progress_mark` menahan progres selama tagihan pendaftaran belum lunas). Lihat bagian 2df. **Jalankan setelah `20261207020000`.** Pengecek: baris 103.
 - `20261207040000_payment_access_until_paid.sql` (temuan uji manual 7 Des: offering berbayar baru bisa dipelajari bila setiap pihak yang ditagih punya tagihan lunas, termasuk sebelum tagihan diterbitkan; `_payment_staff_work` untuk notifikasi dan angka menu Tagihan). Lihat bagian 2dg. **Jalankan setelah `20261207030000`.** Pengecek: baris 104.
 - `20261207050000_payment_certificate_reconciliation.sql` (kurikulum 3.3 hari 4: sertifikat terbit saat lulus bila pembayaran beres, atau otomatis setelah lunas; tagihan biaya sertifikat "Gratis belajar" otomatis saat lulus disetujui; `payment_verify` melepas sertifikat yang ditahan; formulir menerima kursus mandiri "Berbayar" dan "Gratis belajar"; `payment_transactions_report` untuk rekonsiliasi; kelulusan lama yang ditahan diproses ulang). Lihat bagian 2dh. **Jalankan setelah `20261207040000`.** Pengecek: baris 105.
+- `20261207060000_offering_cover.sql` (gambar sampul per Course Offering: kolom `course_offerings.cover_path` dengan batasan format, diperiksa `_program_cover_ok`, ikut draf, persetujuan, dan riwayat versi; katalog memakai sampul angkatan lalu sampul Master Course). Lihat bagian 2di. **Jalankan setelah `20261207050000`.** Pengecek: baris 106.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
