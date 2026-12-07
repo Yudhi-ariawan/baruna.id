@@ -159,6 +159,8 @@ try {
   const { data: offs } = await svc.from("course_offerings").select("id").ilike("offering_code", `of-tdd-compl-%${stamp}`);
   const ids = [...new Set([...offeringIds, ...(offs ?? []).map((x) => x.id)])];
   if (ids.length) {
+    // Bills keep an offering (ON DELETE RESTRICT); a "Gratis belajar" completion issues one (20261207050000).
+    await svc.from("payment_transactions").delete().in("course_offering_id", ids);
     await svc.from("certificates").delete().in("course_offering_id", ids);
     const { data: es } = await svc.from("enrolments").select("id").in("course_offering_id", ids);
     const eids = (es ?? []).map((e) => e.id);

@@ -14,7 +14,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 104 baris (semua sudah dijalankan di intern-update, terakhir 104 pada 7 Des);
+- pengecek `check_migrations.sql` kini 105 baris (semua sudah dijalankan di intern-update, terakhir 105 pada 7 Des);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 
@@ -112,6 +112,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Pembayaran dan sertifikat, serta rekonsiliasi (7 Des, kurikulum 3.3 hari 4, Slide 46, CATATAN_PERBAIKAN 2dh):**
+  - Kelulusan tidak bergantung pembayaran; sertifikat terbit saat lulus bila pembayaran beres. Untuk "Gratis belajar", tagihan biaya sertifikat terbit otomatis saat lulus disetujui, dan sertifikat terbit otomatis setelah lunas.
+  - Formulir Program Academy kini menerima kursus mandiri "Berbayar" dan "Gratis belajar".
+  - Konsol → Tagihan → Rekonsiliasi: semua tagihan lintas offering dengan filter periode (WIB), status, offering, pencarian, ringkasan, dan Unduh CSV.
+  - Migrasi `20261207050000` (pengecek baris 105) sudah dijalankan 7 Des.
+  - Bukti: `test:payment-certificate-live` 20/20, `test:certificate-path` 28/28, regresi lulus, build lulus.
+  - **Belum diuji manual.**
 - **Bukti bayar, verifikasi, dan akses belajar setelah lunas (7 Des, kurikulum 3.3 hari 3, Slide 46, CATATAN_PERBAIKAN 2df):**
   - Peserta mengirim bukti bayar (PDF maks 10 MB, JPG/PNG maks 2 MB, nomor transaksi opsional) dari panel "Your bill"; alasan penolakan tampil dan bisa kirim ulang.
   - Approver/Admin di Konsol → Tagihan: Lihat bukti, Verifikasi lunas, Tolak bukti (dengan alasan), atau Unggah bukti atas nama pembayar. Pengunggah bukti tidak bisa memverifikasinya sendiri (empat mata).

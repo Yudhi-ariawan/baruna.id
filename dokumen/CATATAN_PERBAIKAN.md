@@ -1697,6 +1697,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 **Uji:**
 - `test:payment-certificate-live`: kedua model bisa dibuat lewat formulir; Gratis belajar (lulus → tahan + tagihan otomatis → lunas → sertifikat otomatis); Berbayar (tertahan → lunas → belajar → lulus → sertifikat langsung); rekonsiliasi (hak, filter status/offering/periode WIB, periode terbalik, status tidak dikenal).
 - `test:certificate-path` disesuaikan: "Berbayar" yang sudah lunas langsung terbit; "Gratis belajar" tertahan dengan tagihan otomatis; formulir menerima "Gratis belajar".
+- Hasil setelah migrasi dijalankan 7 Des: `test:payment-certificate-live` **20/20**, `test:certificate-path` 28/28.
+- Regresi lulus: payment-proof-live 44/44, payment-bills-live 35/35, payment-scheme-live 24/24, completion-approval 26/26, completion-attendance 16/16, certificate-sheet 13/13, academy-programs 21/21, academy-guards 13/13, live-notifications 14/14, console-badges 8/8, participant-dashboard 30/30, lifecycle, `test:payment-scheme` 69/69. Build lulus.
+- **Temuan saat regresi:** `test:completion-approval` membuat kursus "Gratis belajar" uji. Kelulusannya kini menerbitkan tagihan biaya sertifikat, tetapi pembersihan tes belum menghapus tagihan.
+  - Akibatnya penghapusan course uji ditolak (tagihan `ON DELETE RESTRICT`), sehingga 5 course uji dan 1 tagihan tertinggal.
+  - Pembersihan tes kini menghapus tagihan lebih dulu; sisa data dihapus dan dicek bersih (0 course uji, 0 tagihan tanpa pemilik).
+- Dicek di Chrome otomatis (hanya melihat): tab Rekonsiliasi menampilkan ringkasan per status, pihak, dan tujuan, tabel, serta "Unduh CSV".
 
 ---
 
