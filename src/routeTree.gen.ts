@@ -92,6 +92,7 @@ import { Route as ExpertsTrainerApplicationRouteImport } from './routes/experts.
 import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as GovernanceIndexRouteImport } from './routes/governance.index'
 import { Route as GovernanceAttendanceRouteImport } from './routes/governance.attendance'
+import { Route as GovernanceBillingRouteImport } from './routes/governance.billing'
 import { Route as GovernanceCompletionsRouteImport } from './routes/governance.completions'
 import { Route as GovernanceEnrollmentsRouteImport } from './routes/governance.enrollments'
 import { Route as GovernanceExpertAssignmentsRouteImport } from './routes/governance.expert-assignments'
@@ -575,6 +576,11 @@ const GovernanceAttendanceRoute = GovernanceAttendanceRouteImport.update({
   path: '/attendance',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceBillingRoute = GovernanceBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => GovernanceRoute,
+} as any)
 const GovernanceCompletionsRoute = GovernanceCompletionsRouteImport.update({
   id: '/completions',
   path: '/completions',
@@ -1004,6 +1010,7 @@ export interface FileRoutesByFullPath {
   '/experts/trainer-application': typeof ExpertsTrainerApplicationRoute
   '/f/$slug': typeof FSlugRoute
   '/governance/attendance': typeof GovernanceAttendanceRoute
+  '/governance/billing': typeof GovernanceBillingRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
@@ -1145,6 +1152,7 @@ export interface FileRoutesByTo {
   '/experts/trainer-application': typeof ExpertsTrainerApplicationRoute
   '/f/$slug': typeof FSlugRoute
   '/governance/attendance': typeof GovernanceAttendanceRoute
+  '/governance/billing': typeof GovernanceBillingRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
@@ -1296,6 +1304,7 @@ export interface FileRoutesById {
   '/experts/trainer-application': typeof ExpertsTrainerApplicationRoute
   '/f/$slug': typeof FSlugRoute
   '/governance/attendance': typeof GovernanceAttendanceRoute
+  '/governance/billing': typeof GovernanceBillingRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
   '/governance/enrollments': typeof GovernanceEnrollmentsRoute
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
@@ -1448,6 +1457,7 @@ export interface FileRouteTypes {
     | '/experts/trainer-application'
     | '/f/$slug'
     | '/governance/attendance'
+    | '/governance/billing'
     | '/governance/completions'
     | '/governance/enrollments'
     | '/governance/expert-assignments'
@@ -1589,6 +1599,7 @@ export interface FileRouteTypes {
     | '/experts/trainer-application'
     | '/f/$slug'
     | '/governance/attendance'
+    | '/governance/billing'
     | '/governance/completions'
     | '/governance/enrollments'
     | '/governance/expert-assignments'
@@ -1739,6 +1750,7 @@ export interface FileRouteTypes {
     | '/experts/trainer-application'
     | '/f/$slug'
     | '/governance/attendance'
+    | '/governance/billing'
     | '/governance/completions'
     | '/governance/enrollments'
     | '/governance/expert-assignments'
@@ -2427,6 +2439,13 @@ declare module '@tanstack/react-router' {
       path: '/attendance'
       fullPath: '/governance/attendance'
       preLoaderRoute: typeof GovernanceAttendanceRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
+    '/governance/billing': {
+      id: '/governance/billing'
+      path: '/billing'
+      fullPath: '/governance/billing'
+      preLoaderRoute: typeof GovernanceBillingRouteImport
       parentRoute: typeof GovernanceRoute
     }
     '/governance/completions': {
@@ -3141,6 +3160,7 @@ const ExpertsRouteWithChildren =
 
 interface GovernanceRouteChildren {
   GovernanceAttendanceRoute: typeof GovernanceAttendanceRoute
+  GovernanceBillingRoute: typeof GovernanceBillingRoute
   GovernanceCompletionsRoute: typeof GovernanceCompletionsRoute
   GovernanceEnrollmentsRoute: typeof GovernanceEnrollmentsRoute
   GovernanceExpertAssignmentsRoute: typeof GovernanceExpertAssignmentsRoute
@@ -3169,6 +3189,7 @@ interface GovernanceRouteChildren {
 
 const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernanceAttendanceRoute: GovernanceAttendanceRoute,
+  GovernanceBillingRoute: GovernanceBillingRoute,
   GovernanceCompletionsRoute: GovernanceCompletionsRoute,
   GovernanceEnrollmentsRoute: GovernanceEnrollmentsRoute,
   GovernanceExpertAssignmentsRoute: GovernanceExpertAssignmentsRoute,

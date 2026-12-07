@@ -446,7 +446,16 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'course_offerings_participant_share_chk')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'offering_payment_profile' AND pg_get_function_identity_arguments(oid) = '_offering_id uuid')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_cost_share_required%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%participant_share_percent = v_share%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%participant_share_percent = v_share%')),
+  (102, '20261207020000_payment_transactions',
+      to_regclass('public.payment_transactions') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_transactions_guard')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_issue' AND prosrc LIKE '%offering_payment_profile%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bill_cancel')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_overview')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_billable_offerings')
+      AND NOT has_table_privilege('authenticated', 'public.payment_transactions', 'INSERT')
+      AND NOT has_table_privilege('authenticated', 'public.payment_transactions', 'UPDATE'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

@@ -48,6 +48,7 @@ import { OfferingApplicationAction } from "@/components/baruna/learning/Offering
 import { MyAttendanceSection } from "@/components/baruna/learning/MyAttendanceSection";
 import { CertificateSheetActions } from "@/components/baruna/learning/CertificateSheetActions";
 import { OfferingCostInfo } from "@/components/baruna/learning/OfferingCostInfo";
+import { MyBillsInfo } from "@/components/baruna/learning/MyBillsInfo";
 
 const MENU_ICONS: Partial<Record<MenuItemId, LucideIcon>> = {
   overview: Compass,
@@ -189,6 +190,7 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
             </>
           )}
           <OfferingCostInfo offering={offering} />
+          {enrolment ? <MyBillsInfo offeringId={offering.id} /> : null}
           {enrolment && (
             <>
               <div className="mt-4 text-xs uppercase tracking-wide text-muted-foreground">Enrolled since</div>

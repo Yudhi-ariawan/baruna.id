@@ -7,6 +7,7 @@ import {
   payerFieldRules,
   payerPatchFor,
 } from "../src/lib/academy/payment-scheme.ts";
+import { billAmountText, billingErrorText } from "../src/lib/academy/billing.ts";
 
 let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
@@ -82,6 +83,13 @@ s = paymentPublicSummary(sp("free_to_learn"));
 check(/certificate/i.test(s.label), "gratis belajar: biaya sertifikat");
 s = paymentPublicSummary(cohort("to_be_determined"));
 check(/to be confirmed/.test(s.label), "belum ditentukan: Cost to be confirmed");
+
+console.log("Tagihan (billing.ts)");
+check(billAmountText(null, "IDR") === "Menunggu tarif resmi" && /official tariff/.test(billAmountText(null, "IDR", "en")), "nominal kosong: menunggu tarif resmi");
+check(billAmountText(1250000, "IDR") === "Rp 1.250.000", `nominal rupiah: ${billAmountText(1250000, "IDR")}`);
+check(/migrasi 20261207020000/.test(billingErrorText('relation "public.payment_transactions" does not exist')), "tabel belum ada: arahkan ke migrasi");
+check(/tidak menghasilkan tagihan/.test(billingErrorText("payment_not_required")), "offering gratis: pesan jelas");
+check(/Muat ulang/.test(billingErrorText("payment_stale")), "data lama: minta muat ulang");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

@@ -117,6 +117,12 @@ export async function readConsoleAccess(context: Ctx): Promise<ConsoleAccess> {
       cms: { read: roles.some((r) => CMS_ROLES.includes(r)), decide: canDecideReview },
       // Same rule as getManagementReport (REPORT_ROLES); a report has nothing to decide.
       reports: { read: roles.some((r) => (REPORT_ROLES as readonly string[]).includes(r)), decide: false },
+      // Same rule as public.payment_bills_issue (_program_can_manage) and payment_bill_cancel
+      // (_can_decide_review), migration 20261207020000 (3.3, Slide 46).
+      billing: {
+        read: roles.some((r) => PROGRAM_MANAGER_ROLES.includes(r)),
+        decide: roles.some((r) => PROGRAM_MANAGER_ROLES.includes(r)) && canDecideReview,
+      },
     },
   };
 }

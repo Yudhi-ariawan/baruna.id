@@ -1667,6 +1667,38 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2de. Tagihan Course Offering (7 Des; kurikulum 3.3 hari 2, Slide 46 "Buat/Terbitkan Billing", Slide 22/24)
+
+**Migrasi `20261207020000_payment_transactions.sql` (pengecek baris 102):**
+1. **Tabel `payment_transactions` (Billing Record).** Satu baris adalah satu tagihan untuk satu pihak pembayar atas satu peserta:
+   - peserta membayar: 1 tagihan ke peserta (100%);
+   - instansi peserta: 1 tagihan atas nama instansi dari biodata, atau dari profil bila biodata kosong;
+   - sponsor/mitra: 1 tagihan ke sponsor per peserta;
+   - berbagi biaya: 2 tagihan (porsi peserta dan sisanya ke pihak lain);
+   - dana pemerintah, gratis, atau belum ditentukan: tidak ada tagihan (`payment_not_required`).
+   - Siapa yang ditagih mengikuti `offering_payment_profile` (2dd).
+2. **Nomor referensi** `BRN-<tahun WIB>-<urut 6 digit>`, unik. Nama pembayar disimpan sebagai salinan, sehingga catatan keuangan tetap utuh walau akun dihapus.
+3. **Nominal boleh kosong.** Tarif PNBP belum ditetapkan, jadi tagihan berisi porsi dan instruksi ("Nominal ditetapkan setelah tarif resmi (PNBP) berlaku. Pembayaran terpisah dan tidak menentukan kelulusan."). Kode billing SIMPONI menyusul (hari 5).
+4. **Status:** menunggu → bukti dikirim (hari 3) → lunas atau ditolak (ditolak bisa dikirim ulang); menunggu/ditolak → dibatalkan.
+   - Trigger menolak perpindahan lain, perubahan nomor/porsi/pihak, perubahan nominal setelah bukti dikirim, dan perubahan tagihan lunas.
+   - Pengosongan rujukan akun yang dihapus tetap boleh, jadi menghapus akun admin atau peserta tidak terhalang.
+5. **Hak akses:**
+   - terbitkan dan lihat: Super Admin, Admin, Operator, Approver (`_program_can_manage`);
+   - batalkan dengan alasan: Approver/Admin;
+   - peserta hanya membaca tagihannya sendiri (RLS), tanpa izin tulis.
+   - Terbit dan batal tercatat di audit trail.
+6. **Satu tagihan terbuka per peserta, pihak, dan tujuan** (indeks unik parsial). Terbitkan ulang atau dua penerbit bersamaan tidak membuat tagihan ganda (kunci baris offering). Tagihan yang dibatalkan bisa diterbitkan ulang dengan nomor baru. Peserta yang mengundurkan diri tidak ditagih.
+
+**Aplikasi:**
+- Konsol Kurasi → **Tagihan** (`/governance/billing`): daftar offering berbayar, skema dan jumlah per status, tombol **Terbitkan tagihan (n)** dengan konfirmasi, dan tabel tagihan dengan tombol **Batalkan** beralasan untuk Approver/Admin.
+- Halaman course (peserta terdaftar): **Your bill** berisi nomor referensi, status, ditagihkan ke siapa, porsi, dan "Amount: set when the official tariff applies".
+
+**Belum (sesuai rencana):** peserta mengirim bukti bayar, verifikasi admin, dan akses belajar terbuka setelah lunas (hari 3); rekonsiliasi dengan filter/ekspor dan kaitan dengan sertifikat (hari 4); biaya sertifikat "Gratis belajar" ditagih bersama sertifikat.
+
+**Uji:** `test:payment-scheme` 48/48 (ditambah teks nominal dan pesan galat tagihan); `test:payment-bills-live` setelah migrasi.
+
+---
+
 ## 2dd. Skema pembayaran Course Offering: siapa yang membayar (7 Des; kurikulum 3.3 hari 1, Slide 46, Slide 22/24)
 
 **Sebelumnya:**
@@ -3681,6 +3713,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261203020000_module_certificates.sql` (sertifikat modul mandiri lewat periksa identitas dan persetujuan: tabel `module_completions`, pengajuan khusus service role, keputusan Approver/Admin satu atau banyak, antrean konsol, verifikasi publik membaca sertifikat modul). Lihat bagian 2db. Jalankan setelah `20261021100000` (catatan lulus kuis) dan `20261020040000` (biodata), **bersamaan dengan kode branch ini**. Pengecek: baris 99. **Sudah dijalankan di intern-update (3 Des).**
 - `20261203030000_module_certificate_freeze.sql` (sertifikat modul mandiri: judul modul dan JP dibekukan saat terbit, sertifikat yang sudah terbit diisi nilai saat ini; "Setujui terpilih" memeriksa data basi per baris (`module_completion_decide_many(_items jsonb)`, versi `uuid[]` dihapus); tahun nomor sertifikat memakai WIB; verifikasi publik memakai judul yang dibekukan). Lihat bagian 2dc. **Jalankan setelah `20261203020000`.** Pengecek: baris 100.
 - `20261207010000_offering_payment_scheme.sql` (skema pembayaran Course Offering, kurikulum 3.3 hari 1: kolom `payer_name` dan `participant_share_percent` dengan batasan tabel; fungsi `offering_payment_profile` (gratis/berbayar, siapa ditagih, bayar untuk apa); aturan isian di `_program_offering_problem`, penyimpanan di `_program_apply_offering` dan riwayat versi). Lihat bagian 2dd. **Jalankan setelah `20261123020000`.** Pengecek: baris 101.
+- `20261207020000_payment_transactions.sql` (tagihan Course Offering, kurikulum 3.3 hari 2: tabel `payment_transactions` dengan nomor referensi `BRN-<tahun>-<urut>`, status menunggu → bukti dikirim → lunas/ditolak, batal; penjaga status di trigger; terbitkan tagihan per peserta dan pihak pembayar, batalkan dengan alasan, ringkasan konsol; peserta hanya membaca tagihannya sendiri). Lihat bagian 2de. **Jalankan setelah `20261207010000`.** Pengecek: baris 102.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 
