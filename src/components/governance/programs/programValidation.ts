@@ -2,6 +2,7 @@
 // rules (_program_course_problem / _program_offering_problem). The database stays the
 // authority; this only tells the user WHICH field to fix, before sending.
 import type { CoursePayload, OfferingPayload } from "@/lib/academy/programs.functions";
+import { paymentSchemeErrors } from "@/lib/academy/payment-scheme";
 
 export type FieldErrors = Record<string, string>;
 
@@ -81,6 +82,8 @@ export function offeringFieldErrors(p: OfferingPayload, opts: { isNew: boolean }
   if (!p.enrolment_access_rule) e.enrolment_access_rule = "Pilih aturan pendaftaran.";
   if (p.learning_model === "self_paced" && !p.self_paced_access_model) e.self_paced_access_model = "Pilih model akses mandiri.";
   if (p.learning_model === "cohort_based" && !p.cohort_payment_responsibility) e.cohort_payment_responsibility = "Pilih penanggung biaya.";
+  // Payer name and participant share (3.3; same rule as _program_offering_problem, migration 20261207010000).
+  Object.assign(e, paymentSchemeErrors(p));
 
   const docs = (p.required_documents ?? []).map((d) => d.trim()).filter(Boolean);
   if (p.enrolment_access_rule === "approval_required") {
@@ -124,6 +127,6 @@ export function fieldLabel(key: string): string {
     delivery_format: "Format penyampaian", enrolment_access_rule: "Aturan pendaftaran", required_documents: "Dokumen persyaratan",
     self_paced_access_model: "Model akses mandiri", cohort_payment_responsibility: "Penanggung biaya", closing_date: "Tanggal penutupan",
     enrolment_end_date: "Pendaftaran ditutup", completion_evaluation_context: "Konteks evaluasi", completion_evaluation_template_id: "Template evaluasi",
-    completion_min_attendance_pct: "Minimal kehadiran",
+    completion_min_attendance_pct: "Minimal kehadiran", payer_name: "Nama pembayar", participant_share_percent: "Porsi peserta",
   } as Record<string, string>)[key] ?? key;
 }

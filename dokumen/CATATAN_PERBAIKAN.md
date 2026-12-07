@@ -1667,6 +1667,43 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dd. Skema pembayaran Course Offering: siapa yang membayar (7 Des; kurikulum 3.3 hari 1, Slide 46, Slide 22/24)
+
+**Sebelumnya:**
+- Course Offering sudah punya model akses mandiri (gratis / berbayar / gratis belajar) dan enam pilihan penanggung biaya angkatan.
+- Tetapi nama sponsor atau sumber dana tidak tercatat, dan porsi peserta pada berbagi biaya tidak ada.
+- Tidak ada satu aturan tentang siapa yang ditagih.
+- Label biaya untuk peserta (`cohort_payment_responsibility_public_label`) tidak tampil di halaman mana pun, jadi peserta tidak tahu apakah program itu gratis atau berbayar (Slide 46: "Lihat Tarif/Biaya").
+
+**Sekarang (migrasi `20261207010000_offering_payment_scheme.sql`, pengecek baris 101):**
+1. Kolom `payer_name` dan `participant_share_percent`:
+   - `payer_name` wajib untuk sponsor/mitra dan berbagi biaya, opsional untuk dana pemerintah (sumber dana), dan tidak berlaku untuk lainnya;
+   - `participant_share_percent` (1–99) hanya untuk berbagi biaya;
+   - batasan tabel menolak data yang tidak sesuai, juga lewat tulis langsung.
+2. Aturan bersama `offering_payment_profile` (database) = `paymentProfile` (`src/lib/academy/payment-scheme.ts`):
+   - gratis / berbayar / biaya sertifikat / belum ditentukan;
+   - siapa yang dibebani: peserta penuh, sebagian, hanya sertifikat, atau tidak sama sekali;
+   - siapa yang ditagih: peserta, instansi peserta, atau sponsor;
+   - bayar untuk apa: pendaftaran/akses atau sertifikat, **tidak pernah kelulusan** (Slide 22/24).
+   - Dana pemerintah dan "belum ditentukan" tidak menghasilkan tagihan. Aturan ini dipakai tabel tagihan pada hari 2.
+3. Formulir Course Offering (Program Academy):
+   - kolom nama pembayar dan porsi peserta muncul sesuai penanggung biaya, dan dikosongkan otomatis bila penanggung diganti;
+   - ada pratinjau "Yang dilihat peserta di halaman course";
+   - server memakai aturan yang sama (`program_payer_name_required`, `program_cost_share_required`, dan sebagainya).
+   - Setelah ada pendaftar, porsi peserta terkunci, tetapi nama pembayar tetap bisa dibetulkan.
+4. Halaman course menampilkan blok **Cost**: Free for participants / Paid / Paid by your institution / Sponsored / Cost sharing ("You pay 40% of the fee; X covers 60%") / Cost to be confirmed.
+
+**Sengaja belum:**
+- Nominal/tarif: menunggu ketentuan PNBP (MENUNGGU_ARAHAN_MENTOR 13).
+- "Berbayar" dan "Gratis belajar" untuk pelatihan mandiri tetap ditolak sampai alur tagihan dan verifikasi pembayaran ada (hari 2–3).
+- Satu offering mandiri lama sudah berstatus "Gratis belajar" (data sebelum model itu diblokir); halaman course menampilkannya sebagai biaya sertifikat.
+
+**Uji:**
+- `test:payment-scheme` 41/41: profil semua model, validasi, pembersihan isian, dan teks untuk peserta.
+- `test:payment-scheme-live` (setelah migrasi): database sama dengan aplikasi untuk 12 kombinasi, aturan draf, batasan tabel, riwayat versi, kunci setelah ada pendaftar.
+
+---
+
 ## 2dc. Sertifikat modul mandiri: tiga celah dari audit bom waktu (3 Des; permintaan pemilik proyek)
 
 Audit sebelum uji manual admin menemukan dua celah nyata dan satu kecil. Ketiganya ditutup dengan migrasi `20261203030000_module_certificate_freeze.sql` (pengecek baris 100).
@@ -3634,6 +3671,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261203010000_interactive_video_multi_question.sql` (video interaktif: 1–10 soal per titik kuis, semua harus benar; kunci per soal; jumlah soal untuk penanda di video; `module_video_answer` menerima `_choices integer[]`; bentuk lama satu soal tetap dibaca). Lihat bagian 2da. **Jalankan setelah `20261202010000`, bersamaan dengan kode branch ini** (kode lama memanggil `module_video_answer` dengan `_choice`). Pengecek: baris 98. **Sudah dijalankan di intern-update (3 Des).**
 - `20261203020000_module_certificates.sql` (sertifikat modul mandiri lewat periksa identitas dan persetujuan: tabel `module_completions`, pengajuan khusus service role, keputusan Approver/Admin satu atau banyak, antrean konsol, verifikasi publik membaca sertifikat modul). Lihat bagian 2db. Jalankan setelah `20261021100000` (catatan lulus kuis) dan `20261020040000` (biodata), **bersamaan dengan kode branch ini**. Pengecek: baris 99. **Sudah dijalankan di intern-update (3 Des).**
 - `20261203030000_module_certificate_freeze.sql` (sertifikat modul mandiri: judul modul dan JP dibekukan saat terbit, sertifikat yang sudah terbit diisi nilai saat ini; "Setujui terpilih" memeriksa data basi per baris (`module_completion_decide_many(_items jsonb)`, versi `uuid[]` dihapus); tahun nomor sertifikat memakai WIB; verifikasi publik memakai judul yang dibekukan). Lihat bagian 2dc. **Jalankan setelah `20261203020000`.** Pengecek: baris 100.
+- `20261207010000_offering_payment_scheme.sql` (skema pembayaran Course Offering, kurikulum 3.3 hari 1: kolom `payer_name` dan `participant_share_percent` dengan batasan tabel; fungsi `offering_payment_profile` (gratis/berbayar, siapa ditagih, bayar untuk apa); aturan isian di `_program_offering_problem`, penyimpanan di `_program_apply_offering` dan riwayat versi). Lihat bagian 2dd. **Jalankan setelah `20261123020000`.** Pengecek: baris 101.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

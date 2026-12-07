@@ -85,6 +85,8 @@
     "test:quiz-shuffle": "node scripts/test-quiz-shuffle.mjs",
     "test:quiz-shuffle-live": "node --env-file-if-exists=.env scripts/test-quiz-shuffle-live.mjs",
     "test:module-certificate": "node scripts/test-module-certificate.mjs",
+    "test:payment-scheme": "node scripts/test-payment-scheme.mjs",
+    "test:payment-scheme-live": "node --env-file-if-exists=.env scripts/test-payment-scheme-live.mjs",
     "test:module-certificate-live": "node --env-file-if-exists=.env scripts/test-module-certificate-live.mjs",
     "test:contact-validation": "node scripts/test-contact-validation.mjs",
     "uat:sheet": "python scripts/uat/build_uat_workbook.py",

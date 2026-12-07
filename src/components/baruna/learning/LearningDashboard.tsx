@@ -47,6 +47,7 @@ import { SkeletonBar } from "@/components/baruna/loading/Skeletons";
 import { OfferingApplicationAction } from "@/components/baruna/learning/OfferingApplicationAction";
 import { MyAttendanceSection } from "@/components/baruna/learning/MyAttendanceSection";
 import { CertificateSheetActions } from "@/components/baruna/learning/CertificateSheetActions";
+import { OfferingCostInfo } from "@/components/baruna/learning/OfferingCostInfo";
 
 const MENU_ICONS: Partial<Record<MenuItemId, LucideIcon>> = {
   overview: Compass,
@@ -96,6 +97,12 @@ type OfferingWithModules = {
   enrolment_access_rule?: string | null;
   /** Documents the participant uploads when applying (migration 20261110020000). */
   required_documents?: string[] | null;
+  /** Payment scheme (3.3, migration 20261207010000): shown as "Cost" in the side panel. */
+  learning_model?: string | null;
+  self_paced_access_model?: string | null;
+  cohort_payment_responsibility?: string | null;
+  payer_name?: string | null;
+  participant_share_percent?: number | null;
   master_courses: { id: string; course_code: string; title: string; description: string | null };
   modules: { id: string; module_code: string; title: string; sequence: number }[];
 };
@@ -181,6 +188,7 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
               <div className="mt-1 text-sm font-semibold text-navy">{offering.cohort_name}</div>
             </>
           )}
+          <OfferingCostInfo offering={offering} />
           {enrolment && (
             <>
               <div className="mt-4 text-xs uppercase tracking-wide text-muted-foreground">Enrolled since</div>

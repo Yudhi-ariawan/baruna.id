@@ -43,6 +43,10 @@ export type OfferingPayload = {
   enrolment_access_rule?: "open" | "registered" | "approval_required" | "entitlement_required";
   self_paced_access_model?: "free" | "paid" | "free_to_learn" | null;
   cohort_payment_responsibility?: string | null;
+  /** Sponsor/partner or source of funds (migration 20261207010000; rules in payment-scheme.ts). */
+  payer_name?: string | null;
+  /** Participant share in percent, cost sharing only (1–99). */
+  participant_share_percent?: number | null;
   completion_evaluation_required?: boolean;
   completion_evaluation_context?: string | null;
   /** Active completion evaluation template of the same context (required with the evaluation). */
@@ -145,6 +149,13 @@ const ERRORS: Record<string, string> = {
   program_self_paced_access_not_applicable:"Model akses mandiri hanya untuk pelatihan self-paced.",
   program_payment_required: "Pelatihan berbasis angkatan wajib memilih penanggung biaya.",
   program_payment_not_applicable: "Penanggung biaya hanya untuk pelatihan berbasis angkatan.",
+  program_payer_name_required: "Penanggung biaya sponsor/mitra atau berbagi biaya wajib menuliskan nama pihak yang membayar.",
+  program_payer_name_invalid: "Nama pembayar 2–160 karakter.",
+  program_payer_not_applicable:
+    "Nama pembayar hanya untuk penanggung biaya sponsor/mitra, dana pemerintah, atau berbagi biaya. Kosongkan kolom itu.",
+  program_cost_share_required: "Berbagi biaya wajib mengisi porsi yang dibayar peserta (1–99%).",
+  program_cost_share_invalid: "Porsi peserta harus bilangan bulat 1–99 (%).",
+  program_cost_share_not_applicable: "Porsi peserta hanya untuk penanggung biaya \"Berbagi biaya\". Kosongkan kolom itu.",
   program_evaluation_invalid: "Tentukan apakah evaluasi akhir wajib.",
   program_evaluation_context_required: "Evaluasi akhir wajib memilih konteks evaluasi.",
   program_evaluation_template_required: "Evaluasi akhir wajib memilih template evaluasi.",
@@ -156,7 +167,7 @@ const ERRORS: Record<string, string> = {
   program_dates_order:
     "Urutan tanggal salah: penutupan tidak boleh sebelum pembukaan, dan pendaftaran harus selesai sebelum program ditutup.",
   program_offering_locked_in_use:
-    "Offering ini sudah punya pendaftar, jadi delivery mode, model belajar, aturan pendaftaran, model biaya, dan evaluasi akhir tidak bisa diubah. Judul, angkatan, dan tanggal tetap bisa diubah.",
+    "Offering ini sudah punya pendaftar, jadi delivery mode, model belajar, aturan pendaftaran, model biaya (termasuk porsi peserta), dan evaluasi akhir tidak bisa diubah. Judul, angkatan, tanggal, dan nama pembayar tetap bisa diubah.",
   program_decision_invalid: "Keputusan tidak dikenal.",
   program_note_required: "Tuliskan alasan (minimal 5 karakter).",
   program_note_too_long: "Alasan maksimal 2.000 karakter.",

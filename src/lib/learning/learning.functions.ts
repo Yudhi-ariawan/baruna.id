@@ -97,12 +97,19 @@ export const getOfferingByCode = createServerFn({ method: "GET" })
         },
       },
     });
-    const columns = (withDocs: boolean) =>
-      `id, offering_code, offering_title, master_course_id, learning_engine_version, legacy_learn_path, shared_learn_path, status, cohort_name, year, access_mode, enrolment_access_rule,${withDocs ? " required_documents," : ""} master_courses(id, course_code, title, description, legacy_course_id, learning_template_id)`;
+    // Payment scheme columns (3.3): what the participant pays and who is billed.
+    const PAYMENT = " learning_model, self_paced_access_model, cohort_payment_responsibility,";
+    const PAYER = " payer_name, participant_share_percent,";
+    const columns = (withDocs: boolean, withPayer = true) =>
+      `id, offering_code, offering_title, master_course_id, learning_engine_version, legacy_learn_path, shared_learn_path, status, cohort_name, year, access_mode, enrolment_access_rule,${PAYMENT}${withPayer ? PAYER : ""}${withDocs ? " required_documents," : ""} master_courses(id, course_code, title, description, legacy_course_id, learning_template_id)`;
     let res = await supabase.from("course_offerings").select(columns(true)).eq("offering_code", data.code).maybeSingle();
+    // Before migration 20261207010000 the payer columns do not exist yet.
+    if (res.error && /payer_name|participant_share_percent/.test(res.error.message)) {
+      res = await supabase.from("course_offerings").select(columns(true, false)).eq("offering_code", data.code).maybeSingle();
+    }
     // Before migration 20261110020000 the documents column does not exist yet.
     if (res.error && /required_documents/.test(res.error.message)) {
-      res = await supabase.from("course_offerings").select(columns(false)).eq("offering_code", data.code).maybeSingle();
+      res = await supabase.from("course_offerings").select(columns(false, false)).eq("offering_code", data.code).maybeSingle();
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const offering = res.data as any;

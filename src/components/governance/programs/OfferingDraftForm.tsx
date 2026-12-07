@@ -15,6 +15,8 @@ import {
 } from "./programLabels";
 import { cleanCode, errCls, type FieldErrors } from "./programValidation";
 import { FieldError } from "./FieldError";
+import { PaymentSchemeFields } from "./PaymentSchemeFields";
+import { payerPatchFor } from "@/lib/academy/payment-scheme";
 
 const input = "mt-1 w-full rounded-lg border border-border px-2 py-1.5 text-sm disabled:bg-slate-50";
 const label = "block text-xs font-semibold text-navy";
@@ -63,7 +65,8 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
   const setModel = (model: OfferingPayload["learning_model"]) =>
     set(
       model === "self_paced"
-        ? { learning_model: model, delivery_format: "fully_online", cohort_payment_responsibility: null, delivery_mode_code: undefined, completion_min_attendance_pct: 0 }
+        ? { learning_model: model, delivery_format: "fully_online", cohort_payment_responsibility: null, payer_name: null, participant_share_percent: null,
+            delivery_mode_code: undefined, completion_min_attendance_pct: 0 }
         : { learning_model: model, self_paced_access_model: null, delivery_mode_code: undefined,
             completion_min_attendance_pct: value.completion_min_attendance_pct ? value.completion_min_attendance_pct : DEFAULT_MIN_ATTENDANCE },
     );
@@ -188,13 +191,16 @@ export function OfferingDraftForm({ value, onChange, lookups, isNew, inUse, disa
         <label className={label}>
           Penanggung biaya (model biaya: fee-based)
           <select className={`${input} ${errCls(errors.cohort_payment_responsibility)}`} data-field="cohort_payment_responsibility" value={value.cohort_payment_responsibility ?? ""} disabled={locked}
-            onChange={(e) => set({ cohort_payment_responsibility: e.target.value || null })}>
+            onChange={(e) => set({ cohort_payment_responsibility: e.target.value || null, ...payerPatchFor(e.target.value || null) })}>
             <option value="">Pilih…</option>
             <Options map={PAYMENT_RESPONSIBILITY} />
           </select>
           <FieldError msg={errors.cohort_payment_responsibility} />
       </label>
       ) : <div />}
+      {value.learning_model === "cohort_based" ? (
+        <PaymentSchemeFields value={value} set={set} disabled={disabled} shareLocked={inUse} errors={errors} />
+      ) : null}
 
       {([
         ["opening_date", "Tanggal pembukaan"],

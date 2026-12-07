@@ -439,7 +439,14 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_completion_decide_one' AND prosrc LIKE '%Asia/Jakarta%' AND prosrc LIKE '%learning_hours = v_hours%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_decide_many' AND pg_get_function_identity_arguments(oid) = '_items jsonb')
       AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_completion_decide_many' AND pg_get_function_identity_arguments(oid) <> '_items jsonb')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'verify_certificate' AND prosrc LIKE '%mc.module_title%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'verify_certificate' AND prosrc LIKE '%mc.module_title%')),
+  (101, '20261207010000_offering_payment_scheme',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'payer_name')
+      AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'participant_share_percent')
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'course_offerings_participant_share_chk')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'offering_payment_profile' AND pg_get_function_identity_arguments(oid) = '_offering_id uuid')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_offering_problem' AND prosrc LIKE '%program_cost_share_required%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_program_apply_offering' AND prosrc LIKE '%participant_share_percent = v_share%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status
