@@ -14,7 +14,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 Status pemeriksaan terakhir (2 Des, laptop):
 - semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
 - migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 103 baris (semua sudah dijalankan di intern-update, terakhir 103 pada 7 Des);
+- pengecek `check_migrations.sql` kini 104 baris (semua sudah dijalankan di intern-update, terakhir 104 pada 7 Des);
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
 
@@ -115,9 +115,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Bukti bayar, verifikasi, dan akses belajar setelah lunas (7 Des, kurikulum 3.3 hari 3, Slide 46, CATATAN_PERBAIKAN 2df):**
   - Peserta mengirim bukti bayar (PDF maks 10 MB, JPG/PNG maks 2 MB, nomor transaksi opsional) dari panel "Your bill"; alasan penolakan tampil dan bisa kirim ulang.
   - Approver/Admin di Konsol → Tagihan: Lihat bukti, Verifikasi lunas, Tolak bukti (dengan alasan), atau Unggah bukti atas nama pembayar. Pengunggah bukti tidak bisa memverifikasinya sendiri (empat mata).
-  - Progres belajar tertahan selama tagihan pendaftaran belum lunas; terbuka setelah semua lunas. Peserta tanpa tagihan tidak terpengaruh. Kelulusan dan sertifikat tidak diubah (Slide 22/24).
+  - Course berbayar tertutup sampai setiap pihak yang ditagih lunas, termasuk sebelum tagihan diterbitkan (temuan uji manual 7 Des, CATATAN 2dg): tab selain Overview dikunci dan progres tidak bisa dicatat. Course gratis dan dana pemerintah tidak terpengaruh. Kelulusan dan sertifikat tidak diubah (Slide 22/24).
+  - Notifikasi: peserta (tagihan diterbitkan, bukti ditolak, lunas, dibatalkan), pengelola (peserta belum ditagih), Approver/Admin (bukti menunggu verifikasi orang lain); angka di menu Tagihan.
   - Migrasi `20261207030000` (pengecek baris 103) sudah dijalankan 7 Des.
-  - Bukti: `test:payment-proof-live` 36/36, `test:payment-scheme` 57/57, regresi lulus, build lulus.
+  - Migrasi `20261207040000` (pengecek baris 104) sudah dijalankan 7 Des.
+  - Bukti: `test:payment-proof-live` 44/44, `test:payment-scheme` 66/66, regresi lulus (certificate-path disesuaikan, 28/28), build lulus.
   - **Belum diuji manual.**
 - **Tagihan Course Offering (7 Des, kurikulum 3.3 hari 2, Slide 46 "Buat/Terbitkan Billing", CATATAN_PERBAIKAN 2de):**
   - Konsol Kurasi → Tagihan: daftar offering berbayar, tombol Terbitkan tagihan untuk peserta yang belum ditagih, dan Batalkan beralasan (Approver/Admin).

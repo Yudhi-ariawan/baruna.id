@@ -1695,6 +1695,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - daftar kerja dan notifikasi operator (peserta belum ditagih);
   - notifikasi peserta: terbit, ditolak dengan alasan, lunas;
   - notifikasi approver: bukti menunggu verifikasi, dan bukti kiriman sendiri tidak masuk daftar pengirimnya.
+- Hasil setelah migrasi dijalankan 7 Des: `test:payment-proof-live` **44/44**.
+- Regresi lulus: payment-bills-live 35/35, payment-scheme-live 24/24, learning-progress 12/12, completion-attendance 16/16, completion-approval 26/26, live-notifications 14/14, console-badges 8/8, learning-reminders-live 11/11, offering-application 18/18, participant-dashboard 30/30, certificate-sheet 13/13, participant-rpc 30/30, lifecycle. Build lulus.
+- `test:certificate-path` sempat gagal 11 cek. Penyebabnya bukan bug: tes itu membuat course uji dengan penanggung "Peserta" (kini berbayar), lalu menandai modul selesai, yang sekarang tertahan pembayaran.
+  - Tes disesuaikan: course angkatan uji memakai dana pemerintah; kursus mandiri "Berbayar" dibuktikan tertahan dulu lalu terbuka setelah tagihan lunas.
+  - Hasil: **28/28**.
+- Dicek di Chrome otomatis dengan peserta sementara di "Uji Manual Angkatan 1" (berbayar, belum ditagih): pemberitahuan "This is a paid course. Your bill is being prepared…" tampil dan tab Learning Modules terkunci. Peserta sementara dihapus.
 
 ---
 

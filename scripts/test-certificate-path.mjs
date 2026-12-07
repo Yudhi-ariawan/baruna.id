@@ -84,7 +84,9 @@ try {
   const mode = (await svc.from("delivery_modes").select("id").eq("code", "blended_cohort").single()).data.id;
   const base = { master_course_id: courseId, year: 2026, delivery_mode_id: mode, access_mode: "open", status: "published", learning_engine_version: "shared_v1",
     learning_model: "cohort_based", delivery_format: "blended", enrolment_access_rule: "open", classification_source: "operator",
-    cohort_financial_model: "fee_based", cohort_financial_model_source: "operator", cohort_payment_responsibility: "participant", cohort_payment_responsibility_source: "operator" };
+    cohort_financial_model: "fee_based", cohort_financial_model_source: "operator",
+    // Free for participants: since 20261207040000 a participant-paid course only opens once its bills are verified.
+    cohort_payment_responsibility: "government_or_public_funding", cohort_payment_responsibility_source: "operator" };
   for (const [code, extra] of [[OFF_PLAIN, { completion_evaluation_required: false }],
     [OFF_EVAL, { completion_evaluation_required: true, completion_evaluation_context: "course", completion_evaluation_template_id: tplCourse, completion_evaluation_source: "operator" }]]) {
     const o = await svc.from("course_offerings").insert({ ...base, ...extra, offering_code: code, offering_title: code, shared_learn_path: `/academy/course/${code}` }).select("id").single();
@@ -160,6 +162,14 @@ try {
     offeringIds.push(o.data.id);
     await svc.from("learning_feature_flags").insert({ course_offering_id: o.data.id, engine_version: "shared_v1", enabled: true });
     const e = (await p.c.rpc("learning_enrol", { _offering_code: code })).data?.id;
+    if (model === "paid") {
+      // Paid access (3.3): learning stays closed until the enrolment bill is verified.
+      const blocked = await p.c.rpc("learning_progress_mark", { _enrolment_id: e, _activity_id: "module:CP-01", _status: "completed", _progress: null });
+      check(/payment_verification_required/.test(errOf(blocked)), "paid: belajar tertahan sebelum tagihan lunas");
+      const { error: be } = await svc.from("payment_transactions").insert({ reference: `BRN-TDD-${stamp}`, course_offering_id: o.data.id, enrolment_id: e,
+        learner_id: p.id, payer_type: "participant", payment_for: "enrolment", share_percent: 100, status: "verified", proof_path: "proofs/uji/bukti.pdf" });
+      if (be) throw new Error(`bill: ${be.message}`);
+    }
     await finish(e);
     r = await elig(p, e);
     check(r.eligible === true && r.payment_required === true, `${model}: pembayaran tidak menentukan kelulusan (${r.reason ?? "eligible"})`);
@@ -209,6 +219,7 @@ try {
   const { data: offs } = await svc.from("course_offerings").select("id").like("offering_code", `of-tdd-certpath-%${stamp}%`);
   const ids = [...new Set([...offeringIds, ...(offs ?? []).map((x) => x.id)])];
   if (ids.length) {
+    await svc.from("payment_transactions").delete().in("course_offering_id", ids);
     await svc.from("certificates").delete().in("course_offering_id", ids);
     const { data: es } = await svc.from("enrolments").select("id").in("course_offering_id", ids);
     const eids = (es ?? []).map((e) => e.id);
