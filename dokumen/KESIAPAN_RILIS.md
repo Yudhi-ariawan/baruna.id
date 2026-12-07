@@ -120,7 +120,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Migrasi `20261207030000` (pengecek baris 103) sudah dijalankan 7 Des.
   - Migrasi `20261207040000` (pengecek baris 104) sudah dijalankan 7 Des.
   - Bukti: `test:payment-proof-live` 44/44, `test:payment-scheme` 66/66, regresi lulus (certificate-path disesuaikan, 28/28), build lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (7 Des):** peserta baru mendaftar ke course berbayar dan tab terkunci; notifikasi "Peserta belum ditagih" dan angka menu Tagihan; tagihan diterbitkan dan peserta diberi tahu; kirim bukti, ditolak dengan alasan, kirim ulang; verifikasi lunas; bukti LRPT diunggah admin atas nama sponsor dan hanya bisa diverifikasi admin lain; setelah semua lunas, notifikasi lunas dan Learning Modules terbuka.
 - **Tagihan Course Offering (7 Des, kurikulum 3.3 hari 2, Slide 46 "Buat/Terbitkan Billing", CATATAN_PERBAIKAN 2de):**
   - Konsol Kurasi → Tagihan: daftar offering berbayar, tombol Terbitkan tagihan untuk peserta yang belum ditagih, dan Batalkan beralasan (Approver/Admin).
   - Tagihan per peserta dan pihak pembayar mengikuti skema (peserta, instansi, sponsor, berbagi biaya 40/60). Nomor referensi unik `BRN-2026-000001`; nominal menunggu tarif resmi.
