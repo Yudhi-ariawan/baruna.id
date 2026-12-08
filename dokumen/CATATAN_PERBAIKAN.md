@@ -1667,6 +1667,35 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dl. Login gagal "missing email or phone" bila diketik sebelum halaman selesai dimuat (8 Des; temuan gladi otomatis)
+
+**Temuan:** gladi otomatis 30 peserta (Chrome sungguhan lewat Playwright, modul "Uji Video Interaktif") menemukan 1 peserta gagal masuk. Penyebabnya bisa diulang:
+- Halaman `/auth` dirender di server, jadi form masuk sudah tampil sebelum JavaScript aktif. Di Wi-Fi lambat ini bisa beberapa detik.
+- Peserta yang langsung mengetik melihat emailnya di kolom, tetapi state React masih kosong.
+- Tombol Masuk mengirim email kosong ke Supabase dan gagal dengan `missing email or phone`, padahal email terlihat di kolom.
+- Pola yang sama ada di form daftar (`/auth?mode=signup`) dan lupa kata sandi (`/auth?mode=forgot`), karena keduanya juga bisa dibuka langsung dari tautan.
+
+**Perbaikan:** hook baru `src/hooks/use-adopt-typed-values.ts` (`useAdoptTypedValues`).
+- Saat hidrasi, hook menyalin isi kolom yang sudah terisi ke state (sekali, saat komponen dipasang).
+- Dipasang di form masuk (`auth.tsx`), form daftar (`SignUpForm.tsx`, termasuk centang persetujuan yang kini punya id `su-terms`), dan lupa kata sandi (`PasswordResetForms.tsx`).
+- Nomor HP di form daftar tidak tercakup karena kolomnya komponen gabungan (kode negara dan nomor).
+- Form reset kata sandi tidak diubah, karena baru tampil setelah JavaScript aktif.
+
+**Uji (Chrome tanpa kepala, berkas JS diperlambat 6 detik, kolom diisi sebelum JS aktif):**
+- Login dengan data benar: sebelum perbaikan gagal dengan `missing email or phone`; sesudah perbaikan berhasil masuk ke `/academy/learn`.
+- Login normal (halaman sudah siap) tetap berhasil.
+- Kata sandi salah memberi pesan yang benar (`Invalid email or password`), bukan `missing email`.
+- Form daftar: semua isian terbaca. Yang ditandai salah hanya nomor HP (sengaja kosong) dan konfirmasi kata sandi (sengaja beda), jadi tidak ada akun yang terbuat.
+- `tsc`, eslint, `test:form-validation` **159/159**, dan `build` lulus. Akun uji `@example.test` dihapus dengan `purge-test-accounts.mjs` (sisa 0).
+
+**Hasil gladi otomatis lainnya (bukan bug aplikasi, untuk persiapan pelatihan):**
+- Alur peserta berfungsi: 29/30 (uji 1) dan 21/30 (uji 2) menyelesaikan login, video interaktif dengan 3 kuis sela, dan kuis akhir. Semua nilai tercatat di database, dan tidak ada galat 5xx.
+- Laptop sebagai server tidak kewalahan: CPU total 20–33%, proses server Node sekitar 1%.
+- **Hambatan utamanya bandwidth internet.** Terukur sekitar 17 Mbps, sedangkan video modul (34 MB untuk 3 menit) butuh sekitar 1,5 Mbps per penonton. Baru 3 penonton dari Supabase Storage saja sudah memenuhi jalur selama 1–2 menit. Akibatnya latensi Supabase naik dari ±250 ms ke 5–20 detik, ruang belajar terbuka sampai 116 detik, 9 login timeout, dan video tersendat.
+- Video interaktif wajib berupa berkas unggahan, jadi tautan YouTube tidak bisa dipakai. Untuk 30 peserta, sebaiknya video dikompres (480p, sekitar 0,6 Mbps), bandwidth di lokasi pelatihan diukur dulu, dan video dimulai bergelombang.
+
+---
+
 ## 2dk. Unggah dan tombol salin gagal saat dibuka lewat http alamat jaringan (8 Des; temuan uji beban)
 
 **Temuan:** bila BARUNA dibuka dari perangkat lain lewat `http://<IP>:8080` (uji coba kantor tanpa HTTPS), browser tidak menyediakan `crypto.randomUUID` dan `navigator.clipboard`. Keduanya hanya ada di "secure context" (HTTPS atau `localhost`). Akibatnya:
