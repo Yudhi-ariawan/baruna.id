@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n";
 import { ForgotPasswordForm, ResetPasswordForm } from "@/components/baruna/auth/PasswordResetForms";
 import { PasswordInput } from "@/components/baruna/auth/PasswordInput";
 import { SignUpForm } from "@/components/baruna/auth/SignUpForm";
+import { useAdoptTypedValues } from "@/hooks/use-adopt-typed-values";
 
 type Mode = "signin" | "signup" | "invite" | "forgot" | "reset";
 
@@ -39,6 +40,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Typed before the page finished loading: keep it (otherwise sign-in sends an empty e-mail).
+  useAdoptTypedValues({ "signin-email": setEmail, "signin-password": setPassword });
 
   // The address bar follows the form on screen, so a reload or shared link opens the same one.
   const setMode = (m: Mode) => {

@@ -6,6 +6,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { FieldError, FieldErrorSummary } from "@/components/baruna/forms/FieldError";
 import { fieldErrorCls } from "@/components/baruna/forms/field-errors";
 import { PasswordInput } from "./PasswordInput";
+import { useAdoptTypedValues } from "@/hooks/use-adopt-typed-values";
 import {
   contactMessage, dialCodeOf, normalizeEmail, normalizePhone, phoneLengthHint, suggestEmail,
   validateEmail, validateNewAccountPassword, validatePersonName, validatePhone, validateText, type ContactErrorKey,
@@ -25,6 +26,17 @@ export function SignUpForm({ onSignedIn }: { onSignedIn: () => void }) {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // /auth?mode=signup is rendered on the server: keep what was typed before the page finished loading.
+  // (The phone field is a composite control and is not covered.)
+  useAdoptTypedValues({
+    "su-displayName": (x) => setV((s) => ({ ...s, displayName: x })),
+    "su-organization": (x) => setV((s) => ({ ...s, organization: x })),
+    "su-jobTitle": (x) => setV((s) => ({ ...s, jobTitle: x })),
+    "su-email": (x) => setV((s) => ({ ...s, email: x })),
+    "su-password": (x) => setV((s) => ({ ...s, password: x })),
+    "su-confirm": (x) => setV((s) => ({ ...s, confirmPassword: x })),
+    "su-terms": () => setAcceptedTerms(true),
+  });
 
   const errors = useMemo(() => {
     const e: Partial<Record<Field, ContactErrorKey>> = {};
@@ -154,7 +166,7 @@ export function SignUpForm({ onSignedIn }: { onSignedIn: () => void }) {
 
       <div data-field="acceptedTerms">
         <label className="flex items-start gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)}
+          <input id="su-terms" type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded border-border accent-marine" />
           <span>{t("auth.agreeTerms")}</span>
         </label>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { PasswordInput } from "./PasswordInput";
+import { useAdoptTypedValues } from "@/hooks/use-adopt-typed-values";
 import { MIN_PASSWORD, resetErrorKey, resetRedirectUrl, validateNewPassword, validateResetEmail, type ResetErrorKey } from "@/lib/auth/password-reset";
 
 const field = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-marine";
@@ -31,6 +32,8 @@ export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ResetErrorKey | null>(null);
   const [sent, setSent] = useState(false);
+  // /auth?mode=forgot is rendered on the server: keep an e-mail typed before the page finished loading.
+  useAdoptTypedValues({ "reset-email": setEmail });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
