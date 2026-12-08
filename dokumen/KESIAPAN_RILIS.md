@@ -112,6 +112,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Unggah dan tombol salin lewat http alamat jaringan (8 Des, temuan uji beban, CATATAN_PERBAIKAN 2dk):**
+  - Foto profil, lampiran modul trainer, dokumen pendaftaran trainer, dan lampiran Request a Training kini bisa diunggah saat BARUNA dibuka dari perangkat lain lewat `http://<IP>:<port>` (tanpa HTTPS). Sebelumnya gagal dengan `crypto.randomUUID is not a function`.
+  - Tombol salin (tautan klaim, laporan minggu, bagikan event, tautan dan sitasi Knowledge Hub) memakai cara cadangan di http; sitasi tidak lagi mengaku "berhasil" bila gagal.
+  - Tanpa migrasi.
+  - Bukti: `test:browser-safe` **4/4**; uji Chrome di konteks tidak aman terhadap build produksi (foto profil terunggah dan tersimpan, salin cadangan berhasil); `tsc` dan `build` lulus.
+  - Catatan lingkungan: Chrome di laptop server sendiri sangat lambat membuka alamat jaringannya sendiri (dev maupun produksi), sedangkan lewat `localhost` normal. Untuk uji coba kantor pakai build produksi dan uji dari perangkat lain.
+  - **Belum diuji manual.**
 - **Audit bom waktu pembayaran (7 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dj):**
   - Tagihan biaya sertifikat yang dibatalkan kini bisa diterbitkan ulang dari Konsol → Tagihan ("Terbitkan ulang tagihan sertifikat"), sehingga sertifikat tidak tertahan selamanya.
   - Daftar kerja staf (lonceng dan angka menu Tagihan) dihitung sekali per course dan daftar bukti menunggu dibatasi 50 terbaru dengan jumlah total, agar tidak melambat saat peserta bertambah.

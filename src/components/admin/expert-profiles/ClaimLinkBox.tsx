@@ -1,4 +1,5 @@
 // The claim link the BARUNA team sends to the person (there is no e-mail service yet).
+import { copyText } from "@/lib/browser-safe";
 import { useState } from "react";
 import { Check, Copy, Link2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +10,7 @@ export function ClaimLinkBox({ code, compact = false }: { code: string; compact?
   const link = claimLink(typeof window === "undefined" ? "" : window.location.origin, code);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(link);
+      await copyText(link);
       setCopied(true);
       toast.success("Tautan klaim disalin", { description: "Kirim ke orangnya lewat email/WhatsApp resmi tim." });
       window.setTimeout(() => setCopied(false), 2500);

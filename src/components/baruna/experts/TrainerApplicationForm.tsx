@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/browser-safe";
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { FileUp, Loader2, X } from "lucide-react";
@@ -73,7 +74,7 @@ export function TrainerApplicationForm({ onSubmitted }: { onSubmitted: () => Pro
       if (!data.user) throw new Error("Sesi login berakhir. Silakan masuk kembali.");
       const contentType = resolveFileContentType(f.name, f.type);
       const safeName = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-      const path = `${trainerApplicationFilePrefix(data.user.id)}${crypto.randomUUID()}-${safeName}`;
+      const path = `${trainerApplicationFilePrefix(data.user.id)}${randomId()}-${safeName}`;
       const { error } = await supabase.storage.from(TRAINER_APPLICATION_BUCKET).upload(path, f, { contentType, upsert: false });
       if (error) throw new Error(`Gagal mengunggah berkas: ${error.message}`);
       setFile({ name: f.name, size: f.size, type: contentType, path, bucket: TRAINER_APPLICATION_BUCKET });

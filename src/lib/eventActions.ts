@@ -1,3 +1,4 @@
+import { copyText } from "@/lib/browser-safe";
 import { useCallback, useEffect, useState } from "react";
 import type { BarunaEvent } from "@/data/events";
 
@@ -113,7 +114,7 @@ export async function shareEvent(event: BarunaEvent) {
     }
   }
   try {
-    await navigator.clipboard.writeText(url);
+    await copyText(url);
     window.dispatchEvent(
       new CustomEvent("baruna:toast", { detail: { message: "Event link copied to clipboard" } }),
     );

@@ -86,6 +86,7 @@
     "test:quiz-shuffle-live": "node --env-file-if-exists=.env scripts/test-quiz-shuffle-live.mjs",
     "test:module-certificate": "node scripts/test-module-certificate.mjs",
     "test:payment-scheme": "node scripts/test-payment-scheme.mjs",
+    "test:browser-safe": "node scripts/test-browser-safe.mjs",
     "test:payment-scheme-live": "node --env-file-if-exists=.env scripts/test-payment-scheme-live.mjs",
     "test:payment-bills-live": "node --env-file-if-exists=.env scripts/test-payment-bills-live.mjs",
     "test:payment-proof-live": "node --env-file-if-exists=.env scripts/test-payment-proof-live.mjs",

@@ -1,3 +1,4 @@
+import { copyText } from "@/lib/browser-safe";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -988,11 +989,12 @@ function ResourceDetailPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof navigator !== "undefined") {
-                      void navigator.clipboard?.writeText(r.citation);
-                    }
-                    setCitationCopied(true);
-                    toast.success("Sitasi berhasil disalin ke clipboard.");
+                    void copyText(r.citation)
+                      .then(() => {
+                        setCitationCopied(true);
+                        toast.success("Sitasi berhasil disalin ke clipboard.");
+                      })
+                      .catch(() => toast.error("Gagal menyalin sitasi. Pilih teksnya lalu salin manual."));
                     setTimeout(() => setCitationCopied(false), 2000);
                   }}
                   className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[0.7rem] font-semibold text-marine hover:border-marine"

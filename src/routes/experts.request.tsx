@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/browser-safe";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -504,7 +505,7 @@ function FileField({ file, onFile }: { file: FileMeta | null; onFile: (f: FileMe
       if (!data.user) throw new Error("Sesi login berakhir. Silakan masuk kembali.");
       const contentType = resolveFileContentType(f.name, f.type);
       const safeName = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-      const path = `users/${data.user.id}/service-requests/${crypto.randomUUID()}-${safeName}`;
+      const path = `users/${data.user.id}/service-requests/${randomId()}-${safeName}`;
       const { error } = await supabase.storage
         .from(SERVICE_REQUEST_FILE_BUCKET)
         .upload(path, f, { contentType, upsert: false });

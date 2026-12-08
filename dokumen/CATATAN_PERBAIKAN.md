@@ -1667,6 +1667,31 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dk. Unggah dan tombol salin gagal saat dibuka lewat http alamat jaringan (8 Des; temuan uji beban)
+
+**Temuan:** bila BARUNA dibuka dari perangkat lain lewat `http://<IP>:8080` (uji coba kantor tanpa HTTPS), browser tidak menyediakan `crypto.randomUUID` dan `navigator.clipboard`. Keduanya hanya ada di "secure context" (HTTPS atau `localhost`). Akibatnya:
+- Unggah langsung dari browser gagal dengan galat `crypto.randomUUID is not a function`. Ini terjadi di empat tempat: foto profil (`AvatarManager`), lampiran modul trainer (`ModuleAttachmentUploader`), dokumen pendaftaran trainer (`TrainerApplicationForm`), dan lampiran Request a Training (`experts.request`).
+- Tombol salin (tautan klaim profil, laporan minggu Kesiapan Rilis, bagikan event, salin tautan Knowledge Hub) gagal. Tombol salin sitasi bahkan menampilkan "berhasil disalin" padahal tidak ada yang tersalin.
+
+**Perbaikan:** `src/lib/browser-safe.ts`.
+- `randomId()` memakai `crypto.randomUUID` bila ada. Bila tidak, ia membuat UUID v4 dari `crypto.getRandomValues`, yang tersedia juga di http.
+- `copyText()` memakai Clipboard API di secure context. Bila tidak tersedia, ia jatuh ke salin berbasis seleksi (`execCommand("copy")`), dan melempar galat bila keduanya gagal.
+- Sembilan berkas memakai kedua fungsi itu. Sitasi kini hanya menampilkan "berhasil" bila benar tersalin; bila gagal, muncul pesan untuk menyalin manual.
+- Fungsi server (`node:crypto`) dan video interaktif (sudah punya cadangan) tidak berubah.
+
+**Uji:**
+- `test:browser-safe` **4/4**: UUID v4 sah; 5.000 id cadangan sah dan tidak kembar; `randomUUID` yang melempar galat ikut jatuh ke cadangan.
+- Uji browser sungguhan di konteks tidak aman (Chrome tanpa kepala, `isSecureContext=false`, `randomUUID` tidak ada) terhadap build produksi: foto profil terunggah dan tersimpan di profil, dan salin cadangan berhasil. Akun dan berkas uji dihapus.
+- `tsc` dan `build` lulus. Lint tidak menambah masalah: 7 masalah di `knowledge-hub_.resource.$id.tsx` sudah ada sebelumnya.
+
+**Catatan lingkungan (bukan bug aplikasi):** di laptop ini, Chrome yang membuka alamat jaringan laptop sendiri (`172.16.18.210`) sangat lambat.
+- Mode dev memuat sekitar 1,5 modul per detik, dibanding 478 modul dalam waktu kurang dari 10 detik lewat `localhost`.
+- Build produksi bahkan mendapat 408 (Request Timeout) untuk berkas statis.
+- Permintaan tunggal lewat `Invoke-WebRequest` cepat, jadi dugaan kuat ada perangkat lunak pemeriksa lalu lintas jaringan di laptop ini.
+- Untuk uji coba kantor, jalankan build produksi (bukan `npm run dev`) dan uji dari perangkat lain. Bila tetap lambat, periksa antivirus atau firewall di komputer server.
+
+---
+
 ## 2dj. Audit bom waktu pembayaran (7 Des; permintaan pemilik proyek)
 
 Audit seluruh pekerjaan pembayaran 3.3 (migrasi `20261207010000`–`060000`), diperiksa ke kode dan migrasi.

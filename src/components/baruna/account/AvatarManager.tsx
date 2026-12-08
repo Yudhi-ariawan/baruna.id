@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/browser-safe";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -63,7 +64,7 @@ export function AvatarManager({
       setError("Avatar files must be 2 MB or smaller.");
       return;
     }
-    const objectPath = `users/${userId}/${crypto.randomUUID()}.${extensionByType[file.type]}`;
+    const objectPath = `users/${userId}/${randomId()}.${extensionByType[file.type]}`;
     setBusy(true);
     setError(null);
     setMessage(null);

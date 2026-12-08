@@ -1,4 +1,5 @@
 // Client-side Saved Items for Knowledge Hub resources (scoped per user account).
+import { copyText } from "@/lib/browser-safe";
 import { useEffect, useState } from "react";
 import { getUserScopedKey, subscribeToAuthChange } from "@/lib/authSession";
 
@@ -80,9 +81,10 @@ export async function shareResource(title: string, url: string) {
       /* fall through to copy */
     }
   }
-  if (typeof navigator !== "undefined" && navigator.clipboard) {
-    await navigator.clipboard.writeText(full);
+  try {
+    await copyText(full);
     return "copied";
+  } catch {
+    return "unavailable";
   }
-  return "unavailable";
 }

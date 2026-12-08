@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/browser-safe";
 import { useRef, useState } from "react";
 import { CheckCircle2, Eye, FileUp, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,7 +52,7 @@ export function ModuleAttachmentUploader({
       setStatus("idle");
       return;
     }
-    const objectPath = `users/${auth.user.id}/modules/${crypto.randomUUID()}-${definition.key}-${safeFilename(file.name)}`;
+    const objectPath = `users/${auth.user.id}/modules/${randomId()}-${definition.key}-${safeFilename(file.name)}`;
     const { error: uploadError } = await supabase.storage
       .from(MODULE_ATTACHMENTS_BUCKET)
       .upload(objectPath, file, { contentType: file.type, upsert: false });

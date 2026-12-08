@@ -4,6 +4,7 @@
 // KESIAPAN_RILIS.md in the week of its date. The sidebar and dates follow
 // dokumen/roadmap/RENCANA_HARIAN_KURIKULUM.md; the curriculum text comes from
 // dokumen/roadmap/KURIKULUM_MATERI.md (copied from the signed curriculum PDF).
+import { copyText } from "@/lib/browser-safe";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Check, Table2 } from "lucide-react";
 import type { BoardColumnKey } from "@/lib/release/readiness-board";
@@ -89,7 +90,7 @@ export function RoadmapWeeksView({ report, docs, onOpenDoc }: Props) {
   const copy = async () => {
     if (!week) return;
     try {
-      await navigator.clipboard.writeText(weekReportText(week, items, (s) => STATUS[s].label, topic));
+      await copyText(weekReportText(week, items, (s) => STATUS[s].label, topic));
       setCopied(true);
     } catch { setCopied(false); }
   };
