@@ -112,6 +112,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Login tidak gagal lagi bila diketik sebelum halaman selesai dimuat (8 Des, temuan gladi otomatis 30 peserta, CATATAN_PERBAIKAN 2dl):**
+  - Di Wi-Fi lambat, email dan kata sandi yang diketik sebelum JavaScript aktif kini tetap terkirim. Sebelumnya tombol Masuk gagal dengan `missing email or phone` walaupun email terlihat di kolom.
+  - Berlaku juga untuk form daftar (kecuali nomor HP) dan lupa kata sandi.
+  - Tanpa migrasi.
+  - Bukti: uji Chrome dengan JS diperlambat 6 detik (login berhasil, sebelumnya gagal); `tsc`, `test:form-validation` **159/159**, dan `build` lulus (diulang di laptop pengembang).
+  - **Belum diuji manual.**
 - **Unggah dan tombol salin lewat http alamat jaringan (8 Des, temuan uji beban, CATATAN_PERBAIKAN 2dk):**
   - Foto profil, lampiran modul trainer, dokumen pendaftaran trainer, dan lampiran Request a Training kini bisa diunggah saat BARUNA dibuka dari perangkat lain lewat `http://<IP>:<port>` (tanpa HTTPS). Sebelumnya gagal dengan `crypto.randomUUID is not a function`.
   - Tombol salin (tautan klaim, laporan minggu, bagikan event, tautan dan sitasi Knowledge Hub) memakai cara cadangan di http; sitasi tidak lagi mengaku "berhasil" bila gagal.
