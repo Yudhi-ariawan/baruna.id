@@ -128,6 +128,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Audit kesiapan tes serentak (9 Des, CATATAN_PERBAIKAN 2dp):**
   - Sesi kuis yang ditinggal peserta (laptop mati / tab ditutup) bisa dinilai admin lewat tombol "Nilai sesi tertinggal" di Konsol → Pemantauan Progres, dari jawaban yang sudah tersimpan. CSV membedakan "Sedang mengerjakan / belum dikirim" dari "Belum mengerjakan".
   - Simpan jawaban dicoba ulang otomatis saat jaringan putus sesaat. Login yang kena batas per IP menampilkan pesan yang jelas.
+  - Selama kuis berjalan, soal tidak bisa disalin, dipotong, diklik kanan, diseret, atau dicetak.
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **52/52**, `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**

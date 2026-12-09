@@ -38,6 +38,7 @@ export function quizText(isId: boolean) {
         saved: "Tersimpan",
         saveError: "Belum tersimpan — akan dicoba lagi",
         timeUp: "Waktu habis. Jawaban Anda sedang dikirim…",
+        copyBlocked: "Soal kuis tidak dapat disalin selama tes berlangsung.",
         lockedVideo: "Kuis akhir terbuka setelah video pembelajaran (Tab 1) selesai ditonton, termasuk kuis selanya.",
         noQuizTitle: "Kuis resmi belum tersedia",
         noQuizBody:
@@ -114,6 +115,7 @@ export function quizText(isId: boolean) {
         saved: "Saved",
         saveError: "Not saved yet — retrying",
         timeUp: "Time is up. Submitting your answers…",
+        copyBlocked: "Quiz questions cannot be copied while the test is running.",
         lockedVideo: "The final quiz opens after the learning video (Tab 1), including its checkpoint questions, is finished.",
         noQuizTitle: "Official quiz not available yet",
         noQuizBody:

@@ -1783,7 +1783,12 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 3. **Batas masuk per IP Supabase:**
    - Login dilakukan langsung dari browser ke Supabase Auth, jadi 30 laptop di belakang satu IP publik kantor berbagi batas masuk per IP.
    - Perbaikan kode: galat 429 / "rate limit" kini tampil sebagai pesan jelas (`auth.rateLimited`, ID/EN), bukan teks mentah berbahasa Inggris.
-   - Langkah operasional: naikkan batas di Supabase Dashboard → Authentication → Rate Limits sebelum tes, dan minta peserta masuk lebih awal (sesi login tersimpan).
+   - Langkah operasional: naikkan batas di Supabase Dashboard → Authentication → Rate Limits sebelum tes, dan minta peserta masuk lebih awal (sesi login tersimpan). Sudah dinaikkan pemilik proyek menjadi 300 per 5 menit untuk sign-in dan token refresh (9 Des).
+4. **Soal kuis bisa disalin** (permintaan pemilik proyek, 9 Des):
+   - Selama kuis berjalan, `useCopyGuard` (`module-quiz/useCopyGuard.ts`) memblokir salin, potong, klik kanan, seret teks, serta Ctrl/⌘ + C/X/A/P/S/U. Blokir juga berlaku untuk seleksi yang menyentuh area kuis, misalnya Ctrl+A di halaman.
+   - Area kuis tidak bisa diblok (`select-none`) dan disembunyikan saat dicetak.
+   - Peserta mendapat pesan "Soal kuis tidak dapat disalin selama tes berlangsung." Pesan muncul paling sering sekali per 4 detik.
+   - Batasan: ini penghalang di browser, bukan jaminan. Tangkapan layar atau foto dengan HP tetap mungkin. Pengamanan nilai tetap di server (urutan acak per peserta, kunci tidak dikirim).
 
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).

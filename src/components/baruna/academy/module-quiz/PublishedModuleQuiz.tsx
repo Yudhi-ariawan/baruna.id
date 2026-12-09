@@ -1,7 +1,7 @@
 // Kuis akhir modul trainer di ruang belajar (Tab 4): satu soal per layar, batas waktu
 // dari server, jawaban tersimpan per soal sehingga refresh melanjutkan, bukan mengulang.
 // Penilaian tetap di server (gradePublishedModuleQuiz); kunci jawaban hanya setelah lulus.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Cloud, CloudOff, Loader2, Lock, Send } from "lucide-react";
 import { gradePublishedModuleQuiz, type QuizGradeResult } from "@/lib/learning/learning.functions";
@@ -14,6 +14,7 @@ import { QuizQuestionCard } from "./QuizQuestionCard";
 import { QuizNavigator } from "./QuizNavigator";
 import { QuizResultCard, type QuizReview } from "./QuizResultCard";
 import { QuizTimer } from "./QuizTimer";
+import { useCopyGuard } from "./useCopyGuard";
 
 export type ModuleQuizQuestion = { question: string; options: string[] };
 
@@ -118,6 +119,11 @@ export function PublishedModuleQuiz({
     return () => window.removeEventListener("keydown", onKey);
   }, [running, grading, quiz, questions]);
 
+  // No copying, cutting, right-click, dragging or printing of the questions while the quiz runs.
+  const quizBox = useRef<HTMLDivElement>(null);
+  const onCopyBlocked = useCallback(() => barunaToast(text.copyBlocked), [text.copyBlocked]);
+  useCopyGuard(quizBox, running, onCopyBlocked);
+
   const backLink = (
     <button type="button" onClick={onBack}
       className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-navy">
@@ -214,7 +220,7 @@ export function PublishedModuleQuiz({
     ) : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+    <div ref={quizBox} className="grid select-none gap-4 print:hidden lg:grid-cols-[minmax(0,1fr)_260px]">
       <div className="rounded-2xl border border-border bg-card shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
           <div>
