@@ -1746,7 +1746,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 **Uji:**
 - `test:quiz-session` **29/29** (+7 cek batas percobaan dan pembahasan).
 - `test:quiz-scores-csv` **8/8**.
-- `test:quiz-session-live` diperluas ke 35 cek, mencakup batas percobaan, pembahasan disembunyikan, isi CSV, dan penolakan untuk peserta biasa. Sebelum migrasi `20261209020000` dijalankan: 30 lulus, dan 5 cek yang bergantung pada migrasi baru gagal seperti yang diharapkan.
+- `test:quiz-session-live` diperluas ke 35 cek, mencakup batas percobaan, pembahasan disembunyikan, isi CSV, dan penolakan untuk peserta biasa.
+  - Sebelum migrasi `20261209020000` dijalankan: 30 lulus, dan 5 cek yang bergantung pada migrasi baru gagal seperti yang diharapkan.
+  - Setelah migrasi dijalankan (9 Des): **35/35**.
+  - Catatan: pada percobaan pertama fungsi baru belum terlihat oleh API Supabase (PGRST202 "schema cache"). Setelah migrasi dijalankan ulang, semuanya berjalan.
 - `tsc`, lint berkas baru, `test:form-validation` 159/159, dan `build` lulus.
 
 **Catatan:** kolom dipisah koma, sama dengan unduhan Laporan Manajemen. Excel berbahasa Indonesia yang memakai titik koma bisa membukanya lewat Data → From Text/CSV.
