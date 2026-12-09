@@ -2,8 +2,9 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertCircle, AlertTriangle, CheckCircle2, Download, LineChart, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCheck, Download, LineChart, RefreshCw, Search } from "lucide-react";
 import { exportModuleQuizScores } from "@/lib/admin/quiz-scores.functions";
+import { finalizeExpiredQuizSessions } from "@/lib/admin/quiz-finalize.functions";
 import { quizScoresCsv, quizScoresFileName } from "@/lib/admin/quiz-scores-csv";
 import { downloadCsv } from "@/lib/reports/management-report";
 import { QuizSchedulePanel } from "@/components/baruna/console/QuizSchedulePanel";
@@ -174,8 +175,30 @@ function LearningProgressPage() {
 /** Nilai kuis akhir modul terpilih sebagai CSV (satu baris per peserta yang disetujui). */
 function QuizScoresDownload({ courseId, courseTitle }: { courseId: string; courseTitle: string }) {
   const exportFn = useServerFn(exportModuleQuizScores);
+  const finalizeFn = useServerFn(finalizeExpiredQuizSessions);
   const [busy, setBusy] = useState(false);
+  const [finalizing, setFinalizing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isModule = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseId);
+  // Peserta yang menekan Mulai lalu pergi (laptop mati / tab ditutup) belum punya nilai.
+  const finalize = async () => {
+    if (!window.confirm("Nilai semua sesi kuis yang tenggatnya sudah lewat tetapi belum dikirim peserta? Jawaban yang sudah tersimpan dinilai, soal kosong dihitung salah. Sesi yang masih berjalan tidak disentuh.")) return;
+    setFinalizing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await finalizeFn({ data: { moduleId: courseId } });
+      setNotice(
+        `${r.graded} sesi dinilai, ${r.stillRunning} sesi masih berjalan atau belum lewat tenggat.` +
+          (r.failed.length ? ` Gagal: ${r.failed.join("; ")}` : ""),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sesi kuis gagal dinilai.");
+    } finally {
+      setFinalizing(false);
+    }
+  };
   const download = async () => {
     setBusy(true);
     setError(null);
@@ -193,10 +216,20 @@ function QuizScoresDownload({ courseId, courseTitle }: { courseId: string; cours
       <p className="text-xs text-navy">
         Modul terpilih: <strong>{courseTitle}</strong>. Unduh nilai kuis akhir semua peserta yang disetujui (nilai pertama, terbaik, terakhir, waktu kirim, lama pengerjaan).
       </p>
-      <button onClick={download} disabled={busy}
-        className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-60">
-        <Download className="h-3.5 w-3.5" /> {busy ? "Menyiapkan…" : "Unduh nilai (CSV)"}
-      </button>
+      <div className="ml-auto flex flex-wrap gap-2">
+        {isModule && (
+          <button onClick={finalize} disabled={finalizing}
+            title="Untuk peserta yang sudah menekan Mulai tetapi tidak mengirim sampai waktu habis"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-marine/40 bg-card px-4 py-2 text-xs font-bold text-marine hover:bg-marine/10 disabled:opacity-60">
+            <ClipboardCheck className="h-3.5 w-3.5" /> {finalizing ? "Menilai…" : "Nilai sesi tertinggal"}
+          </button>
+        )}
+        <button onClick={download} disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-60">
+          <Download className="h-3.5 w-3.5" /> {busy ? "Menyiapkan…" : "Unduh nilai (CSV)"}
+        </button>
+      </div>
+      {notice && <p className="w-full text-xs text-emerald-800">{notice}</p>}
       {error && <p className="w-full text-xs text-destructive">{error}</p>}
     </div>
   );

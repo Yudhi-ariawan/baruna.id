@@ -1759,6 +1759,50 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dp. Audit kesiapan tes bahasa Inggris serentak: sesi tertinggal, simpan ulang, batas masuk (9 Des)
+
+**Latar:** pemilik proyek bertanya apakah ada celah bug atau tabrakan fungsi/database saat BARUNA dipakai untuk tes bahasa Inggris sungguhan (±30 peserta bersamaan, satu jaringan kantor). Audit menelusuri jalur Mulai → simpan jawaban → kirim/waktu habis → nilai → CSV, ditambah login.
+
+**Temuan dan perbaikan (tanpa migrasi baru):**
+
+1. **Sesi yang ditinggal tidak pernah dinilai** (penting):
+   - Kasus: peserta menekan Mulai, lalu laptopnya mati, tab ditutup, atau jaringannya putus, dan ia tidak kembali sampai jam tutup.
+   - Akibatnya: sesi tetap `open`, tidak ada nilai, dan di CSV tampil sama dengan peserta yang belum mengerjakan, padahal jawabannya tersimpan di server.
+   - Perbaikan, inti penilaian:
+     - Inti penilaian dipindah ke `src/lib/learning/quiz-grade.server.ts` (`loadQuizGradingContext`, `scoreQuizAnswers`).
+     - Dipakai bersama oleh `gradePublishedModuleQuiz` dan fungsi baru `finalizeExpiredQuizSessions` (`src/lib/admin/quiz-finalize.functions.ts`), sehingga kedua jalur memberi nilai yang identik.
+   - Perbaikan, tombol **"Nilai sesi tertinggal"** di Konsol → Pemantauan Progres (Admin/Operator/Approver):
+     - Hanya sesi yang tenggat efektifnya (batas waktu / jam tutup) sudah lewat lebih dari 2 menit yang dinilai.
+     - Penutupan sesi tetap atomik (`module_quiz_session_finish`). Bila database menilai sesi itu belum terlambat (jam server berbeda), sesi dibuka kembali.
+     - Nilai dihitung dari jawaban tersimpan, sama seperti kiriman terlambat (soal kosong = salah). Urutan soal per peserta dihitung ulang dari ID peserta.
+     - Bila peserta mengirim bersamaan dengan admin, hanya satu yang tercatat. Menekan tombol dua kali tidak menilai dua kali.
+   - Perbaikan, CSV: status baru "Sedang mengerjakan / belum dikirim" untuk peserta yang sudah Mulai tapi belum mengirim.
+2. **Simpan jawaban yang gagal tidak diulang:**
+   - Wi-Fi putus sesaat membuat salinan di server tertinggal dari layar. Hal ini berpengaruh pada kiriman terlambat dan penilaian sesi tertinggal.
+   - Perbaikan: `useModuleQuizSession` mencoba ulang hingga 3 kali (jeda 1,5 dan 3 detik), tetap berurutan. Ini aman karena setiap simpan hanya menimpa jawaban satu soal.
+3. **Batas masuk per IP Supabase:**
+   - Login dilakukan langsung dari browser ke Supabase Auth, jadi 30 laptop di belakang satu IP publik kantor berbagi batas masuk per IP.
+   - Perbaikan kode: galat 429 / "rate limit" kini tampil sebagai pesan jelas (`auth.rateLimited`, ID/EN), bukan teks mentah berbahasa Inggris.
+   - Langkah operasional: naikkan batas di Supabase Dashboard → Authentication → Rate Limits sebelum tes, dan minta peserta masuk lebih awal (sesi login tersimpan).
+
+**Diperiksa, tidak bermasalah:**
+- Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).
+- Kirim ganda: dinilai sekali.
+- Jam laptop peserta salah: hitung mundur memakai jam server.
+- Jam laptop server salah: tenggat memakai `now()` database.
+- Kunci jawaban tidak pernah dikirim ke browser sebelum lulus, dan tidak sama sekali bila pembahasan dimatikan.
+- Akses LAN `http://IP:3000`: `randomUUID` dan clipboard sudah lewat `browser-safe.ts`.
+- 30 kirim otomatis serentak di jam tutup: setiap kirim ditangani transaksi atomik per peserta.
+
+**Uji:**
+- `test:quiz-scores-csv` **9/9** (+status sedang mengerjakan).
+- `test:quiz-session` 39/39.
+- `test:quiz-session-live` **52/52** (+6: tanda CSV, sesi berjalan tidak disentuh, peserta ditolak, nilai dari jawaban tersimpan 40, tidak dinilai dua kali, kirim peserta + admin bersamaan = satu percobaan).
+- Regresi `test:quiz-shuffle-live` 10/10.
+- `tsc` dan `build` lulus.
+
+---
+
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
 
 **Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.

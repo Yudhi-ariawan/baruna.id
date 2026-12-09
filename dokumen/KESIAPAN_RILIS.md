@@ -125,6 +125,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Migrasi `20261209030000` (pengecek baris 110) sudah dijalankan 9 Des.
   - Bukti: `test:quiz-session` **39/39**; `test:quiz-session-live` **46/46** setelah migrasi (11 cek jadwal); regresi `test:quiz-shuffle-live` 10/10; `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Audit kesiapan tes serentak (9 Des, CATATAN_PERBAIKAN 2dp):**
+  - Sesi kuis yang ditinggal peserta (laptop mati / tab ditutup) bisa dinilai admin lewat tombol "Nilai sesi tertinggal" di Konsol → Pemantauan Progres, dari jawaban yang sudah tersimpan. CSV membedakan "Sedang mengerjakan / belum dikirim" dari "Belum mengerjakan".
+  - Simpan jawaban dicoba ulang otomatis saat jaringan putus sesaat. Login yang kena batas per IP menampilkan pesan yang jelas.
+  - Tanpa migrasi baru.
+  - Bukti: `test:quiz-session-live` **52/52**, `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Batas percobaan kuis, pembahasan bisa disembunyikan, unduh nilai CSV (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dn):**
   - Trainer mengisi batas percobaan (0–10, 0 = tanpa batas) dan bisa mematikan pembahasan jawaban setelah lulus. Peserta yang kesempatannya habis tidak bisa memulai lagi.
   - Admin, operator, dan approver bisa mengunduh nilai kuis per modul (CSV) dari Konsol → Pemantauan Progres.

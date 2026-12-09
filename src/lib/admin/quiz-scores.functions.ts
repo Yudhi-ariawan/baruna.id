@@ -27,6 +27,8 @@ export type QuizScoreRow = {
   lastSubmittedAt: string | null;
   /** Minutes from Start to submit for the first attempt (quiz session), when known. */
   firstDurationMinutes: number | null;
+  /** Pressed Start but not submitted yet (still working, or left: see finalizeExpiredQuizSessions). */
+  inProgress: boolean;
 };
 
 export type QuizScoreExport = {
@@ -88,7 +90,7 @@ export const exportModuleQuizScores = createServerFn({ method: "POST" })
       const res = await fetchAllPages<SessionRow & { status: string }>((from, to) =>
         db.from("module_quiz_sessions")
           .select("user_id, started_at, submitted_at, status")
-          .eq("module_id", data.courseId).eq("status", "submitted")
+          .eq("module_id", data.courseId).in("status", ["submitted", "open"])
           .order("started_at").order("id").range(from, to),
       ).catch(() => []);
       sessions = res;
@@ -97,7 +99,11 @@ export const exportModuleQuizScores = createServerFn({ method: "POST" })
     const byUser = new Map<string, AttemptRow[]>();
     for (const a of attempts) byUser.set(a.user_id, [...(byUser.get(a.user_id) ?? []), a]);
     const sessionsBy = new Map<string, SessionRow[]>();
-    for (const s of sessions) sessionsBy.set(s.user_id, [...(sessionsBy.get(s.user_id) ?? []), s]);
+    const openBy = new Set<string>();
+    for (const s of sessions) {
+      if (s.status === "open") openBy.add(s.user_id);
+      else sessionsBy.set(s.user_id, [...(sessionsBy.get(s.user_id) ?? []), s]);
+    }
 
     const seen = new Set<string>();
     const rows: QuizScoreRow[] = [];
@@ -121,6 +127,7 @@ export const exportModuleQuizScores = createServerFn({ method: "POST" })
         firstSubmittedAt: first?.created_at ?? null,
         lastSubmittedAt: last?.created_at ?? null,
         firstDurationMinutes: first ? durationFor(first, sessionsBy.get(app.user_id) ?? []) : null,
+        inProgress: openBy.has(app.user_id),
       });
     }
     rows.sort((a, b) => a.name.localeCompare(b.name, "id"));

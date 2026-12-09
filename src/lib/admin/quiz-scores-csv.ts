@@ -33,7 +33,9 @@ export function quizScoresCsv(data: QuizScoreExport): string {
     head,
     ...data.rows.map((r, i) => [
       i + 1, r.name, r.email, r.organization ?? "",
-      r.attempts === 0 ? "Belum mengerjakan" : r.passed ? "Lulus" : "Belum lulus",
+      r.attempts === 0
+        ? r.inProgress ? "Sedang mengerjakan / belum dikirim" : "Belum mengerjakan"
+        : r.passed ? "Lulus" : "Belum lulus",
       r.attempts, blank(r.firstScore), blank(r.firstCorrect), blank(r.total), blank(r.bestScore), blank(r.lastScore),
       wibDateTime(r.firstSubmittedAt), wibDateTime(r.lastSubmittedAt), blank(r.firstDurationMinutes),
     ]),

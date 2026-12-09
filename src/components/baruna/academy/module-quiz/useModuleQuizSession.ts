@@ -139,13 +139,28 @@ export function useModuleQuizSession(opts: {
     }
   }, [secondsLeft, session]);
 
-  /** Saves run one after another so the server sees them in the order they were made. */
+  /**
+   * Saves run one after another so the server sees them in the order they were made.
+   * A save only sets one question's answer, so it is safe to repeat: a short Wi-Fi drop
+   * is retried (3 tries) instead of leaving the server copy behind the screen.
+   */
   const enqueueSave = useCallback(
     (index: number | null, choice: number | null, currentIndex: number) => {
       setSaveStatus("saving");
+      const payload = { moduleId, index, choice, currentIndex };
+      const saveWithRetry = async () => {
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return await saveFn({ data: payload });
+          } catch (err) {
+            if (attempt >= 2) throw err;
+            await new Promise((r) => window.setTimeout(r, 1500 * (attempt + 1)));
+          }
+        }
+      };
       queue.current = queue.current
         .catch(() => undefined)
-        .then(() => saveFn({ data: { moduleId, index, choice, currentIndex } }))
+        .then(saveWithRetry)
         .then((res) => {
           if (res.saved) {
             setSaveStatus("saved");

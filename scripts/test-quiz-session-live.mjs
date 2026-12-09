@@ -18,6 +18,7 @@ const LEARN = "/src/lib/learning/learning.functions.ts";
 const SESSION = "/src/lib/learning/quiz-session.functions.ts";
 const SCORES = "/src/lib/admin/quiz-scores.functions.ts";
 const SCHEDULE = "/src/lib/admin/quiz-schedule.functions.ts";
+const FINALIZE = "/src/lib/admin/quiz-finalize.functions.ts";
 const fnId = (file, exp) => Buffer.from(JSON.stringify({ file: `${file}?tss-serverfn-split`, export: `${exp}_createServerFn_handler` })).toString("base64url");
 const decode = (t) => {
   try {
@@ -267,6 +268,44 @@ try {
   const cleared = await setSch(admin, null, null);
   const stF = await post(f, SESSION, "getModuleQuizStatus", { moduleId });
   check(!cleared.error && cleared.data === null && stF.data?.schedule === null, "jadwal dihapus: kuis bisa dimulai kapan saja lagi");
+
+  console.log("Sesi tertinggal dinilai admin (CATATAN 2dp)");
+  await fetch(APP + FINALIZE);
+  await svc.from("module_registry").update({ assessment_approach: { method: "Kuis", passing_score: 70, time_limit_minutes: 30 } }).eq("id", moduleId);
+  const g = await persona("g");
+  const h = await persona("h");
+  for (const p of [g, h]) {
+    const r = await svc.from("course_enrollment_applications").insert({ user_id: p.id, course_id: moduleId, course_title: "TDD Sesi Kuis", status: "approved", applicant_email: p.email, applicant_name: `TDD ${p.email.split("-")[2]}` });
+    if (r.error) throw new Error(`course_enrollment_applications: ${r.error.message}`);
+  }
+  const perfectG = await orderOf(g), perfectH = await orderOf(h);
+  await post(g, SESSION, "startModuleQuizSession", { moduleId });
+  await post(g, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfectG[0], currentIndex: 0 });
+  await post(g, SESSION, "saveModuleQuizAnswer", { moduleId, index: 1, choice: perfectG[1], currentIndex: 1 });
+  const exG = await post(admin, SCORES, "exportModuleQuizScores", { courseId: moduleId });
+  const rowG = exG.data?.rows.find((r) => r.email === g.email);
+  check(rowG?.inProgress === true && rowG.attempts === 0, "CSV: peserta yang sudah Mulai tapi belum kirim ditandai sedang mengerjakan");
+  const fin0 = await post(admin, FINALIZE, "finalizeExpiredQuizSessions", { moduleId });
+  check(!fin0.error && fin0.data.graded === 0 && fin0.data.stillRunning >= 1 && (await openRows(g.id)).length === 1,
+    "sesi yang masih berjalan tidak disentuh");
+  const finDeny = await post(g, FINALIZE, "finalizeExpiredQuizSessions", { moduleId });
+  check(Boolean(finDeny.error) && /Akses ditolak/.test(finDeny.error), "peserta tidak bisa menilai sesi");
+  await shiftDeadline(g.id, -180); // laptop G mati, tidak kembali
+  const fin1 = await post(admin, FINALIZE, "finalizeExpiredQuizSessions", { moduleId });
+  const { data: attG } = await svc.from("module_quiz_attempts").select("score").eq("user_id", g.id).eq("module_code", moduleId);
+  check(!fin1.error && fin1.data.graded === 1 && (attG ?? []).length === 1 && attG[0].score === 40 && (await openRows(g.id)).length === 0,
+    `lewat tenggat: dinilai dari jawaban tersimpan, kosong = salah (nilai ${attG?.[0]?.score})`);
+  const fin2 = await post(admin, FINALIZE, "finalizeExpiredQuizSessions", { moduleId });
+  check(!fin2.error && fin2.data.graded === 0, "tombol ditekan lagi: tidak menilai dua kali");
+  await post(h, SESSION, "startModuleQuizSession", { moduleId });
+  await post(h, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfectH[0], currentIndex: 0 });
+  await shiftDeadline(h.id, -180);
+  await Promise.all([
+    post(h, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfectH, orderVersion: "u1", session: true }),
+    post(admin, FINALIZE, "finalizeExpiredQuizSessions", { moduleId }),
+  ]);
+  const { count: attH } = await svc.from("module_quiz_attempts").select("id", { count: "exact", head: true }).eq("user_id", h.id).eq("module_code", moduleId);
+  check(attH === 1, `peserta kembali dan admin menilai bersamaan: tepat satu percobaan tercatat (${attH})`);
 } catch (err) {
   failed++;
   console.error("  FAIL (error)", err.message);

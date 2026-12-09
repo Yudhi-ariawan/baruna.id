@@ -426,6 +426,7 @@ export const en = {
     submitting: "Processing...",
     successSignUp: "Registration successful! Check your email to verify your account or proceed to sign in.",
     invalidCredentials: "Invalid email or password.",
+    rateLimited: "Too many sign-in attempts from this network. Wait a few minutes, then try again.",
     forgotLink: "Forgot password?",
     showPassword: "Show password",
     hidePassword: "Hide password",

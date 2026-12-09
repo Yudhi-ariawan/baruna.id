@@ -73,7 +73,13 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) {
           // Supabase answers in English; the reader gets the page's language.
-          throw new Error(/invalid login credentials/i.test(error.message) ? t("auth.invalidCredentials") : error.message);
+          // Many laptops behind one office IP share Supabase's per-IP sign-in limit.
+          const rateLimited = error.status === 429 || /rate limit|too many/i.test(error.message);
+          throw new Error(
+            /invalid login credentials/i.test(error.message)
+              ? t("auth.invalidCredentials")
+              : rateLimited ? t("auth.rateLimited") : error.message,
+          );
         }
       }
       afterSignIn();

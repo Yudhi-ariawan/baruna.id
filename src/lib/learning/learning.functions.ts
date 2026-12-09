@@ -572,59 +572,27 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     // A module with an interactive video: the final quiz opens after the video.
     const { assertVideoDoneBeforeQuiz } = await import("./interactive-video.server");
     await assertVideoDoneBeforeQuiz(supabaseAdmin, context.userId, data.moduleId);
-    const { parseQuizQuestions, publishedQuizSource } = await import("./published-module.server");
-    const { data: mod, error: modErr } = await supabaseAdmin
-      .from("module_registry")
-      .select("id, title, estimated_learning_hours, current_status, visibility, metadata, assessment_approach")
-      .eq("id", data.moduleId)
-      .maybeSingle();
-    if (modErr) throw new Error(`Gagal memuat modul: ${modErr.message}`);
-    if (!mod || mod.current_status !== "published" || mod.visibility !== "public") {
-      throw new Error("Modul tidak ditemukan atau tidak sedang tayang.");
-    }
-
-    const questions = parseQuizQuestions(publishedQuizSource(mod as unknown as Record<string, unknown>));
-    if (!questions?.length) throw new Error("Modul ini belum memiliki kuis resmi dari trainer.");
+    // Module, questions and a complete answer key; checked before the session is closed,
+    // so a module without keys never eats an attempt (shared with the admin finalizer).
+    const { loadQuizGradingContext, scoreQuizAnswers } = await import("./quiz-grade.server");
+    const ctx = await loadQuizGradingContext(supabaseAdmin, data.moduleId);
+    const { questions, passingScore, timeLimit, maxAttempts, showReview } = ctx;
     if (data.answers.length !== questions.length) {
       throw new Error("Jawab semua pertanyaan kuis sebelum mengirim.");
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: keyRow, error: keyErr } = await (supabaseAdmin as any)
-      .from("module_quiz_answer_keys")
-      .select("questions")
-      .eq("module_id", data.moduleId)
-      .maybeSingle();
-    if (keyErr) throw new Error(`Gagal memuat kunci jawaban: ${keyErr.message}`);
-    const keys = Array.isArray(keyRow?.questions) ? (keyRow.questions as Array<Record<string, unknown>>) : [];
-    const keyAt = new Map(keys.map((k) => [Number(k.index), k]));
-
-    const { identityOrder, quizOrderFor, toDisplayChoice, toOriginalChoice } = await import("./quiz-shuffle");
+    const { identityOrder, quizOrderFor } = await import("./quiz-shuffle");
     const counts = questions.map((q) => q.options.length);
     const order = data.orderVersion ? quizOrderFor(context.userId, data.moduleId, counts) : identityOrder(counts);
-    // A missing key must not silently grade every question against option A (checked
-    // before the session is closed, so a module without keys never eats an attempt).
-    for (const orig of order.questions) {
-      const key = keyAt.get(questions[orig].rawIndex);
-      if (!key || !Number.isInteger(Number(key.correctAnswer))) {
-        throw new Error("Kunci jawaban kuis modul ini belum tersedia. Hubungi admin BARUNA.");
-      }
-    }
-
-    const assessment = (mod.assessment_approach as Record<string, unknown>) ?? {};
-    const rawPassing = Number(assessment.passing_score ?? 70);
-    const passingScore = Number.isFinite(rawPassing) ? Math.min(100, Math.max(0, Math.round(rawPassing))) : 70;
 
     // Quiz session (migration 20261209010000, PB-ACA-04 "Assessment Submission"): closing
     // it is atomic, so a double submit cannot record two attempts; a timed quiz must have
     // one; a late submit is graded from the answers the server saved before the deadline.
-    const { parseQuizTimeLimit, parseQuizMaxAttempts, parseShowReview, answersForGrading } = await import("./quiz-session");
+    // Time limit, max attempts (20261209020000, enforced by learning_record_quiz_attempt)
+    // and show_review come from the module (ctx), never from the browser.
+    const { answersForGrading } = await import("./quiz-session");
     const { finishQuizSession, reopenQuizSession, QUIZ_SESSION_MIGRATION_MESSAGE, QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE } =
       await import("./quiz-session.server");
-    const timeLimit = parseQuizTimeLimit(assessment.time_limit_minutes);
-    // Set by the trainer (migration 20261209020000); enforced by learning_record_quiz_attempt.
-    const maxAttempts = parseQuizMaxAttempts(assessment.max_attempts);
-    const showReview = parseShowReview(assessment.show_review);
     const session = await finishQuizSession(supabaseAdmin, context.userId, data.moduleId);
     if (session === null && timeLimit) throw new Error(QUIZ_SESSION_MIGRATION_MESSAGE);
     // A scheduled module (20261209030000) also needs a session: no submit outside the schedule.
@@ -646,21 +614,7 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
       }
 
       // Results follow the order the participant saw (display position i); unanswered = wrong.
-      const results = order.questions.map((orig, i) => {
-        const q = questions[orig];
-        const key = keyAt.get(q.rawIndex)!;
-        const correctOriginal = Math.max(0, Math.min(q.options.length - 1, Number(key.correctAnswer)));
-        const picked = answers[i];
-        return {
-          correct: picked !== null && picked !== undefined && toOriginalChoice(order, i, picked) === correctOriginal,
-          correctAnswer: toDisplayChoice(order, i, correctOriginal),
-          explanation: typeof key.explanation === "string" && key.explanation.trim() ? key.explanation.trim() : null,
-        };
-      });
-
-      const correctCount = results.filter((r) => r.correct).length;
-      const score = Math.round((correctCount / results.length) * 100);
-      const passed = score >= passingScore;
+      const { results, correctCount, score, passed } = await scoreQuizAnswers(ctx, order, answers);
 
       const { recordServerQuizAttempt } = await import("./quiz-record.server");
       const record = await recordServerQuizAttempt(supabaseAdmin, {
@@ -671,8 +625,8 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
         total: results.length,
         passMark: passingScore,
         maxAttempts,
-        title: (mod as { title?: string | null }).title ?? null,
-        hours: (mod as { estimated_learning_hours?: number | null }).estimated_learning_hours ?? null,
+        title: ctx.title,
+        hours: ctx.hours,
       });
       // The trainer may hide the answer review (simultaneous test: keys must not be shared).
       return { score, passed, passingScore, results: passed && showReview ? results : null, record };
