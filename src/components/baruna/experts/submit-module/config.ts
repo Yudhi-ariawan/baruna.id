@@ -64,6 +64,8 @@ export type ModuleFormFields = {
   outcomes: string;
   assessment: string;
   passingScore: number;
+  /** Final quiz time limit in minutes; 0 = no limit (assessment_approach.time_limit_minutes). */
+  timeLimitMinutes: number;
   copyrightHolder: string;
   licensing: string;
 };

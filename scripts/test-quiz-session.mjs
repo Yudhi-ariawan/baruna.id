@@ -1,0 +1,59 @@
+// Unit test: src/lib/learning/quiz-session.ts (sesi kuis akhir: batas waktu, sisa waktu,
+// jawaban yang dinilai). Run: npm run test:quiz-session
+import {
+  answersForGrading,
+  answersToArray,
+  clockSkewMs,
+  formatCountdown,
+  normalizeQuizSession,
+  parseQuizTimeLimit,
+  quizTimeLimitError,
+  remainingSeconds,
+} from "../src/lib/learning/quiz-session.ts";
+
+let passed = 0, failed = 0;
+const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+console.log("Batas waktu dari trainer (sama dengan aturan database 1-300)");
+check(parseQuizTimeLimit(60) === 60, "60 -> 60");
+check(parseQuizTimeLimit("45") === 45, '"45" -> 45');
+check(parseQuizTimeLimit(0) === null, "0 -> tanpa batas");
+check(parseQuizTimeLimit(301) === null, "301 -> tanpa batas (di luar 1-300)");
+check(parseQuizTimeLimit(12.5) === null, "12.5 -> tanpa batas (bukan bilangan bulat)");
+check(parseQuizTimeLimit("-5") === null && parseQuizTimeLimit(null) === null && parseQuizTimeLimit("abc") === null, "negatif, null, teks -> tanpa batas");
+check(quizTimeLimitError(0, true) === undefined && quizTimeLimitError(300, true) === undefined, "isian 0 dan 300 sah");
+check(Boolean(quizTimeLimitError(301, true)) && Boolean(quizTimeLimitError(2.5, false)) && Boolean(quizTimeLimitError(-1, true)), "isian 301, 2.5, -1 ditolak");
+
+console.log("Sisa waktu memakai jam server");
+const deadline = "2026-12-09T10:30:00.000Z";
+const serverNow = "2026-12-09T10:00:00.000Z";
+// Laptop peserta 3 menit lebih cepat dari server.
+const received = Date.parse(serverNow) + 180_000;
+const skew = clockSkewMs(serverNow, received);
+check(skew === 180_000, "selisih jam laptop terukur (3 menit)");
+check(remainingSeconds(deadline, skew, received) === 1800, "sisa 30 menit walau jam laptop salah 3 menit");
+check(remainingSeconds(deadline, skew, received + 1_799_500) === 1, "0,5 detik sebelum habis -> 1 (dibulatkan ke atas)");
+check(remainingSeconds(deadline, skew, received + 1_900_000) === 0, "lewat tenggat -> 0, tidak negatif");
+check(remainingSeconds(null, 0, Date.now()) === null, "tanpa batas -> null");
+check(formatCountdown(1800) === "30:00" && formatCountdown(65) === "01:05" && formatCountdown(3725) === "1:02:05", "format mm:ss dan j:mm:ss");
+
+console.log("Membaca sesi dari database");
+const s = normalizeQuizSession({
+  id: "s1", questionCount: 3, timeLimitMinutes: 30, startedAt: serverNow, deadlineAt: deadline, serverNow,
+  answers: { 0: 2, 2: 1, 7: 0, x: 1, 1: -1 }, currentIndex: 9,
+});
+check(s !== null && eq(s.answers, { 0: 2, 2: 1 }), "jawaban di luar jumlah soal / rusak dibuang");
+check(s?.currentIndex === 2, "posisi soal dibatasi ke soal terakhir");
+check(normalizeQuizSession(null) === null && normalizeQuizSession({ id: "x" }) === null, "data kosong/rusak -> null");
+check(eq(answersToArray({ 0: 2, 2: 1 }, 4), [2, null, 1, null]), "jawaban -> larik per soal");
+
+console.log("Jawaban yang dinilai server");
+const stored = { 0: 1, 1: 1, 2: 1 };
+check(eq(answersForGrading([0, 0, 0], stored, 3, { timeUp: false, late: false }), [0, 0, 0]), "tepat waktu: kiriman browser");
+check(eq(answersForGrading([0, null, null], stored, 3, { timeUp: true, late: false }), [0, 1, 1]), "waktu habis: soal kosong diisi dari yang tersimpan");
+check(eq(answersForGrading([3, 3, 3], stored, 3, { timeUp: true, late: true }), [1, 1, 1]), "terlambat >60 dtk: kiriman browser diabaikan");
+check(eq(answersForGrading([0], {}, 3, { timeUp: true, late: false }), [0, null, null]), "waktu habis tanpa simpanan: kosong tetap kosong (dinilai salah)");
+
+console.log(`\n${passed} lulus, ${failed} gagal`);
+if (failed) process.exit(1);

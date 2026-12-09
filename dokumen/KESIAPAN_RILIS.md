@@ -112,6 +112,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
     - riwayat pemohon hanya "Assigned an expert", tanpa nama kandidat lain atau catatan pengembalian;
     - tombol Tolak/Batalkan hanya tampil untuk Approver/Admin.
   - Temuan saat uji: tahun 6 digit (`262026`) sempat lolos dari kolom tanggal dan ditolak server dengan pesan mentah. Sudah diperbaiki (`e25d132`), lihat CATATAN_PERBAIKAN 2cg.
+- **Kuis akhir modul: satu soal per layar, batas waktu, lanjut setelah refresh (9 Des, permintaan pemilik proyek untuk tes bahasa Inggris internal, CATATAN_PERBAIKAN 2dm):**
+  - Trainer bisa mengisi batas waktu kuis akhir (0–300 menit, 0 = tanpa batas) di langkah 2 formulir modul; admin melihatnya saat review.
+  - Peserta mengerjakan satu soal per layar dengan panel nomor soal, penghitung waktu, dan status simpan. Waktu berjalan sejak tombol Mulai dan tidak berulang bila halaman dimuat ulang. Saat waktu habis, jawaban terkirim otomatis.
+  - Setiap jawaban langsung tersimpan di server: refresh, tab tertutup, atau pindah perangkat melanjutkan dari soal terakhir. Kirim ganda hanya dinilai sekali.
+  - Migrasi `20261209010000` (pengecek baris 108) **belum dijalankan**.
+  - Bukti: `test:quiz-session` **22/22**; `tsc` dan `build` lulus. `test:quiz-session-live` menunggu migrasi.
+  - **Belum diuji manual.**
 - **Login tidak gagal lagi bila diketik sebelum halaman selesai dimuat (8 Des, temuan gladi otomatis 30 peserta, CATATAN_PERBAIKAN 2dl):**
   - Di Wi-Fi lambat, email dan kata sandi yang diketik sebelum JavaScript aktif kini tetap terkirim. Sebelumnya tombol Masuk gagal dengan `missing email or phone` walaupun email terlihat di kolom.
   - Berlaku juga untuk form daftar (kecuali nomor HP) dan lupa kata sandi.

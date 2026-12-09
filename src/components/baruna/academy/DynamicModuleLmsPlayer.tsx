@@ -41,8 +41,8 @@ import {
   syncWithCloud,
   updateShortCourseSteps,
 } from "@/lib/shortCourses";
-import { gradePublishedModuleQuiz, type PublishedModuleDetail, type QuizGradeResult } from "@/lib/learning/learning.functions";
-import { useServerFn } from "@tanstack/react-start";
+import type { PublishedModuleDetail, QuizGradeResult } from "@/lib/learning/learning.functions";
+import { PublishedModuleQuiz } from "@/components/baruna/academy/module-quiz/PublishedModuleQuiz";
 import { InteractiveVideoPlayer } from "@/components/baruna/academy/interactive-video/InteractiveVideoPlayer";
 import { ModuleCertificatePanel } from "@/components/baruna/academy/module-certificate/ModuleCertificatePanel";
 
@@ -301,17 +301,9 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
   const [overviewSlide, setOverviewSlide] = useState(0);
   const [showModuleSummary, setShowModuleSummary] = useState(false);
 
-  // Quiz State
-  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
-  const [quizSubmitted, setQuizSubmitted] = useState(done);
+  // Quiz (Tab 4): the trainer's official quiz only, in PublishedModuleQuiz (one question
+  // per screen, server session with time limit and saved answers, migration 20261209010000).
   const [quizScore, setQuizScore] = useState<number | null>(done ? (enrollment?.score ?? null) : null);
-  // Only the trainer's official quiz exists; it is graded and recorded on the server,
-  // and the answer keys arrive only after a pass.
-  const hasOfficialQuiz = dynamicQuizQuestions.length > 0;
-  const gradeQuizFn = useServerFn(gradePublishedModuleQuiz);
-  const [quizGrades, setQuizGrades] = useState<QuizGradeResult["results"]>(null);
-  const [quizGrading, setQuizGrading] = useState(false);
-  const correctAnswerAt = (idx: number) => quizGrades?.[idx]?.correctAnswer;
 
   // Keep state synced with enrollment changes
   useEffect(() => {
@@ -355,29 +347,8 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
     barunaToast(nextState ? `Activity ${step.toUpperCase()} marked as completed!` : `${step.toUpperCase()} status updated.`);
   };
 
-  const handleSubmitQuiz = async () => {
-    if (quizGrading || !hasOfficialQuiz) return;
-    setQuizGrading(true);
-    let graded: QuizGradeResult;
-    try {
-      graded = await gradeQuizFn({
-        data: {
-          moduleId: module.id,
-          answers: dynamicQuizQuestions.map((_, idx) => quizAnswers[idx]),
-          // Questions arrive in this participant's own order; the server grades in that order.
-          orderVersion: module.quizOrderVersion,
-        },
-      });
-    } catch (err) {
-      barunaToast(err instanceof Error ? err.message : "Gagal menilai kuis. Silakan coba lagi.");
-      return;
-    } finally {
-      setQuizGrading(false);
-    }
-
-    setQuizGrades(graded.results);
+  const handleQuizGraded = async (graded: QuizGradeResult) => {
     setQuizScore(graded.score);
-    setQuizSubmitted(true);
 
     if (!graded.record.recorded) {
       barunaToast(
@@ -392,17 +363,9 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
       await syncWithCloud();
       barunaToast(`Selamat! Anda lulus dengan nilai ${graded.score}% (batas lulus ${graded.passingScore}%). Periksa identitas Anda di Tab 5 lalu ajukan sertifikat.`);
       void queryClient.invalidateQueries({ queryKey: ["module-certificate", module.id] });
-      setActiveTab("certificate");
     } else {
       barunaToast(`Nilai Anda ${graded.score}%, di bawah batas lulus ${graded.passingScore}%. Silakan pelajari materi lalu coba lagi.`);
     }
-  };
-
-  const handleRetakeQuiz = () => {
-    setQuizGrades(null);
-    setQuizAnswers({});
-    setQuizSubmitted(false);
-    setQuizScore(null);
   };
 
   const topic = module.topic;
@@ -1413,151 +1376,19 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
 
         {/* TAB CONTENT: 4. KUIS KELULUSAN */}
         {activeTab === "quiz" && (
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-navy">
-                    Module Assessment Quiz
-                  </h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Passing Grade: <strong>{passingScore}%</strong> • {dynamicQuizQuestions.length} Soal Pilihan Ganda
-                  </p>
-                  {isInteractiveVideo && !interactiveVideo?.completed && !done && (
-                    <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                      Kuis akhir terbuka setelah video pembelajaran (Tab 1) selesai ditonton, termasuk kuis selanya.
-                    </p>
-                  )}
-                </div>
-                {quizSubmitted && quizScore !== null && (
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
-                        quizScore >= passingScore
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
-                          : "bg-destructive/10 text-destructive border border-destructive/30"
-                      }`}
-                    >
-                      {quizScore >= passingScore ? <CheckCircle2 className="h-4 w-4" /> : null}
-                      Your Score: {quizScore}% {quizScore >= passingScore ? "(PASSED)" : "(NOT PASSED)"}
-                    </span>
-                    <button
-                      onClick={handleRetakeQuiz}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/40 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
-                    >
-                      <RotateCcw className="h-3 w-3" /> Retake Quiz
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {!hasOfficialQuiz && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
-                  <p className="font-bold">Kuis resmi belum tersedia</p>
-                  <p className="mt-1 text-xs leading-relaxed">
-                    Trainer modul ini belum menambahkan kuis penilaian. Materi tetap bisa Anda pelajari, tetapi kelulusan
-                    dan sertifikat baru bisa dicatat setelah kuis resmi tersedia.
-                  </p>
-                </div>
-              )}
-
-              {/* Questions List */}
-              <div className="space-y-6">
-                {dynamicQuizQuestions.map((q, qIndex) => {
-                  const selectedAnswer = quizAnswers[qIndex];
-                  const correctAnswer = correctAnswerAt(qIndex);
-                  const isCorrect = correctAnswer !== undefined && selectedAnswer === correctAnswer;
-
-                  return (
-                    <div
-                      key={q.id}
-                      className="rounded-xl border border-border bg-background p-5 transition-all"
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-marine/15 text-xs font-bold text-marine">
-                          {qIndex + 1}
-                        </span>
-                        <div className="flex-1">
-                          <p className="text-sm font-bold text-navy">{q.question}</p>
-                          <div className="mt-3 space-y-2">
-                            {q.options.map((opt, optIndex) => {
-                              const isSelected = selectedAnswer === optIndex;
-                              let optClasses = "border-border hover:bg-muted/40 text-foreground/80";
-
-                              if (quizSubmitted) {
-                                if (optIndex === correctAnswer) {
-                                  optClasses = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
-                                } else if (isSelected && !isCorrect) {
-                                  optClasses = "border-destructive bg-destructive/10 text-destructive";
-                                }
-                              } else if (isSelected) {
-                                optClasses = "border-marine bg-marine/10 text-navy font-semibold";
-                              }
-
-                              return (
-                                <button
-                                  key={optIndex}
-                                  disabled={quizSubmitted}
-                                  onClick={() => setQuizAnswers((prev) => ({ ...prev, [qIndex]: optIndex }))}
-                                  className={`w-full flex items-start gap-3 p-3 rounded-lg border text-left text-xs transition ${optClasses}`}
-                                >
-                                  <span className="font-bold text-muted-foreground uppercase">
-                                    {String.fromCharCode(65 + optIndex)}.
-                                  </span>
-                                  <span>{opt}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {quizSubmitted && correctAnswer !== undefined && (
-                            <div className="mt-3 rounded-lg bg-muted/40 p-2.5 text-[11px] text-muted-foreground">
-                              <strong>Penjelasan:</strong>{" "}
-                              {quizGrades?.[qIndex]?.explanation ||
-                                `Pilihan ${String.fromCharCode(65 + correctAnswer)} adalah jawaban yang tepat untuk pertanyaan ini.`}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-border flex items-center justify-between">
-                <button
-                  onClick={() => setActiveTab("ppt")}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-navy"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" /> Back to Presentation Slides
-                </button>
-
-                {!quizSubmitted ? (
-                  <button
-                    disabled={!hasOfficialQuiz || quizGrading || Object.keys(quizAnswers).length < dynamicQuizQuestions.length}
-                    onClick={handleSubmitQuiz}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-6 py-2.5 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-50 disabled:pointer-events-none transition shadow-xs"
-                  >
-                    {quizGrading ? "Menilai jawaban…" : "Submit Quiz Answers"} <CheckCircle2 className="h-4 w-4" />
-                  </button>
-                ) : done ? (
-                  <button
-                    onClick={() => setActiveTab("certificate")}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-amber-700 transition shadow-xs"
-                  >
-                    Open Certificate <Award className="h-4 w-4" />
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleRetakeQuiz}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-6 py-2.5 text-xs font-bold text-white hover:bg-marine/90 transition shadow-xs"
-                  >
-                    <RotateCcw className="h-4 w-4" /> Retake Quiz
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+          <PublishedModuleQuiz
+            moduleId={module.id}
+            questions={dynamicQuizQuestions}
+            passingScore={passingScore}
+            timeLimitMinutes={module.quizTimeLimitMinutes ?? null}
+            orderVersion={module.quizOrderVersion}
+            done={done}
+            doneScore={enrollment?.score ?? quizScore}
+            videoLocked={videoLocked}
+            onGraded={handleQuizGraded}
+            onBack={() => setActiveTab("ppt")}
+            onCertificate={() => setActiveTab("certificate")}
+          />
         )}
 
         {/* TAB CONTENT: 5. SERTIFIKAT KELULUSAN */}

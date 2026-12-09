@@ -1667,6 +1667,56 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dm. Kuis akhir modul: satu soal per layar, batas waktu, dan lanjut setelah refresh (9 Des; permintaan pemilik proyek)
+
+**Latar:** BARUNA akan diuji sebagai wadah tes bahasa Inggris internal kantor (±30 peserta, kuis saja tanpa video karena internet ±17 Mbps, lihat 2dl). Kuis akhir modul trainer saat itu:
+- menampilkan semua soal dalam satu halaman panjang (50 soal sulit dikerjakan);
+- tidak punya batas waktu;
+- menyimpan jawaban hanya di browser, jadi refresh atau tab tertutup = semua jawaban hilang dan mulai dari awal;
+- bisa terkirim dua kali bila tombol ditekan ganda.
+
+**Rancangan (PB-ACA-04, Slide 23: backend "Buat Assessment Attempt" → "Simpan Assessment Submission"):** migrasi `20261209010000_module_quiz_sessions.sql` (pengecek baris 108).
+- Tabel `module_quiz_sessions`: satu sesi terbuka per peserta per modul (indeks unik parsial). Mencatat waktu mulai, tenggat, jawaban per soal, dan soal terakhir yang dibuka. Peserta hanya bisa membaca sesinya sendiri (RLS); semua perubahan lewat fungsi database khusus service role.
+- `module_quiz_session_open`: memeriksa hak akses (`can_access_module_content`) dan video interaktif selesai (`module_video_quiz_ready`). Idempoten: tiga klik Mulai bersamaan mendapat sesi yang sama. Sesi lama ditinggalkan (`abandoned`) bila jumlah soal atau batas waktu modul berubah.
+- `module_quiz_session_save`: menyimpan satu jawaban (digabung per soal, jadi dua tab tidak saling menghapus) dan posisi soal. Jawaban yang datang lebih dari 5 detik sesudah tenggat ditolak (`time_up`).
+- `module_quiz_session_finish`: menutup sesi secara atomik, sehingga kirim ganda hanya dinilai sekali. Bila waktu habis, soal kosong boleh dan dinilai salah. Bila terlambat lebih dari 60 detik, penilaian memakai jawaban yang tersimpan di server, bukan kiriman browser.
+- `module_quiz_session_reopen`: bila penilaian gagal dicatat (galat sementara atau soal belum lengkap), sesi dibuka kembali supaya jawaban tidak hilang.
+
+**Batas waktu dari trainer:**
+- Isian baru "Batas Waktu Kuis Akhir (menit)" di langkah 2 formulir modul (`StepSyllabus.tsx`).
+- Nilai 0 berarti tanpa batas; isian sah 0–300 menit.
+- Disimpan sebagai `assessment_approach.time_limit_minutes`, jadi ikut alur draf, review, dan tayang seperti isian lain.
+- Ditampilkan di halaman review admin (`governance.modules.tsx`).
+- Tenggat dihitung dari jam server. Browser hanya mengoreksi selisih jam laptop peserta, sehingga jam laptop yang salah tidak menambah atau memotong waktu.
+
+**Penilaian (`gradePublishedModuleQuiz`):**
+- Kuis berbatas waktu wajib punya sesi.
+- Klien baru mengirim `session: true`; kalau sesinya tidak ada (sudah dikirim), permintaan ditolak.
+- Tab lama tanpa sesi tetap dinilai seperti dulu, hanya untuk modul tanpa batas waktu.
+- Kunci jawaban diperiksa sebelum sesi ditutup, sehingga modul tanpa kunci tidak memakan sesi.
+
+**Tampilan baru (`src/components/baruna/academy/module-quiz/`):** berkas pemutar `DynamicModuleLmsPlayer.tsx` turun dari 1.581 baris karena blok kuis dipindahkan ke komponen ini.
+- Halaman pembuka: jumlah soal, batas waktu, nilai lulus, dan aturan. Waktu baru berjalan saat peserta menekan Mulai.
+- Satu soal per layar dengan pilihan berukuran besar. Tombol Sebelumnya/Berikutnya, serta pintasan papan ketik A–Z untuk memilih dan panah kiri/kanan untuk pindah soal.
+- Panel nomor soal: soal terjawab diisi warna, soal aktif bercincin, ada bilah progres.
+- Penghitung waktu berubah kuning di 5 menit terakhir dan merah berkedip di menit terakhir. Status simpan tampil: Menyimpan / Tersimpan / Belum tersimpan.
+- Konfirmasi sebelum kirim. Saat waktu habis, jawaban terkirim otomatis.
+- Hasil: cincin nilai, LULUS/BELUM LULUS, dan jumlah jawaban benar. Pembahasan per soal hanya tampil setelah lulus, seperti aturan sebelumnya (kunci tidak dibuka bila gagal).
+- Teks mengikuti bahasa situs (ID/EN).
+- Setelah lulus, peserta tidak lagi langsung dipindah ke Tab 5. Hasil ditampilkan dulu, lalu ada tombol Buka Sertifikat.
+
+**Uji:**
+- `test:quiz-session` **22/22** (batas waktu, sisa waktu dengan jam laptop salah, pembacaan sesi, jawaban yang dinilai).
+- `test:quiz-session-live` disiapkan: mulai idempoten, lanjut setelah refresh, kirim ganda, waktu habis, terlambat, hak akses, RLS, dan modul tanpa batas. Dijalankan setelah migrasi.
+- `tsc` dan `build` lulus. Lint tanpa masalah baru; masalah lint yang tersisa sudah ada sebelumnya.
+
+**Batasan yang dicatat:**
+- Jumlah percobaan masih tidak dibatasi (`maxAttempts: null`). Untuk tes resmi, sampaikan aturan "kirim sekali".
+- Admin melihat nilai terbaik, bukan nilai percobaan pertama. Belum ada tombol unduh nilai per modul (CSV).
+- Sesi yang sudah dikirim tetap tersimpan sebagai riwayat dan belum dibersihkan otomatis (ukurannya kecil).
+
+---
+
 ## 2dl. Login gagal "missing email or phone" bila diketik sebelum halaman selesai dimuat (8 Des; temuan gladi otomatis)
 
 **Temuan:** gladi otomatis 30 peserta (Chrome sungguhan lewat Playwright, modul "Uji Video Interaktif") menemukan 1 peserta gagal masuk. Penyebabnya bisa diulang:
@@ -3983,6 +4033,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207050000_payment_certificate_reconciliation.sql` (kurikulum 3.3 hari 4: sertifikat terbit saat lulus bila pembayaran beres, atau otomatis setelah lunas; tagihan biaya sertifikat "Gratis belajar" otomatis saat lulus disetujui; `payment_verify` melepas sertifikat yang ditahan; formulir menerima kursus mandiri "Berbayar" dan "Gratis belajar"; `payment_transactions_report` untuk rekonsiliasi; kelulusan lama yang ditahan diproses ulang). Lihat bagian 2dh. **Jalankan setelah `20261207040000`.** Pengecek: baris 105.
 - `20261207060000_offering_cover.sql` (gambar sampul per Course Offering: kolom `course_offerings.cover_path` dengan batasan format, diperiksa `_program_cover_ok`, ikut draf, persetujuan, dan riwayat versi; katalog memakai sampul angkatan lalu sampul Master Course). Lihat bagian 2di. **Jalankan setelah `20261207050000`.** Pengecek: baris 106.
 - `20261207070000_payment_hardening.sql` (audit bom waktu pembayaran: tagihan biaya sertifikat yang dibatalkan bisa diterbitkan ulang dari tombol tagihan, ringkasan dan daftar kerja staf menghitung peserta lulus yang sertifikatnya tertahan; daftar kerja staf menghitung profil sekali per offering dan membatasi bukti menunggu 50 dengan total). Lihat bagian 2dj. **Jalankan setelah `20261207060000`.** Pengecek: baris 107.
+- `20261209010000_module_quiz_sessions.sql` (sesi kuis akhir modul: tabel `module_quiz_sessions` dengan satu sesi terbuka per peserta per modul, batas waktu dari `assessment_approach.time_limit_minutes`, jawaban tersimpan per soal, jawaban sesudah tenggat ditolak, kirim ganda dinilai sekali; fungsi `module_quiz_session_get/open/save/finish/reopen` khusus service role). Lihat bagian 2dm. **Jalankan setelah `20261202010000`** (memakai `_module_video_assert_access` dan `module_video_quiz_ready`). Pengecek: baris 108.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

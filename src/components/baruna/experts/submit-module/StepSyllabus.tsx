@@ -4,6 +4,7 @@ import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import { Section, Grid, Field, inp } from "./FormPrimitives";
 import { fieldErrorCls } from "@/components/baruna/forms/field-errors";
 import type { ModuleFormFields, UpdateField } from "./config";
+import { QUIZ_TIME_LIMIT_MAX_MINUTES } from "@/lib/learning/quiz-session";
 
 export function StepSyllabus({
   isId,
@@ -98,6 +99,26 @@ export function StepSyllabus({
               className={inp + fieldErrorCls(errors.passingScore)}
               required
             />
+          </Field>
+          <Field
+            label={isId ? "Batas Waktu Kuis Akhir (menit)" : "Final Quiz Time Limit (minutes)"}
+            name="timeLimitMinutes"
+            error={errors.timeLimitMinutes}
+          >
+            <input
+              type="number"
+              min={0}
+              max={QUIZ_TIME_LIMIT_MAX_MINUTES}
+              step={1}
+              value={formFields.timeLimitMinutes}
+              onChange={(e) => updateField("timeLimitMinutes", e.target.value === "" ? 0 : Number(e.target.value))}
+              className={inp + fieldErrorCls(errors.timeLimitMinutes)}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {isId
+                ? "0 = tanpa batas waktu. Waktu dihitung server sejak peserta menekan Mulai dan tidak berulang bila halaman dimuat ulang; saat habis, jawaban terkirim otomatis."
+                : "0 = no limit. The server counts from when the participant presses Start; reloading does not reset it, and answers are submitted automatically when time is up."}
+            </p>
           </Field>
         </Grid>
 

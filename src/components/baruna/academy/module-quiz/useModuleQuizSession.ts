@@ -1,0 +1,205 @@
+// Sesi kuis akhir di ruang belajar: mulai/lanjutkan dari server, simpan tiap jawaban,
+// hitung mundur dari tenggat server, dan kirim otomatis saat waktu habis.
+// Aturan yang mengikat ada di database (migrasi 20261209010000); di sini hanya tampilan.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  getModuleQuizSession,
+  saveModuleQuizAnswer,
+  startModuleQuizSession,
+} from "@/lib/learning/quiz-session.functions";
+import { answersToArray, clockSkewMs, remainingSeconds, type QuizSessionState } from "@/lib/learning/quiz-session";
+
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+export type QuizSessionController = {
+  /** True while the open session (if any) is being looked up. */
+  loading: boolean;
+  loadError: string | null;
+  session: QuizSessionState | null;
+  answers: Array<number | null>;
+  current: number;
+  /** Seconds left; null = no time limit or no session. */
+  secondsLeft: number | null;
+  saveStatus: SaveStatus;
+  starting: boolean;
+  start: () => Promise<void>;
+  choose: (index: number, choice: number) => void;
+  goTo: (index: number) => void;
+  /** Forget the local session after it was submitted. */
+  reset: () => void;
+  reload: () => void;
+};
+
+export function useModuleQuizSession(opts: {
+  moduleId: string;
+  questionCount: number;
+  /** False while the quiz must not start (no official quiz, video not finished, already passed). */
+  enabled: boolean;
+  onTimeUp: (answers: Array<number | null>) => void;
+  onError: (message: string) => void;
+}): QuizSessionController {
+  const { moduleId, questionCount, enabled } = opts;
+  const getFn = useServerFn(getModuleQuizSession);
+  const startFn = useServerFn(startModuleQuizSession);
+  const saveFn = useServerFn(saveModuleQuizAnswer);
+
+  const [loading, setLoading] = useState(enabled);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [session, setSession] = useState<QuizSessionState | null>(null);
+  const [answers, setAnswers] = useState<Array<number | null>>(() => Array(questionCount).fill(null));
+  const [current, setCurrent] = useState(0);
+  const [skew, setSkew] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [starting, setStarting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Latest values for callbacks that outlive a render (timer, save queue).
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const handlers = useRef({ onTimeUp: opts.onTimeUp, onError: opts.onError });
+  handlers.current = { onTimeUp: opts.onTimeUp, onError: opts.onError };
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const timeUpFired = useRef(false);
+
+  const adopt = useCallback(
+    (s: QuizSessionState | null, receivedAt: number) => {
+      setSession(s);
+      timeUpFired.current = false;
+      if (!s) return;
+      setSkew(clockSkewMs(s.serverNow, receivedAt));
+      setAnswers(answersToArray(s.answers, questionCount));
+      setCurrent(Math.min(s.currentIndex, questionCount - 1));
+      setSaveStatus(Object.keys(s.answers).length ? "saved" : "idle");
+    },
+    [questionCount],
+  );
+
+  // Look up an open session (resume after reload / on another device). Never starts the clock.
+  useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    getFn({ data: { moduleId } })
+      .then((s) => {
+        if (!cancelled) adopt(s && s.questionCount === questionCount ? s : null, Date.now());
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : "Gagal memuat sesi kuis.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, moduleId, questionCount, getFn, adopt, reloadKey]);
+
+  // One tick per second while a timed session is open.
+  const timed = Boolean(session?.deadlineAt);
+  useEffect(() => {
+    if (!timed) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [timed]);
+
+  const secondsLeft = session ? remainingSeconds(session.deadlineAt, skew, now) : null;
+
+  useEffect(() => {
+    if (secondsLeft === 0 && session && !timeUpFired.current) {
+      timeUpFired.current = true;
+      handlers.current.onTimeUp(answersRef.current);
+    }
+  }, [secondsLeft, session]);
+
+  /** Saves run one after another so the server sees them in the order they were made. */
+  const enqueueSave = useCallback(
+    (index: number | null, choice: number | null, currentIndex: number) => {
+      setSaveStatus("saving");
+      queue.current = queue.current
+        .catch(() => undefined)
+        .then(() => saveFn({ data: { moduleId, index, choice, currentIndex } }))
+        .then((res) => {
+          if (res.saved) {
+            setSaveStatus("saved");
+          } else if (res.reason === "time_up" && !timeUpFired.current) {
+            timeUpFired.current = true;
+            handlers.current.onTimeUp(answersRef.current);
+          } else if (res.reason === "no_session") {
+            setSaveStatus("error");
+            handlers.current.onError("Sesi kuis sudah berakhir atau dikirim dari tab lain. Muat ulang halaman.");
+          }
+        })
+        .catch(() => setSaveStatus("error"));
+    },
+    [moduleId, saveFn],
+  );
+
+  const start = useCallback(async () => {
+    if (starting) return;
+    setStarting(true);
+    try {
+      const s = await startFn({ data: { moduleId } });
+      adopt(s, Date.now());
+    } catch (err) {
+      handlers.current.onError(err instanceof Error ? err.message : "Gagal memulai kuis.");
+    } finally {
+      setStarting(false);
+    }
+  }, [adopt, moduleId, startFn, starting]);
+
+  const choose = useCallback(
+    (index: number, choice: number) => {
+      if (!session || secondsLeft === 0) return;
+      setAnswers((prev) => {
+        const next = prev.slice();
+        next[index] = choice;
+        return next;
+      });
+      enqueueSave(index, choice, index);
+    },
+    [enqueueSave, secondsLeft, session],
+  );
+
+  const goTo = useCallback(
+    (index: number) => {
+      if (!session) return;
+      const target = Math.min(Math.max(index, 0), questionCount - 1);
+      setCurrent(target);
+      // Remember the position too, so a reload opens the same question.
+      enqueueSave(null, null, target);
+    },
+    [enqueueSave, questionCount, session],
+  );
+
+  const reset = useCallback(() => {
+    setSession(null);
+    setAnswers(Array(questionCount).fill(null));
+    setCurrent(0);
+    setSaveStatus("idle");
+    timeUpFired.current = false;
+  }, [questionCount]);
+
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  return {
+    loading,
+    loadError,
+    session,
+    answers,
+    current,
+    secondsLeft,
+    saveStatus,
+    starting,
+    start,
+    choose,
+    goTo,
+    reset,
+    reload,
+  };
+}

@@ -14,6 +14,7 @@ import type {
   PublishedModuleDocument,
   PublishedModuleTrainer,
 } from "./learning.functions";
+import { parseQuizTimeLimit } from "./quiz-session";
 
 export type ParsedQuizQuestion = PublicQuizQuestion & { rawIndex: number };
 
@@ -189,6 +190,7 @@ export async function buildPublishedModuleDetail(
     competency: String(contentOutline.competency || meta.competency || ""),
     assessmentMethod: String(assessmentApproach.method || "Evaluasi Mandiri & Kuis Pemahaman"),
     passingScore: Number(assessmentApproach.passing_score ?? 70),
+    quizTimeLimitMinutes: parseQuizTimeLimit(assessmentApproach.time_limit_minutes),
     trainer: await resolveTrainer(supabaseAdmin, mod.author_expert_id ?? null),
     documents,
     publishedAt: String(mod.publication_date || mod.created_at),

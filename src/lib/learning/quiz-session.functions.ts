@@ -1,0 +1,99 @@
+// ============================================================================
+// Sesi kuis akhir modul — server functions untuk ruang belajar peserta.
+// ----------------------------------------------------------------------------
+// PB-ACA-04 (Slide 23): "Buat Assessment Attempt" -> "Simpan Assessment Submission".
+// Mulai, lanjutkan setelah refresh, dan simpan jawaban per soal. Penilaian tetap di
+// gradePublishedModuleQuiz (learning.functions.ts), yang menutup sesi ini.
+// Hak akses, tenggat, dan penolakan jawaban terlambat diputuskan database
+// (migrasi 20261209010000).
+// ============================================================================
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { normalizeQuizSession, type QuizSessionState } from "./quiz-session";
+
+const ModuleRef = z.object({ moduleId: z.string().uuid() });
+
+/** Sesi yang masih terbuka (untuk melanjutkan), atau null. Tidak memulai waktu. */
+export const getModuleQuizSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) => ModuleRef.parse(d))
+  .handler(async ({ data, context }): Promise<QuizSessionState | null> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { callQuizSessionRpc } = await import("./quiz-session.server");
+    const raw = await callQuizSessionRpc<unknown>(supabaseAdmin, "module_quiz_session_get", {
+      _uid: context.userId,
+      _module_id: data.moduleId,
+    });
+    return normalizeQuizSession(raw);
+  });
+
+/**
+ * Mulai kuis (atau lanjutkan sesi yang sama). Jumlah soal dihitung server dari kuis
+ * resmi modul yang tayang, bukan dari browser.
+ */
+export const startModuleQuizSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) => ModuleRef.parse(d))
+  .handler(async ({ data, context }): Promise<QuizSessionState> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { parseQuizQuestions, publishedQuizSource } = await import("./published-module.server");
+    const { callQuizSessionRpc } = await import("./quiz-session.server");
+    const { data: mod, error } = await supabaseAdmin
+      .from("module_registry")
+      .select("id, metadata, assessment_approach, current_status, visibility")
+      .eq("id", data.moduleId)
+      .maybeSingle();
+    if (error) throw new Error(`Gagal memuat modul: ${error.message}`);
+    if (!mod || mod.current_status !== "published" || mod.visibility !== "public") {
+      throw new Error("Modul tidak ditemukan atau tidak sedang tayang.");
+    }
+    const count = parseQuizQuestions(publishedQuizSource(mod as unknown as Record<string, unknown>))?.length ?? 0;
+    if (count < 1) throw new Error("Modul ini belum memiliki kuis resmi dari trainer.");
+
+    const raw = await callQuizSessionRpc<unknown>(supabaseAdmin, "module_quiz_session_open", {
+      _uid: context.userId,
+      _module_id: data.moduleId,
+      _question_count: count,
+    });
+    const session = normalizeQuizSession(raw);
+    if (!session) throw new Error("Sesi kuis tidak dapat dibuat. Muat ulang halaman lalu coba lagi.");
+    return session;
+  });
+
+export type QuizSaveResult = { saved: boolean; reason?: "no_session" | "time_up"; serverNow?: string };
+
+/**
+ * Simpan satu jawaban (index + choice, posisi tampil) dan/atau soal yang sedang dibuka.
+ * Sesi hanya bisa dibuat lewat startModuleQuizSession (yang memeriksa hak akses), dan
+ * fungsi database hanya mengubah sesi terbuka milik pengguna yang masuk.
+ */
+export const saveModuleQuizAnswer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) =>
+    z
+      .object({
+        moduleId: z.string().uuid(),
+        index: z.number().int().min(0).max(499).nullable(),
+        choice: z.number().int().min(0).max(25).nullable(),
+        currentIndex: z.number().int().min(0).max(499).nullable(),
+      })
+      .refine((v) => (v.index === null) === (v.choice === null), "Jawaban kuis tidak valid.")
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<QuizSaveResult> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { callQuizSessionRpc } = await import("./quiz-session.server");
+    const raw = await callQuizSessionRpc<Record<string, unknown>>(supabaseAdmin, "module_quiz_session_save", {
+      _uid: context.userId,
+      _module_id: data.moduleId,
+      _index: data.index,
+      _choice: data.choice,
+      _current_index: data.currentIndex,
+    });
+    return {
+      saved: raw?.saved === true,
+      reason: raw?.reason === "no_session" || raw?.reason === "time_up" ? raw.reason : undefined,
+      serverNow: typeof raw?.serverNow === "string" ? raw.serverNow : undefined,
+    };
+  });

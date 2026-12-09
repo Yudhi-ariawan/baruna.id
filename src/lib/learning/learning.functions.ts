@@ -454,6 +454,8 @@ export type PublishedModuleDetail = {
   competency: string;
   assessmentMethod: string;
   passingScore: number;
+  /** Final quiz time limit set by the trainer (minutes); null = no limit. */
+  quizTimeLimitMinutes: number | null;
   trainer: PublishedModuleTrainer;
   documents: PublishedModuleDocument[];
   publishedAt: string;
@@ -554,9 +556,12 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     z
       .object({
         moduleId: z.string().uuid(),
-        answers: z.array(z.number().int().min(0).max(100)).min(1).max(500),
+        /** Display order; null = unanswered (allowed only when the time limit ran out). */
+        answers: z.array(z.number().int().min(0).max(100).nullable()).min(1).max(500),
         /** Sent by clients that show the per-participant order; absent = stored order (older open tabs). */
         orderVersion: z.literal("u1").optional(),
+        /** Sent by clients that use the quiz session (migration 20261209010000). */
+        session: z.literal(true).optional(),
       })
       .parse(d),
   )
@@ -597,44 +602,79 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     const { identityOrder, quizOrderFor, toDisplayChoice, toOriginalChoice } = await import("./quiz-shuffle");
     const counts = questions.map((q) => q.options.length);
     const order = data.orderVersion ? quizOrderFor(context.userId, data.moduleId, counts) : identityOrder(counts);
-
-    // Results follow the order the participant saw (display position i).
-    const results = order.questions.map((orig, i) => {
-      const q = questions[orig];
-      const key = keyAt.get(q.rawIndex);
-      const rawCorrect = Number(key?.correctAnswer);
-      // A missing key must not silently grade every question against option A.
-      if (!key || !Number.isInteger(rawCorrect)) {
+    // A missing key must not silently grade every question against option A (checked
+    // before the session is closed, so a module without keys never eats an attempt).
+    for (const orig of order.questions) {
+      const key = keyAt.get(questions[orig].rawIndex);
+      if (!key || !Number.isInteger(Number(key.correctAnswer))) {
         throw new Error("Kunci jawaban kuis modul ini belum tersedia. Hubungi admin BARUNA.");
       }
-      const correctOriginal = Math.max(0, Math.min(q.options.length - 1, rawCorrect));
-      return {
-        correct: toOriginalChoice(order, i, data.answers[i]) === correctOriginal,
-        correctAnswer: toDisplayChoice(order, i, correctOriginal),
-        explanation: typeof key.explanation === "string" && key.explanation.trim() ? key.explanation.trim() : null,
-      };
-    });
+    }
 
     const assessment = (mod.assessment_approach as Record<string, unknown>) ?? {};
     const rawPassing = Number(assessment.passing_score ?? 70);
     const passingScore = Number.isFinite(rawPassing) ? Math.min(100, Math.max(0, Math.round(rawPassing))) : 70;
-    const correctCount = results.filter((r) => r.correct).length;
-    const score = Math.round((correctCount / results.length) * 100);
-    const passed = score >= passingScore;
 
-    const { recordServerQuizAttempt } = await import("./quiz-record.server");
-    const record = await recordServerQuizAttempt(supabaseAdmin, {
-      userId: context.userId,
-      code: data.moduleId,
-      kind: "published",
-      correct: correctCount,
-      total: results.length,
-      passMark: passingScore,
-      maxAttempts: null,
-      title: (mod as { title?: string | null }).title ?? null,
-      hours: (mod as { estimated_learning_hours?: number | null }).estimated_learning_hours ?? null,
-    });
-    return { score, passed, passingScore, results: passed ? results : null, record };
+    // Quiz session (migration 20261209010000, PB-ACA-04 "Assessment Submission"): closing
+    // it is atomic, so a double submit cannot record two attempts; a timed quiz must have
+    // one; a late submit is graded from the answers the server saved before the deadline.
+    const { parseQuizTimeLimit, answersForGrading } = await import("./quiz-session");
+    const { finishQuizSession, reopenQuizSession, QUIZ_SESSION_MIGRATION_MESSAGE } = await import("./quiz-session.server");
+    const timeLimit = parseQuizTimeLimit(assessment.time_limit_minutes);
+    const session = await finishQuizSession(supabaseAdmin, context.userId, data.moduleId);
+    if (session === null && timeLimit) throw new Error(QUIZ_SESSION_MIGRATION_MESSAGE);
+    if (session && !session.found && (timeLimit || data.session)) {
+      throw new Error("Jawaban kuis ini sudah dikirim, atau sesi kuis belum dimulai. Muat ulang halaman untuk melihat hasilnya.");
+    }
+    const open = session?.found ? session : null;
+
+    try {
+      if (open && open.questionCount !== questions.length) {
+        throw new Error("Kuis modul ini baru saja diperbarui trainer. Muat ulang halaman lalu mulai kuis lagi.");
+      }
+      const flags = { timeUp: Boolean(open?.timeUp), late: Boolean(open?.late) };
+      const answers = open
+        ? answersForGrading(data.answers, open.answers ?? {}, questions.length, flags)
+        : data.answers;
+      if (!flags.timeUp && answers.some((a) => a === null || a === undefined)) {
+        throw new Error("Jawab semua pertanyaan kuis sebelum mengirim.");
+      }
+
+      // Results follow the order the participant saw (display position i); unanswered = wrong.
+      const results = order.questions.map((orig, i) => {
+        const q = questions[orig];
+        const key = keyAt.get(q.rawIndex)!;
+        const correctOriginal = Math.max(0, Math.min(q.options.length - 1, Number(key.correctAnswer)));
+        const picked = answers[i];
+        return {
+          correct: picked !== null && picked !== undefined && toOriginalChoice(order, i, picked) === correctOriginal,
+          correctAnswer: toDisplayChoice(order, i, correctOriginal),
+          explanation: typeof key.explanation === "string" && key.explanation.trim() ? key.explanation.trim() : null,
+        };
+      });
+
+      const correctCount = results.filter((r) => r.correct).length;
+      const score = Math.round((correctCount / results.length) * 100);
+      const passed = score >= passingScore;
+
+      const { recordServerQuizAttempt } = await import("./quiz-record.server");
+      const record = await recordServerQuizAttempt(supabaseAdmin, {
+        userId: context.userId,
+        code: data.moduleId,
+        kind: "published",
+        correct: correctCount,
+        total: results.length,
+        passMark: passingScore,
+        maxAttempts: null,
+        title: (mod as { title?: string | null }).title ?? null,
+        hours: (mod as { estimated_learning_hours?: number | null }).estimated_learning_hours ?? null,
+      });
+      return { score, passed, passingScore, results: passed ? results : null, record };
+    } catch (err) {
+      // Nothing was recorded: give the participant their session (and answers) back.
+      if (open?.sessionId) await reopenQuizSession(supabaseAdmin, context.userId, open.sessionId);
+      throw err;
+    }
   });
 
 /**

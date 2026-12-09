@@ -147,6 +147,7 @@ function SubmitModulePage() {
     outcomes: "",
     assessment: "Kuis Pilihan Ganda & Studi Kasus",
     passingScore: 70,
+    timeLimitMinutes: 0,
     copyrightHolder: "",
     licensing: "CC BY-NC-SA 4.0",
   });
@@ -195,7 +196,8 @@ function SubmitModulePage() {
     pendingFiles: pendingFilesOf(attachedFiles, interactive),
     step: currentStep,
     apply: (snap: ModuleFormSnapshot) => {
-      setFormFields(snap.fields);
+      // Copies saved before 9 Des have no time limit field.
+      setFormFields({ ...snap.fields, timeLimitMinutes: Number(snap.fields.timeLimitMinutes) || 0 });
       setQuizQuestions(snap.quiz);
       setVideoUrl(snap.videoUrl);
       setInteractive({
@@ -358,6 +360,8 @@ function SubmitModulePage() {
             assessment_approach: {
               method: formFields.assessment.trim(),
               passing_score: Number(formFields.passingScore),
+              // 0 = no limit; the database reads only 1-300 (migration 20261209010000).
+              time_limit_minutes: Number(formFields.timeLimitMinutes) || 0,
               quiz_questions: quizQuestions,
             },
             attachments: uploadedResources,

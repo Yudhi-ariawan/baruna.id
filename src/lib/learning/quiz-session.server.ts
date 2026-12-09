@@ -1,0 +1,77 @@
+// ============================================================================
+// Sesi kuis akhir modul — pemanggil fungsi database (server saja).
+// Fungsi module_quiz_session_* (migrasi 20261209010000) hanya untuk service role;
+// id pengguna selalu dari sesi masuk (requireSupabaseAuth), tidak dari browser.
+// ============================================================================
+import { COURSE_ACCESS_DENIED_MESSAGE } from "./course-access.server";
+
+export const QUIZ_SESSION_MIGRATION_MESSAGE =
+  "Fitur sesi kuis membutuhkan migrasi database 20261209010000. Jalankan supabase/check_migrations.sql.";
+
+const ERRORS: Array<[RegExp, string]> = [
+  [/Could not find the function|schema cache/, QUIZ_SESSION_MIGRATION_MESSAGE],
+  [/module_access_denied/, COURSE_ACCESS_DENIED_MESSAGE],
+  [/module_not_published/, "Modul tidak ditemukan atau tidak sedang tayang."],
+  [/quiz_video_not_done/, "Tonton video pembelajaran sampai selesai (termasuk kuis sela) sebelum mengerjakan kuis akhir."],
+  [/quiz_question_count_invalid/, "Modul ini belum memiliki kuis resmi dari trainer."],
+  [/quiz_answer_invalid/, "Jawaban tidak sesuai dengan soal. Muat ulang halaman lalu lanjutkan."],
+];
+
+export function toFriendlyQuizSessionError(message: string): string {
+  for (const [pattern, text] of ERRORS) if (pattern.test(message)) return text;
+  return `Gagal memproses sesi kuis: ${message}`;
+}
+
+/** True bila galat berarti fungsi database belum ada (migrasi belum dijalankan). */
+export function isMissingQuizSessionFunction(message: string): boolean {
+  return /Could not find the function|schema cache/.test(message);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function callQuizSessionRpc<T>(supabaseAdmin: any, fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabaseAdmin.rpc(fn, args);
+  if (error) throw new Error(toFriendlyQuizSessionError(String(error.message ?? "")));
+  return data as T;
+}
+
+export type QuizSessionFinish = {
+  found: boolean;
+  sessionId?: string;
+  questionCount?: number;
+  answers?: Record<string, number>;
+  timeUp?: boolean;
+  late?: boolean;
+};
+
+/**
+ * Menutup sesi terbuka untuk dinilai. null bila migrasi belum dijalankan (penilaian
+ * lama tetap berjalan untuk modul tanpa batas waktu).
+ */
+export async function finishQuizSession(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseAdmin: any,
+  userId: string,
+  moduleId: string,
+): Promise<QuizSessionFinish | null> {
+  const { data, error } = await supabaseAdmin.rpc("module_quiz_session_finish", { _uid: userId, _module_id: moduleId });
+  if (error) {
+    const message = String(error.message ?? "");
+    if (isMissingQuizSessionFunction(message)) return null;
+    throw new Error(toFriendlyQuizSessionError(message));
+  }
+  return (data ?? { found: false }) as QuizSessionFinish;
+}
+
+/** Membuka kembali sesi bila penilaian gagal dicatat, supaya jawaban tidak hilang. */
+export async function reopenQuizSession(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseAdmin: any,
+  userId: string,
+  sessionId: string,
+): Promise<void> {
+  try {
+    await supabaseAdmin.rpc("module_quiz_session_reopen", { _uid: userId, _session_id: sessionId });
+  } catch {
+    /* best effort: the original error is what the participant needs to see */
+  }
+}

@@ -1,4 +1,5 @@
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
+import { parseQuizTimeLimit } from "@/lib/learning/quiz-session";
 import type {
   ExistingResource,
   ModuleFormFields,
@@ -37,6 +38,7 @@ export function parseModuleDraft(draft: DraftLike, trainerName?: string): Parsed
     outcomes: String(payload.competency_outcomes ?? ""),
     assessment: String(assessment.method ?? "Kuis Pilihan Ganda & Studi Kasus"),
     passingScore: Number(assessment.passing_score ?? 70),
+    timeLimitMinutes: parseQuizTimeLimit(assessment.time_limit_minutes) ?? 0,
     copyrightHolder: String(meta.copyright_holder ?? trainerName ?? ""),
     licensing: String(meta.licensing ?? "CC BY-NC-SA 4.0"),
   };

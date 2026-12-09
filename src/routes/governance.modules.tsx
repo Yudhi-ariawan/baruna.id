@@ -821,6 +821,9 @@ function ModuleDetailModal({
                     <p className="text-sm font-semibold text-navy mt-1">
                       {detail.assessmentMethod || "Quiz / Ujian"} ({detail.passingScore ?? 70}%)
                     </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Batas waktu kuis akhir: {detail.quizTimeLimitMinutes ? `${detail.quizTimeLimitMinutes} menit` : "tanpa batas"}
+                    </p>
                   </div>
                 </div>
 

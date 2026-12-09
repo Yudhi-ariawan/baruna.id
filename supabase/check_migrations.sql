@@ -487,7 +487,14 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_issue' AND prosrc LIKE '%_payment_certificate_unbilled%')
       AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'payment_bills_issue' AND prosrc LIKE '%payment_certificate_billing_later%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_payment_staff_work' AND prosrc LIKE '%awaitingTotal%')
-      AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'payment_transactions_paid_idx'))
+      AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'payment_transactions_paid_idx')),
+  (108, '20261209010000_module_quiz_sessions',
+      EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'module_quiz_sessions')
+      AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'module_quiz_sessions_one_open')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open' AND prosrc LIKE '%module_video_quiz_ready%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_save' AND prosrc LIKE '%5 seconds%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_finish' AND prosrc LIKE '%60 seconds%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_reopen'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

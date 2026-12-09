@@ -1,0 +1,186 @@
+// Live test: sesi kuis akhir modul (migrasi 20261209010000) lewat aplikasi yang berjalan
+// (npm run dev, atau CONSOLE_TEST_URL). Membuat modul tayang sementara (5 soal, batas
+// 30 menit) dan peserta sementara yang pendaftarannya disetujui, lalu menghapus semuanya.
+// Lewatnya waktu disimulasikan dengan memundurkan deadline_at lewat service role.
+// Run: npm run test:quiz-session-live
+import { createClient } from "@supabase/supabase-js";
+import { toJSONAsync, fromCrossJSON } from "seroval";
+
+const URL_ = process.env.SUPABASE_URL, ANON = process.env.SUPABASE_PUBLISHABLE_KEY;
+const APP = (process.env.CONSOLE_TEST_URL || process.env.APP_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
+const svc = createClient(URL_, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const stamp = Date.now(), PASSWORD = `Tdd-${Math.random().toString(36).slice(2)}-Aa1!`;
+const users = [];
+let moduleId = null, passed = 0, failed = 0;
+const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
+
+const LEARN = "/src/lib/learning/learning.functions.ts";
+const SESSION = "/src/lib/learning/quiz-session.functions.ts";
+const fnId = (file, exp) => Buffer.from(JSON.stringify({ file: `${file}?tss-serverfn-split`, export: `${exp}_createServerFn_handler` })).toString("base64url");
+const decode = (t) => {
+  try {
+    const v = fromCrossJSON(JSON.parse(t), { refs: new Map(), plugins: [] });
+    return v?.result !== undefined ? { data: v.result } : { error: String(v?.error?.message ?? t.slice(0, 200)) };
+  } catch {
+    const m = t.match(/"message":\{"t":1,"s":"((?:[^"\\]|\\.)*)"\}/);
+    return { error: m ? JSON.parse(`"${m[1]}"`) : t.slice(0, 200) };
+  }
+};
+async function get(p, file, exp, data) {
+  const payload = JSON.stringify(await toJSONAsync({ data }));
+  const res = await fetch(`${APP}/_serverFn/${fnId(file, exp)}?payload=${encodeURIComponent(payload)}`,
+    { headers: { "x-tsr-serverFn": "true", accept: "application/json", authorization: `Bearer ${p.token}` } });
+  return decode(await res.text());
+}
+async function post(p, file, exp, data) {
+  const res = await fetch(`${APP}/_serverFn/${fnId(file, exp)}`, {
+    method: "POST",
+    headers: { "x-tsr-serverFn": "true", accept: "application/json", "content-type": "application/json", authorization: `Bearer ${p.token}` },
+    body: JSON.stringify(await toJSONAsync({ data })),
+  });
+  return decode(await res.text());
+}
+async function persona(label) {
+  const email = `tdd-quizsess-${label}-${stamp}@example.test`;
+  const { data: u, error } = await svc.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true,
+    user_metadata: { display_name: `TDD ${label}`, organization: "KKP", job_title: "Staf", phone: "+6281234567890" } });
+  if (error) throw new Error(error.message);
+  users.push(u.user.id);
+  const c = createClient(URL_, ANON, { auth: { persistSession: false } });
+  const { data: s, error: se } = await c.auth.signInWithPassword({ email, password: PASSWORD });
+  if (se) throw new Error(se.message);
+  const db = createClient(URL_, ANON, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${s.session.access_token}` } } });
+  return { id: u.user.id, token: s.session.access_token, db };
+}
+
+const QUIZ = [
+  { id: 1, question: "Front part of a ship?", options: ["Stern", "Bow", "Hull", "Deck"], correctAnswer: 1 },
+  { id: 2, question: "Back part of a ship?", options: ["Bow", "Mast", "Stern", "Keel"], correctAnswer: 2 },
+  { id: 3, question: "Left side of a ship?", options: ["Port", "Starboard", "Aft", "Bridge"], correctAnswer: 0 },
+  { id: 4, question: "Another word for ship?", options: ["Net", "Wave", "Island", "Vessel"], correctAnswer: 3 },
+  { id: 5, question: "A mangrove is a ...?", options: ["Fish", "Coastal tree", "Engine", "Tool"], correctAnswer: 1 },
+];
+const KEY_TEXT = Object.fromEntries(QUIZ.map((q) => [q.id, q.options[q.correctAnswer]]));
+const openRows = async (uid) =>
+  (await svc.from("module_quiz_sessions").select("id").eq("user_id", uid).eq("module_id", moduleId).eq("status", "open")).data ?? [];
+const shiftDeadline = async (uid, seconds) => {
+  const at = new Date(Date.now() + seconds * 1000).toISOString();
+  const r = await svc.from("module_quiz_sessions").update({ deadline_at: at }).eq("user_id", uid).eq("module_id", moduleId).eq("status", "open");
+  if (r.error) throw new Error(`shift: ${r.error.message}`);
+};
+
+await fetch(APP + LEARN); // dev mode registers the server functions once the module is loaded
+await fetch(APP + SESSION);
+try {
+  const author = await persona("author");
+  const a = await persona("a");
+  const b = await persona("b");
+  const outsider = await persona("x");
+  const { data: mod, error } = await svc.from("module_registry").insert({
+    source_type: "external_submission", created_by: author.id, original_contributor_id: author.id,
+    title: `TDD Sesi Kuis ${stamp}`, summary: "uji", estimated_learning_hours: 1, language: "English",
+    verification_status: "governance_verified", visibility: "public", current_status: "published",
+    publication_date: new Date().toISOString(),
+    assessment_approach: { method: "Kuis", passing_score: 70, time_limit_minutes: 30 },
+    metadata: { quiz_questions: QUIZ },
+  }).select("id").single();
+  if (error) throw new Error(`module_registry: ${error.message}`);
+  moduleId = mod.id;
+  for (const p of [a, b]) {
+    const r = await svc.from("course_enrollment_applications").insert({ user_id: p.id, course_id: moduleId, course_title: "TDD Sesi Kuis", status: "approved" });
+    if (r.error) throw new Error(`course_enrollment_applications: ${r.error.message}`);
+  }
+  const content = await get(a, LEARN, "getEnrolledModuleContent", { moduleId });
+  if (content.error) throw new Error(content.error);
+  const qa = content.data.quizQuestions;
+  const perfect = qa.map((q) => q.options.indexOf(KEY_TEXT[q.id]));
+  check(content.data.quizTimeLimitMinutes === 30, "ruang belajar menerima batas waktu 30 menit");
+
+  console.log("Mulai dan lanjutkan");
+  const g0 = await post(a, SESSION, "getModuleQuizSession", { moduleId });
+  check(!g0.error && g0.data === null, "belum mulai: tidak ada sesi (waktu belum berjalan)");
+  const noSession = await post(a, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfect, orderVersion: "u1" });
+  check(Boolean(noSession.error), `kuis berbatas waktu tanpa sesi ditolak ("${noSession.error?.slice(0, 60)}…")`);
+  const starts = await Promise.all([1, 2, 3].map(() => post(a, SESSION, "startModuleQuizSession", { moduleId })));
+  const ids = new Set(starts.map((s) => s.data?.id));
+  check(starts.every((s) => !s.error) && ids.size === 1, "tiga klik Mulai bersamaan -> satu sesi yang sama");
+  check((await openRows(a.id)).length === 1, "database: tepat satu sesi terbuka");
+  const s1 = starts[0].data;
+  const mins = (Date.parse(s1.deadlineAt) - Date.parse(s1.startedAt)) / 60000;
+  check(s1.questionCount === 5 && Math.abs(mins - 30) < 0.01, `sesi 5 soal, tenggat = mulai + ${mins} menit`);
+
+  await post(a, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfect[0], currentIndex: 0 });
+  await post(a, SESSION, "saveModuleQuizAnswer", { moduleId, index: 2, choice: perfect[2], currentIndex: 3 });
+  const sv = await post(a, SESSION, "saveModuleQuizAnswer", { moduleId, index: null, choice: null, currentIndex: 4 });
+  check(sv.data?.saved === true, "jawaban dan posisi soal tersimpan");
+  const resumed = await post(a, SESSION, "getModuleQuizSession", { moduleId });
+  check(resumed.data?.id === s1.id && resumed.data.answers["0"] === perfect[0] && resumed.data.answers["2"] === perfect[2] && resumed.data.currentIndex === 4,
+    "muat ulang: sesi, jawaban, dan soal terakhir kembali (tidak mulai dari awal)");
+  const again = await post(a, SESSION, "startModuleQuizSession", { moduleId });
+  check(again.data?.id === s1.id && again.data.deadlineAt === s1.deadlineAt, "Mulai lagi setelah refresh: tenggat tidak berulang");
+  const bad = await post(a, SESSION, "saveModuleQuizAnswer", { moduleId, index: 9, choice: 0, currentIndex: 0 });
+  check(Boolean(bad.error), "jawaban untuk soal yang tidak ada ditolak");
+
+  console.log("Kirim");
+  const partial = await post(a, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: [perfect[0], null, perfect[2], null, null], orderVersion: "u1", session: true });
+  check(Boolean(partial.error) && /Jawab semua/.test(partial.error), "belum semua dijawab (waktu masih ada) ditolak");
+  check((await openRows(a.id)).length === 1, "sesi dibuka kembali setelah penolakan (jawaban tidak hilang)");
+  const [d1, d2] = await Promise.all([
+    post(a, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfect, orderVersion: "u1", session: true }),
+    post(a, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfect, orderVersion: "u1", session: true }),
+  ]);
+  const ok = [d1, d2].filter((d) => !d.error);
+  check(ok.length === 1 && ok[0].data.score === 100, "kirim ganda bersamaan: tepat satu dinilai (100)");
+  const { count: attemptsA } = await svc.from("module_quiz_attempts").select("id", { count: "exact", head: true }).eq("user_id", a.id).eq("module_code", moduleId);
+  check(attemptsA === 1, `database: ${attemptsA} percobaan tercatat untuk peserta A`);
+  check((await openRows(a.id)).length === 0, "sesi A tertutup setelah dinilai");
+
+  console.log("Waktu habis");
+  await post(b, SESSION, "startModuleQuizSession", { moduleId });
+  await post(b, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfect[0], currentIndex: 0 });
+  await post(b, SESSION, "saveModuleQuizAnswer", { moduleId, index: 1, choice: perfect[1], currentIndex: 1 });
+  await post(b, SESSION, "saveModuleQuizAnswer", { moduleId, index: 2, choice: perfect[2], currentIndex: 2 });
+  await shiftDeadline(b.id, -10);
+  const lateSave = await post(b, SESSION, "saveModuleQuizAnswer", { moduleId, index: 3, choice: perfect[3], currentIndex: 3 });
+  check(lateSave.data?.saved === false && lateSave.data.reason === "time_up", "jawaban sesudah tenggat ditolak (time_up)");
+  const tu = await post(b, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: [perfect[0], perfect[1], perfect[2], null, null], orderVersion: "u1", session: true });
+  check(!tu.error && tu.data.score === 60, `kirim otomatis saat waktu habis: soal kosong dinilai salah (nilai ${tu.data?.score})`);
+
+  await post(b, SESSION, "startModuleQuizSession", { moduleId });
+  await post(b, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfect[0], currentIndex: 0 });
+  await shiftDeadline(b.id, -120);
+  const late = await post(b, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfect, orderVersion: "u1", session: true });
+  check(!late.error && late.data.score === 20, `terlambat 2 menit: dinilai dari jawaban tersimpan saja, bukan kiriman browser (nilai ${late.data?.score})`);
+
+  console.log("Hak akses dan RLS");
+  const deny = await post(outsider, SESSION, "startModuleQuizSession", { moduleId });
+  check(Boolean(deny.error) && (await openRows(outsider.id)).length === 0, "bukan peserta modul: tidak bisa memulai");
+  await post(b, SESSION, "startModuleQuizSession", { moduleId });
+  const mine = await a.db.from("module_quiz_sessions").select("user_id").eq("module_id", moduleId);
+  check(!mine.error && mine.data.every((r) => r.user_id === a.id), "peserta A hanya membaca sesinya sendiri");
+  const write = await a.db.from("module_quiz_sessions").update({ deadline_at: new Date(Date.now() + 864e5).toISOString() }).eq("user_id", a.id).select("id");
+  check(Boolean(write.error) || (write.data ?? []).length === 0, "peserta tidak bisa mengubah tenggat sendiri");
+
+  console.log("Modul tanpa batas waktu");
+  await svc.from("module_registry").update({ assessment_approach: { method: "Kuis", passing_score: 70 } }).eq("id", moduleId);
+  const nb = await post(b, SESSION, "startModuleQuizSession", { moduleId });
+  check(!nb.error && nb.data.deadlineAt === null && nb.data.timeLimitMinutes === null, "batas waktu dihapus trainer: sesi lama ditinggalkan, sesi baru tanpa tenggat");
+  const legacy = await post(b, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: QUIZ.map((q) => q.correctAnswer) });
+  check(!legacy.error && legacy.data.score === 100, "tab lama (tanpa sesi, tanpa versi urutan) tetap dinilai bila tanpa batas waktu");
+} catch (err) {
+  failed++;
+  console.error("  FAIL (error)", err.message);
+} finally {
+  if (moduleId) {
+    await svc.from("module_quiz_sessions").delete().eq("module_id", moduleId);
+    await svc.from("course_enrollment_applications").delete().eq("course_id", moduleId);
+    await svc.from("module_registry").delete().eq("id", moduleId);
+  }
+  for (const id of users) {
+    const { error } = await svc.auth.admin.deleteUser(id);
+    if (error) await svc.auth.admin.deleteUser(id);
+  }
+  console.log(`  (bersih: modul uji dan ${users.length} akun uji dihapus)`);
+}
+console.log(`\n${passed} lulus, ${failed} gagal`);
+process.exit(failed ? 1 : 0);
