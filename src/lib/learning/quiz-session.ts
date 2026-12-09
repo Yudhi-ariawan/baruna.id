@@ -99,14 +99,30 @@ export function normalizeQuizSession(raw: unknown): QuizSessionState | null {
   };
 }
 
+/** Jadwal buka-tutup kuis dari Admin/Operator (migrasi 20261209030000). */
+export type QuizSchedule = { opensAt: string | null; closesAt: string | null };
+
 export type QuizStatus = {
   attemptsUsed: number;
   /** null = tanpa batas. */
   maxAttempts: number | null;
   passed: boolean;
+  /** null = tanpa jadwal (kuis bisa dimulai kapan saja). */
+  schedule: QuizSchedule | null;
+  /** Jam server saat status dibaca (untuk hitung mundur jadwal). */
+  serverNow: string | null;
   /** Sesi yang bisa dilanjutkan; null bila belum mulai atau kesempatan habis. */
   session: QuizSessionState | null;
 };
+
+const isoOrNull = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null);
+
+export function normalizeQuizSchedule(raw: unknown): QuizSchedule | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const s = { opensAt: isoOrNull(r.opensAt), closesAt: isoOrNull(r.closesAt) };
+  return s.opensAt || s.closesAt ? s : null;
+}
 
 /** Membaca jsonb dari module_quiz_status. */
 export function normalizeQuizStatus(raw: unknown): QuizStatus {
@@ -116,8 +132,43 @@ export function normalizeQuizStatus(raw: unknown): QuizStatus {
     attemptsUsed: Number.isInteger(used) && used >= 0 ? used : 0,
     maxAttempts: parseQuizMaxAttempts(r.maxAttempts),
     passed: r.passed === true,
+    schedule: normalizeQuizSchedule(r.schedule),
+    serverNow: isoOrNull(r.serverNow),
     session: normalizeQuizSession(r.session),
   };
+}
+
+/** Posisi saat ini terhadap jadwal (memakai jam server: clientNow - skew). */
+export function scheduleState(schedule: QuizSchedule | null, serverNowMs: number): "none" | "before" | "open" | "closed" {
+  if (!schedule) return "none";
+  if (schedule.opensAt && serverNowMs < Date.parse(schedule.opensAt)) return "before";
+  if (schedule.closesAt && serverNowMs >= Date.parse(schedule.closesAt)) return "closed";
+  return "open";
+}
+
+/** Isian <input type="datetime-local"> dibaca sebagai WIB: "2026-12-10T09:00" -> ISO +07:00. */
+export function wibInputToIso(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const iso = `${value}:00+07:00`;
+  return Number.isFinite(Date.parse(iso)) ? new Date(iso).toISOString() : null;
+}
+
+/** ISO -> isian datetime-local dalam WIB (kebalikan wibInputToIso). */
+export function isoToWibInput(iso: string | null): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  return new Date(t + 7 * 3600_000).toISOString().slice(0, 16);
+}
+
+const WIB_LABEL = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+/** "Kam, 10 Des 2026 09.00 WIB". */
+export function formatWib(iso: string | null): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? `${WIB_LABEL.format(new Date(t)).replace(",", "")} WIB` : "";
 }
 
 /** Kesempatan tersisa; null = tanpa batas. */

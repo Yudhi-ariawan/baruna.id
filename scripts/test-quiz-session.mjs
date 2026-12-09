@@ -4,7 +4,12 @@ import {
   answersForGrading,
   answersToArray,
   attemptsLeft,
+  formatWib,
+  isoToWibInput,
+  normalizeQuizSchedule,
   normalizeQuizStatus,
+  scheduleState,
+  wibInputToIso,
   parseQuizMaxAttempts,
   parseShowReview,
   quizMaxAttemptsError,
@@ -69,6 +74,19 @@ const st = normalizeQuizStatus({ attemptsUsed: 1, maxAttempts: 1, passed: false,
 check(st.attemptsUsed === 1 && st.maxAttempts === 1 && st.session === null && attemptsLeft(st) === 0, "status: 1 dari 1 terpakai -> sisa 0");
 check(attemptsLeft(normalizeQuizStatus({ attemptsUsed: 4 })) === null, "tanpa batas -> sisa null");
 check(normalizeQuizStatus(null).attemptsUsed === 0, "status kosong -> 0 percobaan");
+
+console.log("Jadwal buka-tutup (WIB)");
+check(wibInputToIso("2026-12-10T09:00") === "2026-12-10T02:00:00.000Z", "isian 10 Des 09.00 WIB -> 02.00 UTC");
+check(isoToWibInput("2026-12-10T02:00:00.000Z") === "2026-12-10T09:00", "02.00 UTC -> isian 09.00 WIB (bolak-balik)");
+check(wibInputToIso("10/12/2026 09:00") === null && isoToWibInput(null) === "", "isian rusak / kosong ditolak");
+check(formatWib("2026-12-10T02:00:00Z").endsWith("09.00 WIB"), `label WIB: "${formatWib("2026-12-10T02:00:00Z")}"`);
+const sch = { opensAt: "2026-12-10T02:00:00Z", closesAt: "2026-12-10T03:30:00Z" };
+check(scheduleState(sch, Date.parse("2026-12-10T01:59:59Z")) === "before", "sedetik sebelum jam buka -> belum dibuka");
+check(scheduleState(sch, Date.parse("2026-12-10T02:00:00Z")) === "open", "tepat jam buka -> dibuka");
+check(scheduleState(sch, Date.parse("2026-12-10T03:30:00Z")) === "closed", "tepat jam tutup -> ditutup");
+check(scheduleState(null, Date.now()) === "none" && scheduleState({ opensAt: null, closesAt: sch.closesAt }, Date.parse("2026-12-09T00:00:00Z")) === "open", "tanpa jadwal / hanya jam tutup");
+check(normalizeQuizSchedule({ opensAt: null, closesAt: null }) === null && normalizeQuizSchedule({ opensAt: "x", closesAt: sch.closesAt })?.opensAt === null, "jadwal kosong -> null, tanggal rusak dibuang");
+check(normalizeQuizStatus({ schedule: sch, serverNow: "2026-12-10T01:00:00Z" }).schedule?.closesAt === sch.closesAt, "status membawa jadwal");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 if (failed) process.exit(1);

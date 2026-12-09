@@ -18,6 +18,10 @@ const ERRORS: Array<[RegExp, string]> = [
   [/quiz_question_count_invalid/, "Modul ini belum memiliki kuis resmi dari trainer."],
   [/quiz_answer_invalid/, "Jawaban tidak sesuai dengan soal. Muat ulang halaman lalu lanjutkan."],
   [/quiz_attempts_exhausted/, QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE],
+  [/quiz_not_open_yet/, "Kuis ini belum dibuka. Tunggu sampai jadwal buka."],
+  [/quiz_closed/, "Jadwal kuis ini sudah ditutup."],
+  [/quiz_schedule_order/, "Jam tutup harus sesudah jam buka."],
+  [/module_not_found/, "Modul tidak ditemukan."],
 ];
 
 export function toFriendlyQuizSessionError(message: string): string {
@@ -39,6 +43,8 @@ export async function callQuizSessionRpc<T>(supabaseAdmin: any, fn: string, args
 
 export type QuizSessionFinish = {
   found: boolean;
+  /** The module has an open/close schedule (migration 20261209030000). */
+  scheduled?: boolean;
   sessionId?: string;
   questionCount?: number;
   answers?: Record<string, number>;

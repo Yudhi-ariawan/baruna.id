@@ -119,6 +119,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Migrasi `20261209010000` (pengecek baris 108) sudah dijalankan 9 Des.
   - Bukti: `test:quiz-session` **22/22**; `test:quiz-session-live` **23/23** setelah migrasi; `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Jadwal buka–tutup kuis akhir dari Konsol (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2do):**
+  - Admin/Operator mengatur jam buka dan jam tutup (WIB) per modul di Konsol → Pemantauan Progres.
+  - Peserta tidak bisa memulai kuis di luar jadwal. Saat jadwal belum dibuka, peserta melihat hitung mundur. Di jam tutup, semua kuis yang masih dikerjakan berakhir dan jawaban terkirim otomatis.
+  - Migrasi `20261209030000` (pengecek baris 110) **belum dijalankan**.
+  - Bukti: `test:quiz-session` **39/39**; `tsc` dan `build` lulus. Bagian jadwal di `test:quiz-session-live` menunggu migrasi.
+  - **Belum diuji manual.**
 - **Batas percobaan kuis, pembahasan bisa disembunyikan, unduh nilai CSV (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dn):**
   - Trainer mengisi batas percobaan (0–10, 0 = tanpa batas) dan bisa mematikan pembahasan jawaban setelah lulus. Peserta yang kesempatannya habis tidak bisa memulai lagi.
   - Admin, operator, dan approver bisa mengunduh nilai kuis per modul (CSV) dari Konsol → Pemantauan Progres.

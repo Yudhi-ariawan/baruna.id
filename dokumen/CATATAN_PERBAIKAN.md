@@ -1718,6 +1718,45 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2do. Jadwal buka–tutup kuis akhir dari Konsol (9 Des; permintaan pemilik proyek)
+
+**Latar:** tes bahasa Inggris internal dijadwalkan pada jam tertentu, misalnya dibuka 09.00 dan ditutup 10.30 WIB. Sebelumnya kuis bisa dimulai kapan saja setelah pendaftaran disetujui.
+
+**Siapa yang mengatur:** Admin/Operator lewat Konsol, mengikuti PB-ACA-04 (Slide 23) di jalur Admin Console / Operator: "Kelola Jadwal & Materi". Trainer tidak mengaturnya di formulir modul, sehingga jadwal bisa diubah tanpa revisi dan review modul.
+
+**Rancangan** (migrasi `20261209030000_module_quiz_schedule.sql`, pengecek baris 110):
+- **Tabel `module_quiz_schedules`:**
+  - Satu jadwal per modul, berisi jam buka dan/atau jam tutup, `updated_by`, dan `updated_at`.
+  - Semua pengguna yang masuk boleh membaca, karena peserta perlu melihat jadwalnya.
+  - Perubahan hanya lewat `module_quiz_schedule_set` (service role). Server function memeriksa peran super_admin/admin/operator/approver lebih dulu.
+- **Mulai kuis** (`module_quiz_session_open`):
+  - Ditolak sebelum jam buka (`quiz_not_open_yet`) dan sesudah jam tutup (`quiz_closed`).
+  - Sesi yang sudah berjalan tetap bisa dilanjutkan sampai tenggatnya.
+- **Tenggat efektif** = yang paling awal antara (mulai + batas waktu) dan jam tutup **saat ini** (`_module_quiz_deadline`).
+  - Peserta yang mulai terlambat hanya mendapat sisa waktu sampai jam tutup.
+  - Bila admin memajukan jam tutup, sesi yang sedang berjalan ikut berakhir.
+  - Simpan jawaban, penilaian, dan tampilan memakai tenggat yang sama.
+- **Batasan tabel sesi:** aturan lama "tanpa batas waktu = tanpa tenggat" (`module_quiz_sessions_check`) diganti `module_quiz_sessions_deadline_ok`, karena jam tutup juga merupakan tenggat.
+- **`module_quiz_status`** ikut mengirim jadwal dan jam server.
+- **`module_quiz_session_finish`** mengirim tanda `scheduled`. Untuk modul berjadwal, penilaian mewajibkan sesi, sehingga tab lama tanpa sesi tidak bisa mengirim di luar jadwal.
+- Migrasi diakhiri `NOTIFY pgrst, 'reload schema'`, supaya API Supabase langsung mengenali fungsi baru (pelajaran dari 2dn).
+
+**Tampilan:**
+- **Konsol → Pemantauan Progres:** pilih modul, lalu panel "Jadwal kuis akhir (WIB)" muncul. Isinya jam buka, jam tutup, tombol simpan, tombol hapus jadwal, dan jadwal yang sedang berlaku. Isian `datetime-local` selalu dibaca sebagai WIB (`wibInputToIso`), apa pun zona waktu laptop admin.
+- **Peserta (halaman pembuka kuis):** kotak "Jadwal tes" menampilkan jam buka dan jam tutup dalam WIB.
+  - Sebelum dibuka: hitung mundur memakai jam server, dan tombol Mulai aktif sendiri tepat waktu tanpa memuat ulang halaman.
+  - Sesudah ditutup: pesan "Jadwal tes sudah ditutup".
+  - Selama dibuka: pemberitahuan bahwa semua jawaban terkirim otomatis di jam tutup.
+
+**Uji:**
+- `test:quiz-session` **39/39** (+10 cek jadwal: konversi WIB bolak-balik, status sebelum/tepat buka/tepat tutup).
+- `test:quiz-session-live` ditambah bagian jadwal (dijalankan setelah migrasi): peserta tidak bisa mengatur jadwal, urutan jam diperiksa, tidak bisa mulai sebelum buka, tenggat = jam tutup, jam tutup dimajukan ikut menutup sesi berjalan, tidak bisa mulai sesudah tutup, tab lama ditolak, dan jadwal bisa dihapus.
+- `tsc`, lint berkas baru, dan `build` lulus.
+
+**Batasan:** jadwal berlaku per modul untuk semua peserta modul itu. Jadwal per angkatan atau per kelompok peserta belum ada.
+
+---
+
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
 
 **Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.
@@ -4074,6 +4113,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207070000_payment_hardening.sql` (audit bom waktu pembayaran: tagihan biaya sertifikat yang dibatalkan bisa diterbitkan ulang dari tombol tagihan, ringkasan dan daftar kerja staf menghitung peserta lulus yang sertifikatnya tertahan; daftar kerja staf menghitung profil sekali per offering dan membatasi bukti menunggu 50 dengan total). Lihat bagian 2dj. **Jalankan setelah `20261207060000`.** Pengecek: baris 107.
 - `20261209010000_module_quiz_sessions.sql` (sesi kuis akhir modul: tabel `module_quiz_sessions` dengan satu sesi terbuka per peserta per modul, batas waktu dari `assessment_approach.time_limit_minutes`, jawaban tersimpan per soal, jawaban sesudah tenggat ditolak, kirim ganda dinilai sekali; fungsi `module_quiz_session_get/open/save/finish/reopen` khusus service role). Lihat bagian 2dm. **Jalankan setelah `20261202010000`** (memakai `_module_video_assert_access` dan `module_video_quiz_ready`). Pengecek: baris 108.
 - `20261209020000_module_quiz_attempt_limit.sql` (batas percobaan kuis akhir dari `assessment_approach.max_attempts` 1–10: `module_quiz_session_open` menolak memulai bila kesempatan habis; `module_quiz_status` untuk halaman pembuka kuis). Lihat bagian 2dn. **Jalankan setelah `20261209010000`.** Pengecek: baris 109.
+- `20261209030000_module_quiz_schedule.sql` (jadwal buka–tutup kuis akhir dari Konsol: tabel `module_quiz_schedules`, mulai kuis ditolak di luar jadwal, tenggat efektif = paling awal antara batas waktu dan jam tutup, penilaian modul berjadwal wajib lewat sesi, `module_quiz_schedule_set`). Lihat bagian 2do. **Jalankan setelah `20261209020000`.** Pengecek: baris 110.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

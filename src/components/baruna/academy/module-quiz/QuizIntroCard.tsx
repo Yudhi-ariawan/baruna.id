@@ -1,5 +1,7 @@
 import { CheckCircle2, Clock, ListChecks, Lock, Play, Repeat, RotateCcw, Save, Target } from "lucide-react";
+import { scheduleState, type QuizSchedule } from "@/lib/learning/quiz-session";
 import type { QuizText } from "./quiz-text";
+import { QuizScheduleNotice } from "./QuizScheduleNotice";
 
 /** Start screen: what the quiz is, the rules, and Start / Resume. The timer starts only on press. */
 export function QuizIntroCard({
@@ -8,6 +10,8 @@ export function QuizIntroCard({
   passingScore,
   timeLimitMinutes,
   attempts,
+  schedule,
+  serverNowMs,
   resumeAnswered,
   starting,
   disabled,
@@ -19,6 +23,9 @@ export function QuizIntroCard({
   timeLimitMinutes: number | null;
   /** Attempts used and the limit (null = no limit). */
   attempts: { used: number; max: number | null };
+  /** Open/close schedule from the Konsol (null = none) and the server clock. */
+  schedule: QuizSchedule | null;
+  serverNowMs: number;
   /** Answers already saved in an open session; null = no open session. */
   resumeAnswered: number | null;
   starting: boolean;
@@ -27,6 +34,8 @@ export function QuizIntroCard({
 }) {
   const resuming = resumeAnswered !== null;
   const exhausted = attempts.max !== null && attempts.used >= attempts.max && !resuming;
+  const slot = scheduleState(schedule, serverNowMs);
+  const outsideSchedule = !resuming && (slot === "before" || slot === "closed");
   const facts = [
     { icon: ListChecks, label: text.questions(questionCount) },
     { icon: Clock, label: timeLimitMinutes ? text.minutes(timeLimitMinutes) : text.noLimit },
@@ -64,6 +73,10 @@ export function QuizIntroCard({
           )}
         </ul>
 
+        {schedule && slot !== "none" && !exhausted && (
+          <QuizScheduleNotice text={text} schedule={schedule} state={slot} serverNowMs={serverNowMs} />
+        )}
+
         {exhausted && attempts.max !== null && (
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
             <p className="flex items-center gap-2 font-bold text-destructive"><Lock className="h-4 w-4" /> {text.exhaustedTitle}</p>
@@ -80,7 +93,7 @@ export function QuizIntroCard({
         <button
           type="button"
           onClick={onStart}
-          disabled={disabled || starting || exhausted}
+          disabled={disabled || starting || exhausted || outsideSchedule}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marine px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-marine/90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
         >
           {resuming ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}

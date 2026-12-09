@@ -68,6 +68,14 @@ export function quizText(isId: boolean) {
           `Anda sudah memakai ${max} dari ${max} percobaan. Hubungi admin atau trainer bila perlu kesempatan tambahan.`,
         attemptsLeftNote: (n: number) => (n > 0 ? `Sisa kesempatan: ${n} kali.` : "Kesempatan Anda sudah habis."),
         reviewHidden: "Pembahasan jawaban tidak ditampilkan untuk kuis ini.",
+        scheduleTitle: "Jadwal tes",
+        opensAt: (w: string) => `Dibuka ${w}`,
+        closesAt: (w: string) => `Ditutup ${w}`,
+        opensIn: "Tes dibuka dalam",
+        notOpenYet: "Tombol Mulai aktif otomatis saat jadwal buka tiba. Tidak perlu memuat ulang halaman.",
+        closedTitle: "Jadwal tes sudah ditutup",
+        closedBody: "Kuis tidak bisa dimulai lagi. Hubungi admin bila Anda belum sempat mengerjakan.",
+        closeNote: "Semua jawaban terkirim otomatis di jam tutup, walaupun waktu pengerjaan Anda belum habis.",
       }
     : {
         title: "Module Final Quiz",
@@ -136,6 +144,14 @@ export function quizText(isId: boolean) {
           `You have used ${max} of ${max} attempts. Contact the admin or trainer if you need another attempt.`,
         attemptsLeftNote: (n: number) => (n > 0 ? `Attempts left: ${n}.` : "You have no attempts left."),
         reviewHidden: "The answer review is not shown for this quiz.",
+        scheduleTitle: "Test schedule",
+        opensAt: (w: string) => `Opens ${w}`,
+        closesAt: (w: string) => `Closes ${w}`,
+        opensIn: "The test opens in",
+        notOpenYet: "The Start button turns on by itself when the test opens. No need to reload the page.",
+        closedTitle: "The test is closed",
+        closedBody: "The quiz can no longer be started. Contact the admin if you did not get to take it.",
+        closeNote: "All answers are submitted automatically at closing time, even if your own time is not up.",
       };
 }
 

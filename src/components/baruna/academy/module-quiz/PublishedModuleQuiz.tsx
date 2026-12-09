@@ -190,6 +190,8 @@ export function PublishedModuleQuiz({
           passingScore={passingScore}
           timeLimitMinutes={timeLimitMinutes}
           attempts={quiz.attempts}
+          schedule={quiz.schedule}
+          serverNowMs={quiz.serverNowMs}
           resumeAnswered={null}
           starting={quiz.starting}
           disabled={videoLocked}

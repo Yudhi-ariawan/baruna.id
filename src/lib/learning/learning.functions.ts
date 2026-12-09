@@ -627,7 +627,8 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     const showReview = parseShowReview(assessment.show_review);
     const session = await finishQuizSession(supabaseAdmin, context.userId, data.moduleId);
     if (session === null && timeLimit) throw new Error(QUIZ_SESSION_MIGRATION_MESSAGE);
-    if (session && !session.found && (timeLimit || data.session)) {
+    // A scheduled module (20261209030000) also needs a session: no submit outside the schedule.
+    if (session && !session.found && (timeLimit || data.session || session.scheduled)) {
       throw new Error("Jawaban kuis ini sudah dikirim, atau sesi kuis belum dimulai. Muat ulang halaman untuk melihat hasilnya.");
     }
     const open = session?.found ? session : null;

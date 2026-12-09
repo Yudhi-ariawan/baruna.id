@@ -6,6 +6,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Download, LineChart, RefreshC
 import { exportModuleQuizScores } from "@/lib/admin/quiz-scores.functions";
 import { quizScoresCsv, quizScoresFileName } from "@/lib/admin/quiz-scores-csv";
 import { downloadCsv } from "@/lib/reports/management-report";
+import { QuizSchedulePanel } from "@/components/baruna/console/QuizSchedulePanel";
 import {
   FOLLOW_UP_RULES,
   listLearningProgress,
@@ -116,7 +117,10 @@ function LearningProgressPage() {
       )}
 
       {courseId && data && (
-        <QuizScoresDownload courseId={courseId} courseTitle={data.courses.find((c) => c.courseId === courseId)?.courseTitle ?? courseId} />
+        <>
+          <QuizScoresDownload courseId={courseId} courseTitle={data.courses.find((c) => c.courseId === courseId)?.courseTitle ?? courseId} />
+          <QuizSchedulePanel courseId={courseId} />
+        </>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

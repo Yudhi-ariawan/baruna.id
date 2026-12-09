@@ -8,7 +8,13 @@ import {
   saveModuleQuizAnswer,
   startModuleQuizSession,
 } from "@/lib/learning/quiz-session.functions";
-import { answersToArray, clockSkewMs, remainingSeconds, type QuizSessionState } from "@/lib/learning/quiz-session";
+import {
+  answersToArray,
+  clockSkewMs,
+  remainingSeconds,
+  type QuizSchedule,
+  type QuizSessionState,
+} from "@/lib/learning/quiz-session";
 
 export type QuizAttempts = { used: number; max: number | null };
 
@@ -21,6 +27,10 @@ export type QuizSessionController = {
   session: QuizSessionState | null;
   /** Attempts used and the trainer's limit (null = no limit). */
   attempts: QuizAttempts;
+  /** Open/close schedule from the Konsol (null = none). */
+  schedule: QuizSchedule | null;
+  /** Current time on the server clock (browser clock corrected), ms. */
+  serverNowMs: number;
   answers: Array<number | null>;
   current: number;
   /** Seconds left; null = no time limit or no session. */
@@ -52,6 +62,7 @@ export function useModuleQuizSession(opts: {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [session, setSession] = useState<QuizSessionState | null>(null);
   const [attempts, setAttempts] = useState<QuizAttempts>({ used: 0, max: null });
+  const [schedule, setSchedule] = useState<QuizSchedule | null>(null);
   const [answers, setAnswers] = useState<Array<number | null>>(() => Array(questionCount).fill(null));
   const [current, setCurrent] = useState(0);
   const [skew, setSkew] = useState(0);
@@ -95,6 +106,8 @@ export function useModuleQuizSession(opts: {
       .then((status) => {
         if (cancelled) return;
         setAttempts({ used: status.attemptsUsed, max: status.maxAttempts });
+        setSchedule(status.schedule);
+        if (status.serverNow) setSkew(clockSkewMs(status.serverNow, Date.now()));
         const s = status.session;
         adopt(s && s.questionCount === questionCount ? s : null, Date.now());
       })
@@ -109,8 +122,8 @@ export function useModuleQuizSession(opts: {
     };
   }, [enabled, moduleId, questionCount, getFn, adopt, reloadKey]);
 
-  // One tick per second while a timed session is open.
-  const timed = Boolean(session?.deadlineAt);
+  // One tick per second while a timed session is open, or for the schedule countdown.
+  const timed = Boolean(session?.deadlineAt) || Boolean(schedule);
   useEffect(() => {
     if (!timed) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -201,6 +214,8 @@ export function useModuleQuizSession(opts: {
     loadError,
     session,
     attempts,
+    schedule,
+    serverNowMs: now - skew,
     answers,
     current,
     secondsLeft,

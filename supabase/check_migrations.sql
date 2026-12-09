@@ -498,7 +498,17 @@ WITH checks(no, migration, ok) AS (
   (109, '20261209020000_module_quiz_attempt_limit',
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_quiz_max_attempts')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_status')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open' AND prosrc LIKE '%quiz_attempts_exhausted%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open' AND prosrc LIKE '%quiz_attempts_exhausted%')),
+  (110, '20261209030000_module_quiz_schedule',
+      EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'module_quiz_schedules')
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'module_quiz_sessions_deadline_ok')
+      -- The old rule "no time limit = no deadline" must be gone (a closing time is a deadline).
+      AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'module_quiz_sessions_check')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open' AND prosrc LIKE '%quiz_not_open_yet%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_save' AND prosrc LIKE '%_module_quiz_deadline%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_finish' AND prosrc LIKE '%scheduled%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_status' AND prosrc LIKE '%schedule%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_schedule_set'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

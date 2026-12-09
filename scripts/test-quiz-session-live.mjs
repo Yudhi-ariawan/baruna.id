@@ -17,6 +17,7 @@ const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : " 
 const LEARN = "/src/lib/learning/learning.functions.ts";
 const SESSION = "/src/lib/learning/quiz-session.functions.ts";
 const SCORES = "/src/lib/admin/quiz-scores.functions.ts";
+const SCHEDULE = "/src/lib/admin/quiz-schedule.functions.ts";
 const fnId = (file, exp) => Buffer.from(JSON.stringify({ file: `${file}?tss-serverfn-split`, export: `${exp}_createServerFn_handler` })).toString("base64url");
 const decode = (t) => {
   try {
@@ -219,12 +220,60 @@ try {
   check(typeof rowsBy.a?.firstDurationMinutes === "number", `lama pengerjaan dari sesi kuis terisi (${rowsBy.a?.firstDurationMinutes} menit)`);
   const denied = await post(a, SCORES, "exportModuleQuizScores", { courseId: moduleId });
   check(Boolean(denied.error) && /Akses ditolak/.test(denied.error), "peserta biasa tidak bisa mengunduh nilai");
+
+  console.log("Jadwal buka-tutup (migrasi 20261209030000)");
+  await fetch(APP + SCHEDULE);
+  await svc.from("module_registry").update({ assessment_approach: { method: "Kuis", passing_score: 70, time_limit_minutes: 30 } }).eq("id", moduleId);
+  const e = await persona("e");
+  const f = await persona("f");
+  for (const p of [e, f]) {
+    const r = await svc.from("course_enrollment_applications").insert({ user_id: p.id, course_id: moduleId, course_title: "TDD Sesi Kuis", status: "approved", applicant_email: p.email, applicant_name: `TDD ${p.email.split("-")[2]}` });
+    if (r.error) throw new Error(`course_enrollment_applications: ${r.error.message}`);
+  }
+  const iso = (sec) => new Date(Date.now() + sec * 1000).toISOString();
+  const setSch = (who, opensAt, closesAt) => post(who, SCHEDULE, "setModuleQuizSchedule", { courseId: moduleId, opensAt, closesAt });
+  const notStaff = await setSch(e, iso(3600), null);
+  check(Boolean(notStaff.error) && /Akses ditolak/.test(notStaff.error), "peserta tidak bisa mengatur jadwal");
+  const badOrder = await setSch(admin, iso(3600), iso(60));
+  check(Boolean(badOrder.error), "jam tutup sebelum jam buka ditolak");
+  const sch1 = await setSch(admin, iso(3600), iso(7200));
+  check(!sch1.error && Boolean(sch1.data?.opensAt), "admin menyimpan jadwal (buka 1 jam lagi)");
+  const stE = await post(e, SESSION, "getModuleQuizStatus", { moduleId });
+  check(stE.data?.schedule?.opensAt && Date.parse(stE.data.schedule.opensAt) === Date.parse(sch1.data.opensAt) && typeof stE.data.serverNow === "string",
+    "peserta melihat jadwal dan jam server");
+  const early = await post(e, SESSION, "startModuleQuizSession", { moduleId });
+  check(Boolean(early.error) && /belum dibuka/.test(early.error), `sebelum jam buka: tidak bisa mulai ("${early.error}")`);
+
+  const closeAt = iso(600);
+  await setSch(admin, iso(-60), closeAt);
+  const se = await post(e, SESSION, "startModuleQuizSession", { moduleId });
+  check(!se.error && Math.abs(Date.parse(se.data.deadlineAt) - Date.parse(closeAt)) < 1000,
+    "mulai 10 menit sebelum tutup (batas 30 menit): tenggat = jam tutup");
+  const contentE = await get(e, LEARN, "getEnrolledModuleContent", { moduleId });
+  const perfectE = contentE.data.quizQuestions.map((q) => q.options.indexOf(KEY_TEXT[q.id]));
+  await post(e, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfectE[0], currentIndex: 0 });
+  await setSch(admin, iso(-60), iso(-10)); // admin menutup lebih awal
+  const afterClose = await post(e, SESSION, "saveModuleQuizAnswer", { moduleId, index: 1, choice: perfectE[1], currentIndex: 1 });
+  check(afterClose.data?.saved === false && afterClose.data.reason === "time_up", "jam tutup dimajukan admin: sesi berjalan ikut berakhir");
+  const ge = await post(e, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: [perfectE[0], null, null, null, null], orderVersion: "u1", session: true });
+  check(!ge.error && ge.data.score === 20, `kirim otomatis di jam tutup diterima (nilai ${ge.data?.score})`);
+  const lateStart = await post(f, SESSION, "startModuleQuizSession", { moduleId });
+  check(Boolean(lateStart.error) && /ditutup/.test(lateStart.error), `sesudah jam tutup: tidak bisa mulai ("${lateStart.error}")`);
+  const contentF = await get(f, LEARN, "getEnrolledModuleContent", { moduleId });
+  const perfectF = contentF.data.quizQuestions.map((q) => q.options.indexOf(KEY_TEXT[q.id]));
+  await svc.from("module_registry").update({ assessment_approach: { method: "Kuis", passing_score: 70 } }).eq("id", moduleId);
+  const sneakF = await post(f, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfectF, orderVersion: "u1" });
+  check(Boolean(sneakF.error), "modul berjadwal tanpa batas waktu: tab lama tanpa sesi tetap ditolak");
+  const cleared = await setSch(admin, null, null);
+  const stF = await post(f, SESSION, "getModuleQuizStatus", { moduleId });
+  check(!cleared.error && cleared.data === null && stF.data?.schedule === null, "jadwal dihapus: kuis bisa dimulai kapan saja lagi");
 } catch (err) {
   failed++;
   console.error("  FAIL (error)", err.message);
 } finally {
   if (moduleId) {
     await svc.from("module_quiz_sessions").delete().eq("module_id", moduleId);
+    await svc.from("module_quiz_schedules").delete().eq("module_id", moduleId);
     await svc.from("course_enrollment_applications").delete().eq("course_id", moduleId);
     await svc.from("module_registry").delete().eq("id", moduleId);
   }
