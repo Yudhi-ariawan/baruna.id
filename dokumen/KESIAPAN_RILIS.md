@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 2 Desember 2026, mencakup pekerjaan sampai 2 Desember)
+# Kesiapan Rilis BARUNA (diperbarui 9 Desember 2026, mencakup pekerjaan sampai 9 Desember)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -11,12 +11,13 @@ Halaman `/kesiapanrilis` menampilkan dokumen ini sebagai papan: bagian A (butir 
 Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di database, bukan hanya di tampilan.
 "Vibe coding" bukan alasannya; alasannya adalah apa yang belum dibuktikan (bagian C).
 
-Status pemeriksaan terakhir (2 Des, laptop):
-- semua migrasi sampai `20261201030000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
-- migrasi `20261202010000` (video interaktif + batas video 50 MB) sudah dijalankan 2 Des; uji langsungnya 46/46;
-- pengecek `check_migrations.sql` kini 107 baris (semua sudah dijalankan di intern-update, terakhir 107 pada 7 Des);
-- `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus; 0 akun uji tertinggal;
-- database `main` belum dicek. Migrasi 92–99 harus dijalankan di sana sebelum merge.
+Status pemeriksaan terakhir (9 Des, laptop):
+- semua migrasi sampai `20261209040000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
+- pengecek `check_migrations.sql` kini **111 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des oleh pemilik proyek, semuanya OK;
+- `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus (`test:quiz-session-live` 62/62, simulasi 30 peserta 0 gagal); 0 akun uji tertinggal;
+- database `main` belum dicek. Migrasi 92–111 harus dijalankan di sana sebelum merge.
+
+Pemakaian terdekat: **tes bahasa Inggris internal kantor** (±20–30 peserta, kuis saja, server di laptop kantor; CATATAN_PERBAIKAN 2dm–2dr). Fitur dan simulasinya sudah lulus. Yang tersisa sebelum hari H: uji manual pemilik proyek, gladi kecil di Wi-Fi kantor, dan pembersihan akun uji dari modul tes. Pegangan petugas: SOP hari tes (dokumen pribadi).
 
 Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah berjalan di branch/database `main`. Hal ini belum diverifikasi dari sisi intern-update.
 
@@ -131,7 +132,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Selama kuis berjalan, soal tidak bisa disalin, dipotong, diklik kanan, diseret, atau dicetak.
   - Peserta tetap melihat nilainya sendiri (terakhir dan terbaik) di halaman kuis setelah muat ulang, termasuk ketika kesempatannya sudah habis.
   - Tanpa migrasi baru.
-  - Bukti: `test:quiz-session-live` **52/52**, `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
+  - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Tambah waktu kuis saat gangguan (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dr):**
   - Admin/Operator bisa menambah waktu untuk semua peserta yang sedang mengerjakan lewat Konsol → Pemantauan Progres → panel jadwal → "Tambah waktu semua peserta". Jam tutup ikut mundur, dan layar peserta menyesuaikan dalam ±30 detik tanpa muat ulang.
@@ -459,6 +460,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Program Academy, belum:** *certificate model* per Course Offering (Slide 26) dan jenis sertifikat lain, yang butuh data kehadiran dan asesmen (Slide 23); modul masih ditandai selesai oleh peserta sendiri, belum wajib lulus kuis/penilaian (Slide 24), jadi sertifikat tetap berlabel "CONTOH / BELUM RESMI"; hanya sertifikat kelulusan yang tersedia (jenis lain menunggu aturan); dari alur pendaftaran (Slide 22): seleksi/skor dan waitlist (unggah dokumen dan minta perbaikan sudah ada sejak 10 Nov), daftar dokumen wajib per offering menunggu mentor, berkas unggahan yang tidak terpakai dibersihkan dengan perintah manual `cleanup:enrollment-documents` (belum terjadwal otomatis); aturan "Wajib hak akses khusus" masih ditutup; pembayaran belum ada (course mandiri hanya "Gratis"; course angkatan mencatat penanggung biaya tanpa tarif atau tagihan); desain dan isi STTP resmi (tanda tangan, stempel, format nomor) belum ada; isi pertanyaan template evaluasi dikelola lewat SQL; pembersihan sampul dijalankan manual; Webinar dan Workshop masih data contoh. Rencana di CATATAN_PERBAIKAN akhir 2al dan 2ao.
 - ~~Celah keamanan kritis di kerangka aplikasi~~ **SELESAI 18 Nov** (CATATAN_PERBAIKAN 2bo).
 - **Sisa advisori keamanan tingkat tinggi (18 Nov, CATATAN_PERBAIKAN 2bo):** `zod` 3 bisa kehabisan memori saat memvalidasi data yang sangat besar. Perbaikannya butuh migrasi ke `zod` 4, versi besar yang dijadwalkan tersendiri. Sisanya alat build dan pengembangan yang tidak berjalan saat aplikasi melayani pengguna.
+- **Nilai kuis per peserta untuk trainer (9 Des, menunggu keputusan pemilik proyek):** saat ini trainer hanya melihat angka ringkasan di Learner Statistics. Nilai per peserta (CSV) hanya bisa diunduh Admin/Operator/Approver. Usulan: trainer bisa mengunduh nilai peserta modul miliknya sendiri, berisi nama, instansi, dan nilai, tanpa email.
 - **Teknis:** `types.ts` disinkronkan manual (menunggu `npx supabase login`).
 - **Operasional:** database `main` belum diperiksa dan belum menerima migrasi (ranah mentor).
 
@@ -467,6 +469,9 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 
 1. **Lintas device:** course dari Course Offering (pendaftaran, progres, evaluasi akhir, sertifikat) ikut berpindah perangkat karena seluruhnya di database (9 Nov). Kursus mandiri lama ikut berpindah lewat sinkronisasi ke server (tombol "Sinkronkan dari Akun Cloud"). Full Training dan AZA **tidak**: progres dan sertifikatnya hanya di browser tempat belajar (menunggu keputusan nasib program lama, P4).
 2. **Banyak user bersamaan:** uji beban 17 Nov (CATATAN_PERBAIKAN 2bi): 50 pengguna bersamaan selama 2 menit ke Supabase intern-update, 5.082 permintaan, **0 error**, tanpa *rate limit*, p95 299 ms. Supavisor tidak berlaku karena aplikasi hanya memakai supabase-js lewat HTTPS. Yang belum: server aplikasi di hosting Lovable belum ikut diuji, dan cadangan data perlu dicek pemilik proyek di Supabase Dashboard.
+   - **Simulasi tes kuis 9 Des (CATATAN_PERBAIKAN 2dq):** 30 peserta lewat build produksi di laptop menghasilkan 717 permintaan dengan 0 gagal, dan 30/30 nilai tercatat.
+   - Ditemukan batas baru: login 31 akun pada detik yang sama dari satu IP (satu kantor) ditolak Supabase. Bila login tersebar dalam 60 detik, tidak ada yang ditolak.
+   - Wi-Fi kantor dan laptop sungguhan belum diuji; perlu gladi.
 3. **Berbagai perangkat dan browser:** tampilan di HP dan browser lain belum diuji.
 4. **Berbagai role:** diuji lewat skrip dan database, belum oleh orang lewat browser dengan akun nyata. Yang secara khusus belum diuji manual: P3 (modul dinamis), P5 (form biodata, halaman Akun, unggah foto), P6 (kursus mandiri di dua perangkat), keputusan Knowledge Hub, dan fitur 22–23 Okt (pembaruan profil expert, pembaruan publikasi, riwayat versi, Tambah User, Data Master).
 5. **Sertifikat** masih contoh; belum ada template, nomor, dan aturan resmi.
@@ -494,6 +499,13 @@ Semua temuan audit 10 Nov sudah diperbaiki dan dipindah ke bagian A. Yang masih 
   - Perbaikan cepat: samakan batas di aplikasi menjadi 50 MB. Batas yang lebih besar bergantung pada paket Supabase atau penyimpanan video lain (keputusan mentor). Menyangkut fitur video interaktif yang diminta trainer.
   - **Sudah diperbaiki di kode (2 Des, CATATAN 2cw):** formulir, pesan error, dan pemeriksa server kini 50 MB. Bucket dan pemeriksa database ikut 50 MB lewat migrasi `20261202010000` (pengecek baris 97), sudah dijalankan 2 Des (uji langsung 46/46). Unggahan video kini bisa dilanjutkan bila koneksi putus, tanpa menaikkan batas.
   - Masih perlu keputusan mentor: video sekitar 1 jam tidak muat 50 MB dengan kualitas layak. Pilihannya durasi video dipendekkan (sekitar 15–25 menit), paket Supabase dinaikkan, atau layanan video khusus. Kuota transfer bulanan juga perlu dicek.
+
+- **Login serentak dari satu jaringan kantor ditolak Supabase (9 Des, CATATAN_PERBAIKAN 2dq):**
+  - Saat 31 akun login pada detik yang sama dari satu IP, Supabase menjawab "Request rate limit reached", meskipun batas sign-in sudah dinaikkan ke 300 per 5 menit.
+  - Aplikasi kini menampilkan pesan yang jelas ("Terlalu banyak percobaan masuk…").
+  - Penanganan operasional: peserta login bergiliran 10–15 menit sebelum tes. Bila login tersebar dalam 60 detik, tidak ada yang ditolak.
+  - Ini batas layanan, bukan bug kode.
+- **Pencegahan salin soal hanya di dalam aplikasi (9 Des, CATATAN_PERBAIKAN 2dp):** tangkapan layar atau foto dengan HP tetap mungkin, jadi tetap perlu pengawasan ruangan.
 
 - **Error hidrasi React bila bahasa Indonesia dipilih (18 Nov, CATATAN_PERBAIKAN 2br):** di semua halaman publik, termasuk Beranda dan About, browser mencatat *React error #418* bila pengguna pernah memilih bahasa Indonesia. Dengan bahasa Inggris atau tanpa pilihan, tidak ada error. Penyebabnya, `LanguageContext` membaca pilihan bahasa dari `localStorage` saat render pertama, sehingga teks dari server (Inggris) berbeda dengan teks di browser (Indonesia). Halaman tetap tampil benar karena React merender ulang di browser, tetapi kerja ganda ini memperlambat tampilan pertama. Ditemukan saat uji CMS; masalah ini sudah ada sebelumnya dan belum diperbaiki.
 
