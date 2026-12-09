@@ -1750,7 +1750,9 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Uji:**
 - `test:quiz-session` **39/39** (+10 cek jadwal: konversi WIB bolak-balik, status sebelum/tepat buka/tepat tutup).
-- `test:quiz-session-live` ditambah bagian jadwal (dijalankan setelah migrasi): peserta tidak bisa mengatur jadwal, urutan jam diperiksa, tidak bisa mulai sebelum buka, tenggat = jam tutup, jam tutup dimajukan ikut menutup sesi berjalan, tidak bisa mulai sesudah tutup, tab lama ditolak, dan jadwal bisa dihapus.
+- `test:quiz-session-live` ditambah bagian jadwal: peserta tidak bisa mengatur jadwal, urutan jam diperiksa, tidak bisa mulai sebelum buka, tenggat = jam tutup, jam tutup dimajukan ikut menutup sesi berjalan, tidak bisa mulai sesudah tutup, tab lama ditolak, dan jadwal bisa dihapus.
+  - Setelah migrasi dijalankan (9 Des): **46/46**, termasuk 11 cek jadwal.
+  - Regresi `test:quiz-shuffle-live`: 10/10.
 - `tsc`, lint berkas baru, dan `build` lulus.
 
 **Batasan:** jadwal berlaku per modul untuk semua peserta modul itu. Jadwal per angkatan atau per kelompok peserta belum ada.
