@@ -12,6 +12,7 @@ import {
   answersToArray,
   clockSkewMs,
   remainingSeconds,
+  type QuizOwnScores,
   type QuizSchedule,
   type QuizSessionState,
 } from "@/lib/learning/quiz-session";
@@ -29,6 +30,8 @@ export type QuizSessionController = {
   attempts: QuizAttempts;
   /** Open/close schedule from the Konsol (null = none). */
   schedule: QuizSchedule | null;
+  /** The participant's own recorded scores (null = none yet). */
+  scores: QuizOwnScores | null;
   /** Current time on the server clock (browser clock corrected), ms. */
   serverNowMs: number;
   answers: Array<number | null>;
@@ -63,6 +66,7 @@ export function useModuleQuizSession(opts: {
   const [session, setSession] = useState<QuizSessionState | null>(null);
   const [attempts, setAttempts] = useState<QuizAttempts>({ used: 0, max: null });
   const [schedule, setSchedule] = useState<QuizSchedule | null>(null);
+  const [scores, setScores] = useState<QuizOwnScores | null>(null);
   const [answers, setAnswers] = useState<Array<number | null>>(() => Array(questionCount).fill(null));
   const [current, setCurrent] = useState(0);
   const [skew, setSkew] = useState(0);
@@ -107,6 +111,7 @@ export function useModuleQuizSession(opts: {
         if (cancelled) return;
         setAttempts({ used: status.attemptsUsed, max: status.maxAttempts });
         setSchedule(status.schedule);
+        setScores(status.scores ?? null);
         if (status.serverNow) setSkew(clockSkewMs(status.serverNow, Date.now()));
         const s = status.session;
         adopt(s && s.questionCount === questionCount ? s : null, Date.now());
@@ -230,6 +235,7 @@ export function useModuleQuizSession(opts: {
     session,
     attempts,
     schedule,
+    scores,
     serverNowMs: now - skew,
     answers,
     current,

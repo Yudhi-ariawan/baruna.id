@@ -200,6 +200,8 @@ try {
   check(!gc.error && gc.data.score === 0 && gc.data.record.attemptsLeft === 0, "percobaan pertama gagal: sisa kesempatan 0");
   const st1 = await post(c, SESSION, "getModuleQuizStatus", { moduleId });
   check(st1.data?.attemptsUsed === 1 && st1.data.session === null, "status: 1 dari 1 terpakai, tidak ada sesi untuk dilanjutkan");
+  check(st1.data?.scores?.last === 0 && st1.data.scores.best === 0 && st0.data?.scores === null,
+    "nilai sendiri tetap terbaca setelah muat ulang (kesempatan habis), kosong sebelum mengerjakan");
   const again2 = await post(c, SESSION, "startModuleQuizSession", { moduleId });
   check(Boolean(again2.error) && /habis/.test(again2.error) && (await openRows(c.id)).length === 0, `kesempatan habis: tidak bisa memulai lagi ("${again2.error}")`);
   const sneak = await post(c, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfectC, orderVersion: "u1" });

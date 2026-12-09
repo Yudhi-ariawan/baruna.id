@@ -69,6 +69,9 @@ export function quizText(isId: boolean) {
           `Anda sudah memakai ${max} dari ${max} percobaan. Hubungi admin atau trainer bila perlu kesempatan tambahan.`,
         attemptsLeftNote: (n: number) => (n > 0 ? `Sisa kesempatan: ${n} kali.` : "Kesempatan Anda sudah habis."),
         reviewHidden: "Pembahasan jawaban tidak ditampilkan untuk kuis ini.",
+        yourScoreTitle: "Nilai Anda",
+        recordedScore: (last: number, best: number, attempts: number) =>
+          attempts > 1 ? `Nilai terakhir ${last}% · nilai terbaik ${best}% (${attempts} percobaan)` : `Nilai ${last}%`,
         scheduleTitle: "Jadwal tes",
         opensAt: (w: string) => `Dibuka ${w}`,
         closesAt: (w: string) => `Ditutup ${w}`,
@@ -146,6 +149,9 @@ export function quizText(isId: boolean) {
           `You have used ${max} of ${max} attempts. Contact the admin or trainer if you need another attempt.`,
         attemptsLeftNote: (n: number) => (n > 0 ? `Attempts left: ${n}.` : "You have no attempts left."),
         reviewHidden: "The answer review is not shown for this quiz.",
+        yourScoreTitle: "Your score",
+        recordedScore: (last: number, best: number, attempts: number) =>
+          attempts > 1 ? `Last score ${last}% · best score ${best}% (${attempts} attempts)` : `Score ${last}%`,
         scheduleTitle: "Test schedule",
         opensAt: (w: string) => `Opens ${w}`,
         closesAt: (w: string) => `Closes ${w}`,

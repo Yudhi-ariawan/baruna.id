@@ -1789,6 +1789,11 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
    - Area kuis tidak bisa diblok (`select-none`) dan disembunyikan saat dicetak.
    - Peserta mendapat pesan "Soal kuis tidak dapat disalin selama tes berlangsung." Pesan muncul paling sering sekali per 4 detik.
    - Batasan: ini penghalang di browser, bukan jaminan. Tangkapan layar atau foto dengan HP tetap mungkin. Pengamanan nilai tetap di server (urutan acak per peserta, kunci tidak dikirim).
+5. **Nilai hilang dari layar peserta setelah muat ulang:**
+   - Sebelumnya peserta yang gagal dan kesempatannya habis hanya melihat nilainya sesaat setelah mengirim. Setelah muat ulang, yang tampil hanya "Kesempatan habis" tanpa nilai.
+   - Perbaikan: `getModuleQuizStatus` ikut mengirim nilai terakhir dan nilai terbaik peserta itu sendiri (`scores`, dari `module_quiz_attempts` milik pengguna yang masuk saja).
+   - Kartu pembuka kuis menampilkan kotak "Nilai Anda", hijau bila lulus dan kuning bila belum.
+   - `test:quiz-session-live` **53/53** (+1 cek).
 
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).

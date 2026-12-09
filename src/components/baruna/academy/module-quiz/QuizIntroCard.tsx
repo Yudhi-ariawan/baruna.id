@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, ListChecks, Lock, Play, Repeat, RotateCcw, Save, Target } from "lucide-react";
-import { scheduleState, type QuizSchedule } from "@/lib/learning/quiz-session";
+import { scheduleState, type QuizOwnScores, type QuizSchedule } from "@/lib/learning/quiz-session";
 import type { QuizText } from "./quiz-text";
 import { QuizScheduleNotice } from "./QuizScheduleNotice";
 
@@ -11,6 +11,7 @@ export function QuizIntroCard({
   timeLimitMinutes,
   attempts,
   schedule,
+  scores,
   serverNowMs,
   resumeAnswered,
   starting,
@@ -25,6 +26,8 @@ export function QuizIntroCard({
   attempts: { used: number; max: number | null };
   /** Open/close schedule from the Konsol (null = none) and the server clock. */
   schedule: QuizSchedule | null;
+  /** The participant's own recorded scores (null = none yet). */
+  scores?: QuizOwnScores | null;
   serverNowMs: number;
   /** Answers already saved in an open session; null = no open session. */
   resumeAnswered: number | null;
@@ -72,6 +75,15 @@ export function QuizIntroCard({
             <li className="flex gap-2.5"><Repeat className="mt-0.5 h-4 w-4 shrink-0 text-marine" />{text.ruleAttempts(attempts.max)}</li>
           )}
         </ul>
+
+        {scores && (
+          <div className={`rounded-xl border px-4 py-3 text-sm ${scores.best >= passingScore ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"}`}>
+            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{text.yourScoreTitle}</p>
+            <p className={`mt-0.5 font-display text-lg font-extrabold ${scores.best >= passingScore ? "text-emerald-800" : "text-amber-900"}`}>
+              {text.recordedScore(scores.last, scores.best, attempts.used)}
+            </p>
+          </div>
+        )}
 
         {schedule && slot !== "none" && !exhausted && (
           <QuizScheduleNotice text={text} schedule={schedule} state={slot} serverNowMs={serverNowMs} />

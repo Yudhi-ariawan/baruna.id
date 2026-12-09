@@ -197,6 +197,7 @@ export function PublishedModuleQuiz({
           timeLimitMinutes={timeLimitMinutes}
           attempts={quiz.attempts}
           schedule={quiz.schedule}
+          scores={quiz.scores}
           serverNowMs={quiz.serverNowMs}
           resumeAnswered={null}
           starting={quiz.starting}

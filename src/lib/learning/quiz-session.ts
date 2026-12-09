@@ -113,7 +113,11 @@ export type QuizStatus = {
   serverNow: string | null;
   /** Sesi yang bisa dilanjutkan; null bila belum mulai atau kesempatan habis. */
   session: QuizSessionState | null;
+  /** Nilai peserta sendiri dari percobaan yang tercatat server; null bila belum ada. */
+  scores?: QuizOwnScores | null;
 };
+
+export type QuizOwnScores = { last: number; best: number; passingAttempt: boolean };
 
 const isoOrNull = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null);
 

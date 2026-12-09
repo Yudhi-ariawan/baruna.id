@@ -24,11 +24,32 @@ export const getModuleQuizStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<QuizStatus> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { callQuizSessionRpc } = await import("./quiz-session.server");
-    const raw = await callQuizSessionRpc<unknown>(supabaseAdmin, "module_quiz_status", {
-      _uid: context.userId,
-      _module_id: data.moduleId,
-    });
-    return normalizeQuizStatus(raw);
+    const [raw, attempts] = await Promise.all([
+      callQuizSessionRpc<unknown>(supabaseAdmin, "module_quiz_status", {
+        _uid: context.userId,
+        _module_id: data.moduleId,
+      }),
+      // The participant's own recorded scores, so the score stays visible after a reload
+      // (also when no attempt is left). Never anyone else's rows.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabaseAdmin as any)
+        .from("module_quiz_attempts")
+        .select("score, passed, created_at")
+        .eq("user_id", context.userId)
+        .eq("module_code", data.moduleId)
+        .order("created_at", { ascending: true })
+        .limit(50),
+    ]);
+    const status = normalizeQuizStatus(raw);
+    const rows = ((attempts?.data ?? []) as Array<{ score: number; passed: boolean }>).filter((r) => Number.isFinite(Number(r.score)));
+    status.scores = rows.length
+      ? {
+          last: Number(rows[rows.length - 1].score),
+          best: Math.max(...rows.map((r) => Number(r.score))),
+          passingAttempt: rows.some((r) => r.passed),
+        }
+      : null;
+    return status;
   });
 
 /**
