@@ -30,6 +30,34 @@ export function quizTimeLimitError(value: unknown, isId: boolean): string | unde
   return undefined;
 }
 
+/** Batas percobaan yang boleh diisi trainer. Sama dengan aturan database (20261209020000). */
+export const QUIZ_MAX_ATTEMPTS_LIMIT = 10;
+
+/** Batas percobaan dari assessment_approach.max_attempts; null = tanpa batas. */
+export function parseQuizMaxAttempts(raw: unknown): number | null {
+  const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.trim() : "";
+  if (!/^\d{1,2}$/.test(text)) return null;
+  const n = Number(text);
+  return n >= 1 && n <= QUIZ_MAX_ATTEMPTS_LIMIT ? n : null;
+}
+
+/** Pesan validasi isian trainer (0 atau kosong = tanpa batas). */
+export function quizMaxAttemptsError(value: unknown, isId: boolean): string | undefined {
+  if (value === "" || value === null || value === undefined) return undefined;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > QUIZ_MAX_ATTEMPTS_LIMIT) {
+    return isId
+      ? `Batas percobaan 0–${QUIZ_MAX_ATTEMPTS_LIMIT} (0 = tanpa batas).`
+      : `Attempt limit must be 0–${QUIZ_MAX_ATTEMPTS_LIMIT} (0 = no limit).`;
+  }
+  return undefined;
+}
+
+/** Pembahasan (kunci jawaban) setelah lulus; bawaan ditampilkan, kecuali trainer mematikannya. */
+export function parseShowReview(raw: unknown): boolean {
+  return raw !== false && raw !== "false";
+}
+
 export type QuizSessionState = {
   id: string;
   questionCount: number;
@@ -69,6 +97,32 @@ export function normalizeQuizSession(raw: unknown): QuizSessionState | null {
     answers,
     currentIndex: Number.isInteger(current) ? Math.min(Math.max(current, 0), count - 1) : 0,
   };
+}
+
+export type QuizStatus = {
+  attemptsUsed: number;
+  /** null = tanpa batas. */
+  maxAttempts: number | null;
+  passed: boolean;
+  /** Sesi yang bisa dilanjutkan; null bila belum mulai atau kesempatan habis. */
+  session: QuizSessionState | null;
+};
+
+/** Membaca jsonb dari module_quiz_status. */
+export function normalizeQuizStatus(raw: unknown): QuizStatus {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const used = Number(r.attemptsUsed);
+  return {
+    attemptsUsed: Number.isInteger(used) && used >= 0 ? used : 0,
+    maxAttempts: parseQuizMaxAttempts(r.maxAttempts),
+    passed: r.passed === true,
+    session: normalizeQuizSession(r.session),
+  };
+}
+
+/** Kesempatan tersisa; null = tanpa batas. */
+export function attemptsLeft(status: Pick<QuizStatus, "attemptsUsed" | "maxAttempts">): number | null {
+  return status.maxAttempts === null ? null : Math.max(0, status.maxAttempts - status.attemptsUsed);
 }
 
 /**

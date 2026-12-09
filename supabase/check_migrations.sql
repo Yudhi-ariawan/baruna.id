@@ -494,7 +494,11 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open' AND prosrc LIKE '%module_video_quiz_ready%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_save' AND prosrc LIKE '%5 seconds%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_finish' AND prosrc LIKE '%60 seconds%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_reopen'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_reopen')),
+  (109, '20261209020000_module_quiz_attempt_limit',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_module_quiz_max_attempts')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_status')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open' AND prosrc LIKE '%quiz_attempts_exhausted%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

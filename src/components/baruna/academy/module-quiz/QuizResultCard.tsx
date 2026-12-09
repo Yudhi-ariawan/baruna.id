@@ -15,6 +15,8 @@ export function QuizResultCard({
   score,
   passingScore,
   review,
+  attemptsLeft,
+  reviewHidden,
   onRetake,
   onCertificate,
 }: {
@@ -22,6 +24,10 @@ export function QuizResultCard({
   score: number;
   passingScore: number;
   review: QuizReview | null;
+  /** Attempts left after this one; null = no limit / unknown. */
+  attemptsLeft?: number | null;
+  /** Passed, but the trainer hides the answer review. */
+  reviewHidden?: boolean;
   onRetake?: () => void;
   onCertificate?: () => void;
 }) {
@@ -59,6 +65,10 @@ export function QuizResultCard({
               <p className="mt-2 text-sm font-semibold text-navy">{text.correctCount(correct, review.results.length)}</p>
             )}
             <p className="mt-1 text-sm text-muted-foreground">{passed ? text.passedNote : text.failedNote(passingScore)}</p>
+            {!passed && attemptsLeft !== null && attemptsLeft !== undefined && (
+              <p className={`mt-1 text-xs font-semibold ${attemptsLeft > 0 ? "text-navy" : "text-destructive"}`}>{text.attemptsLeftNote(attemptsLeft)}</p>
+            )}
+            {passed && reviewHidden && <p className="mt-1 text-xs text-muted-foreground">{text.reviewHidden}</p>}
             <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
               {passed && onCertificate && (
                 <button type="button" onClick={onCertificate}
@@ -66,7 +76,7 @@ export function QuizResultCard({
                   <Award className="h-4 w-4" /> {text.openCertificate}
                 </button>
               )}
-              {!passed && onRetake && (
+              {!passed && onRetake && attemptsLeft !== 0 && (
                 <button type="button" onClick={onRetake}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-5 py-2.5 text-xs font-bold text-white shadow-soft transition hover:bg-marine/90">
                   <RotateCcw className="h-4 w-4" /> {text.retake}

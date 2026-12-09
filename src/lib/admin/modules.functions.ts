@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { parseQuizTimeLimit } from "@/lib/learning/quiz-session";
+import { parseQuizMaxAttempts, parseQuizTimeLimit, parseShowReview } from "@/lib/learning/quiz-session";
 
 const DecisionType = z.enum(["approve", "return_for_revision", "reject", "archive", "restore"]);
 
@@ -55,6 +55,10 @@ export type AdminModuleDetail = AdminModuleItem & {
   passingScore: number | null;
   /** Final quiz time limit (minutes); null = no limit. */
   quizTimeLimitMinutes: number | null;
+  /** Final quiz attempt limit; null = no limit. */
+  quizMaxAttempts: number | null;
+  /** Answer review shown after a pass. */
+  quizShowReview: boolean;
   copyrightHolder: string | null;
   licensing: string | null;
   rationale: string | null;
@@ -573,6 +577,8 @@ export const getAdminModuleDetail = createServerFn({ method: "GET" })
       assessmentMethod: typeof assessment.method === "string" ? assessment.method : null,
       passingScore: typeof assessment.passing_score === "number" ? assessment.passing_score : null,
       quizTimeLimitMinutes: parseQuizTimeLimit(assessment.time_limit_minutes),
+      quizMaxAttempts: parseQuizMaxAttempts(assessment.max_attempts),
+      quizShowReview: parseShowReview(assessment.show_review),
       copyrightHolder: typeof metadata.copyright_holder === "string" ? metadata.copyright_holder : (profile?.display_name ?? null),
       licensing: typeof metadata.licensing === "string" ? metadata.licensing : null,
       rationale: typeof payload.rationale === "string" ? payload.rationale : null,

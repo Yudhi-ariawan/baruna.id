@@ -6,7 +6,9 @@
 import { COURSE_ACCESS_DENIED_MESSAGE } from "./course-access.server";
 
 export const QUIZ_SESSION_MIGRATION_MESSAGE =
-  "Fitur sesi kuis membutuhkan migrasi database 20261209010000. Jalankan supabase/check_migrations.sql.";
+  "Fitur sesi kuis membutuhkan migrasi database 20261209010000 dan 20261209020000. Jalankan supabase/check_migrations.sql.";
+
+export const QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE = "Kesempatan mengerjakan kuis ini sudah habis.";
 
 const ERRORS: Array<[RegExp, string]> = [
   [/Could not find the function|schema cache/, QUIZ_SESSION_MIGRATION_MESSAGE],
@@ -15,6 +17,7 @@ const ERRORS: Array<[RegExp, string]> = [
   [/quiz_video_not_done/, "Tonton video pembelajaran sampai selesai (termasuk kuis sela) sebelum mengerjakan kuis akhir."],
   [/quiz_question_count_invalid/, "Modul ini belum memiliki kuis resmi dari trainer."],
   [/quiz_answer_invalid/, "Jawaban tidak sesuai dengan soal. Muat ulang halaman lalu lanjutkan."],
+  [/quiz_attempts_exhausted/, QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE],
 ];
 
 export function toFriendlyQuizSessionError(message: string): string {

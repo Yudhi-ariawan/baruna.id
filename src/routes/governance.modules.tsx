@@ -823,6 +823,8 @@ function ModuleDetailModal({
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Batas waktu kuis akhir: {detail.quizTimeLimitMinutes ? `${detail.quizTimeLimitMinutes} menit` : "tanpa batas"}
+                      {" · "}Percobaan: {detail.quizMaxAttempts ? `${detail.quizMaxAttempts} kali` : "tanpa batas"}
+                      {" · "}Pembahasan setelah lulus: {detail.quizShowReview ? "ditampilkan" : "disembunyikan"}
                     </p>
                   </div>
                 </div>

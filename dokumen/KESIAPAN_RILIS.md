@@ -116,8 +116,14 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Trainer bisa mengisi batas waktu kuis akhir (0–300 menit, 0 = tanpa batas) di langkah 2 formulir modul; admin melihatnya saat review.
   - Peserta mengerjakan satu soal per layar dengan panel nomor soal, penghitung waktu, dan status simpan. Waktu berjalan sejak tombol Mulai dan tidak berulang bila halaman dimuat ulang. Saat waktu habis, jawaban terkirim otomatis.
   - Setiap jawaban langsung tersimpan di server: refresh, tab tertutup, atau pindah perangkat melanjutkan dari soal terakhir. Kirim ganda hanya dinilai sekali.
-  - Migrasi `20261209010000` (pengecek baris 108) **belum dijalankan**.
-  - Bukti: `test:quiz-session` **22/22**; `tsc` dan `build` lulus. `test:quiz-session-live` menunggu migrasi.
+  - Migrasi `20261209010000` (pengecek baris 108) sudah dijalankan 9 Des.
+  - Bukti: `test:quiz-session` **22/22**; `test:quiz-session-live` **23/23** setelah migrasi; `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
+- **Batas percobaan kuis, pembahasan bisa disembunyikan, unduh nilai CSV (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dn):**
+  - Trainer mengisi batas percobaan (0–10, 0 = tanpa batas) dan bisa mematikan pembahasan jawaban setelah lulus. Peserta yang kesempatannya habis tidak bisa memulai lagi.
+  - Admin, operator, dan approver bisa mengunduh nilai kuis per modul (CSV) dari Konsol → Pemantauan Progres.
+  - Migrasi `20261209020000` (pengecek baris 109) **belum dijalankan**.
+  - Bukti: `test:quiz-session` **29/29**, `test:quiz-scores-csv` **8/8**; `tsc` dan `build` lulus. `test:quiz-session-live` (35 cek) menunggu migrasi.
   - **Belum diuji manual.**
 - **Login tidak gagal lagi bila diketik sebelum halaman selesai dimuat (8 Des, temuan gladi otomatis 30 peserta, CATATAN_PERBAIKAN 2dl):**
   - Di Wi-Fi lambat, email dan kata sandi yang diketik sebelum JavaScript aktif kini tetap terkirim. Sebelumnya tombol Masuk gagal dengan `missing email or phone` walaupun email terlihat di kolom.

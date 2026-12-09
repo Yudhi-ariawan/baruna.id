@@ -10,22 +10,25 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { normalizeQuizSession, type QuizSessionState } from "./quiz-session";
+import { normalizeQuizSession, normalizeQuizStatus, type QuizSessionState, type QuizStatus } from "./quiz-session";
 
 const ModuleRef = z.object({ moduleId: z.string().uuid() });
 
-/** Sesi yang masih terbuka (untuk melanjutkan), atau null. Tidak memulai waktu. */
-export const getModuleQuizSession = createServerFn({ method: "POST" })
+/**
+ * Halaman pembuka kuis: percobaan terpakai, batas percobaan (migrasi 20261209020000),
+ * status lulus, dan sesi yang bisa dilanjutkan (null bila belum mulai). Tidak memulai waktu.
+ */
+export const getModuleQuizStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d) => ModuleRef.parse(d))
-  .handler(async ({ data, context }): Promise<QuizSessionState | null> => {
+  .handler(async ({ data, context }): Promise<QuizStatus> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { callQuizSessionRpc } = await import("./quiz-session.server");
-    const raw = await callQuizSessionRpc<unknown>(supabaseAdmin, "module_quiz_session_get", {
+    const raw = await callQuizSessionRpc<unknown>(supabaseAdmin, "module_quiz_status", {
       _uid: context.userId,
       _module_id: data.moduleId,
     });
-    return normalizeQuizSession(raw);
+    return normalizeQuizStatus(raw);
   });
 
 /**

@@ -2,7 +2,10 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertCircle, AlertTriangle, CheckCircle2, LineChart, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Download, LineChart, RefreshCw, Search } from "lucide-react";
+import { exportModuleQuizScores } from "@/lib/admin/quiz-scores.functions";
+import { quizScoresCsv, quizScoresFileName } from "@/lib/admin/quiz-scores-csv";
+import { downloadCsv } from "@/lib/reports/management-report";
 import {
   FOLLOW_UP_RULES,
   listLearningProgress,
@@ -112,6 +115,10 @@ function LearningProgressPage() {
         </section>
       )}
 
+      {courseId && data && (
+        <QuizScoresDownload courseId={courseId} courseTitle={data.courses.find((c) => c.courseId === courseId)?.courseTitle ?? courseId} />
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => (
           <button key={f.id} onClick={() => { setFilter(f.id); setPage(1); }}
@@ -156,6 +163,37 @@ function LearningProgressPage() {
           <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Berikutnya</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Nilai kuis akhir modul terpilih sebagai CSV (satu baris per peserta yang disetujui). */
+function QuizScoresDownload({ courseId, courseTitle }: { courseId: string; courseTitle: string }) {
+  const exportFn = useServerFn(exportModuleQuizScores);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const download = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await exportFn({ data: { courseId } });
+      downloadCsv(quizScoresFileName(data.courseTitle, data.generatedAt), quizScoresCsv(data));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nilai gagal diunduh.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-marine/30 bg-marine/5 px-4 py-3">
+      <p className="text-xs text-navy">
+        Modul terpilih: <strong>{courseTitle}</strong>. Unduh nilai kuis akhir semua peserta yang disetujui (nilai pertama, terbaik, terakhir, waktu kirim, lama pengerjaan).
+      </p>
+      <button onClick={download} disabled={busy}
+        className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-60">
+        <Download className="h-3.5 w-3.5" /> {busy ? "Menyiapkan…" : "Unduh nilai (CSV)"}
+      </button>
+      {error && <p className="w-full text-xs text-destructive">{error}</p>}
     </div>
   );
 }

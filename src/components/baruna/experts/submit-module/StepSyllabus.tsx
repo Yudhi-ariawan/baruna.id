@@ -4,7 +4,7 @@ import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import { Section, Grid, Field, inp } from "./FormPrimitives";
 import { fieldErrorCls } from "@/components/baruna/forms/field-errors";
 import type { ModuleFormFields, UpdateField } from "./config";
-import { QUIZ_TIME_LIMIT_MAX_MINUTES } from "@/lib/learning/quiz-session";
+import { QUIZ_MAX_ATTEMPTS_LIMIT, QUIZ_TIME_LIMIT_MAX_MINUTES } from "@/lib/learning/quiz-session";
 
 export function StepSyllabus({
   isId,
@@ -120,7 +120,46 @@ export function StepSyllabus({
                 : "0 = no limit. The server counts from when the participant presses Start; reloading does not reset it, and answers are submitted automatically when time is up."}
             </p>
           </Field>
+          <Field
+            label={isId ? "Batas Percobaan Kuis Akhir" : "Final Quiz Attempt Limit"}
+            name="maxAttempts"
+            error={errors.maxAttempts}
+          >
+            <input
+              type="number"
+              min={0}
+              max={QUIZ_MAX_ATTEMPTS_LIMIT}
+              step={1}
+              value={formFields.maxAttempts}
+              onChange={(e) => updateField("maxAttempts", e.target.value === "" ? 0 : Number(e.target.value))}
+              className={inp + fieldErrorCls(errors.maxAttempts)}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {isId
+                ? "0 = tanpa batas. Isi 1 untuk tes yang hanya boleh dikerjakan sekali; peserta yang kesempatannya habis tidak bisa memulai lagi."
+                : "0 = no limit. Use 1 for a test that may be taken only once; a participant with no attempt left cannot start again."}
+            </p>
+          </Field>
         </Grid>
+
+        <label className="mt-4 flex items-start gap-2.5 rounded-xl border border-border bg-muted/20 p-3 text-sm">
+          <input
+            type="checkbox"
+            checked={formFields.showReview !== false}
+            onChange={(e) => updateField("showReview", e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-marine"
+          />
+          <span>
+            <span className="font-semibold text-navy">
+              {isId ? "Tampilkan pembahasan jawaban setelah peserta lulus" : "Show the answer review after a participant passes"}
+            </span>
+            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+              {isId
+                ? "Matikan untuk tes yang dikerjakan bersamaan, supaya peserta yang selesai lebih dulu tidak bisa membagikan kunci jawaban."
+                : "Turn off for a test taken at the same time, so those who finish first cannot share the answer key."}
+            </span>
+          </span>
+        </label>
 
         <div className="mt-6 pt-5 border-t border-border" data-field="quiz">
           <FieldError msg={errors.quiz} />

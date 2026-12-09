@@ -4,11 +4,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  getModuleQuizSession,
+  getModuleQuizStatus,
   saveModuleQuizAnswer,
   startModuleQuizSession,
 } from "@/lib/learning/quiz-session.functions";
 import { answersToArray, clockSkewMs, remainingSeconds, type QuizSessionState } from "@/lib/learning/quiz-session";
+
+export type QuizAttempts = { used: number; max: number | null };
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -17,6 +19,8 @@ export type QuizSessionController = {
   loading: boolean;
   loadError: string | null;
   session: QuizSessionState | null;
+  /** Attempts used and the trainer's limit (null = no limit). */
+  attempts: QuizAttempts;
   answers: Array<number | null>;
   current: number;
   /** Seconds left; null = no time limit or no session. */
@@ -40,13 +44,14 @@ export function useModuleQuizSession(opts: {
   onError: (message: string) => void;
 }): QuizSessionController {
   const { moduleId, questionCount, enabled } = opts;
-  const getFn = useServerFn(getModuleQuizSession);
+  const getFn = useServerFn(getModuleQuizStatus);
   const startFn = useServerFn(startModuleQuizSession);
   const saveFn = useServerFn(saveModuleQuizAnswer);
 
   const [loading, setLoading] = useState(enabled);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [session, setSession] = useState<QuizSessionState | null>(null);
+  const [attempts, setAttempts] = useState<QuizAttempts>({ used: 0, max: null });
   const [answers, setAnswers] = useState<Array<number | null>>(() => Array(questionCount).fill(null));
   const [current, setCurrent] = useState(0);
   const [skew, setSkew] = useState(0);
@@ -76,7 +81,8 @@ export function useModuleQuizSession(opts: {
     [questionCount],
   );
 
-  // Look up an open session (resume after reload / on another device). Never starts the clock.
+  // Attempts left and an open session to resume (after reload / on another device).
+  // Never starts the clock.
   useEffect(() => {
     if (!enabled) {
       setLoading(false);
@@ -86,8 +92,11 @@ export function useModuleQuizSession(opts: {
     setLoading(true);
     setLoadError(null);
     getFn({ data: { moduleId } })
-      .then((s) => {
-        if (!cancelled) adopt(s && s.questionCount === questionCount ? s : null, Date.now());
+      .then((status) => {
+        if (cancelled) return;
+        setAttempts({ used: status.attemptsUsed, max: status.maxAttempts });
+        const s = status.session;
+        adopt(s && s.questionCount === questionCount ? s : null, Date.now());
       })
       .catch((err) => {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : "Gagal memuat sesi kuis.");
@@ -191,6 +200,7 @@ export function useModuleQuizSession(opts: {
     loading,
     loadError,
     session,
+    attempts,
     answers,
     current,
     secondsLeft,

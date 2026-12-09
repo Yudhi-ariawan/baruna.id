@@ -5,7 +5,7 @@
 // copyright holder was marked required but never checked; it is now.
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import type { ModuleFormFields } from "./config";
-import { quizTimeLimitError } from "@/lib/learning/quiz-session";
+import { quizMaxAttemptsError, quizTimeLimitError } from "@/lib/learning/quiz-session";
 
 export type ModuleFieldErrors = Record<string, string>;
 
@@ -15,13 +15,13 @@ export function moduleFormLabels(isId: boolean): Record<string, string> {
         title: "Judul modul", topic: "Topik", competency: "Bidang kompetensi", hours: "Jam pembelajaran",
         language: "Bahasa pengantar", targetParticipants: "Target peserta", summary: "Ringkasan",
         objectives: "Tujuan pembelajaran", outcomes: "Capaian kompetensi", assessment: "Metode penilaian",
-        passingScore: "Nilai kelulusan", timeLimitMinutes: "Batas waktu kuis", quiz: "Soal kuis", copyrightHolder: "Pemegang hak cipta", declarations: "Pernyataan etika",
+        passingScore: "Nilai kelulusan", timeLimitMinutes: "Batas waktu kuis", maxAttempts: "Batas percobaan kuis", quiz: "Soal kuis", copyrightHolder: "Pemegang hak cipta", declarations: "Pernyataan etika",
       }
     : {
         title: "Module title", topic: "Topic", competency: "Competency domain", hours: "Learning hours",
         language: "Instruction language", targetParticipants: "Target audience", summary: "Summary",
         objectives: "Learning objectives", outcomes: "Expected outcomes", assessment: "Assessment method",
-        passingScore: "Passing score", timeLimitMinutes: "Quiz time limit", quiz: "Quiz questions", copyrightHolder: "Copyright holder", declarations: "Ethics declarations",
+        passingScore: "Passing score", timeLimitMinutes: "Quiz time limit", maxAttempts: "Quiz attempt limit", quiz: "Quiz questions", copyrightHolder: "Copyright holder", declarations: "Ethics declarations",
       };
 }
 
@@ -78,6 +78,8 @@ export function moduleStepErrors(
     if (!Number.isFinite(s) || s < 0 || s > 100) e.passingScore = t("Nilai kelulusan 0–100.", "Passing score must be 0–100.");
     const limit = quizTimeLimitError(f.timeLimitMinutes, isId);
     if (limit) e.timeLimitMinutes = limit;
+    const attempts = quizMaxAttemptsError(f.maxAttempts, isId);
+    if (attempts) e.maxAttempts = attempts;
     const problems = quizProblems(quiz, isId);
     if (problems.length) e.quiz = problems.join(" ");
   }

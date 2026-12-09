@@ -66,11 +66,15 @@ export type ModuleFormFields = {
   passingScore: number;
   /** Final quiz time limit in minutes; 0 = no limit (assessment_approach.time_limit_minutes). */
   timeLimitMinutes: number;
+  /** Final quiz attempt limit; 0 = no limit (assessment_approach.max_attempts). */
+  maxAttempts: number;
+  /** Show the answer review after a pass (assessment_approach.show_review). */
+  showReview: boolean;
   copyrightHolder: string;
   licensing: string;
 };
 
-export type UpdateField = (key: keyof ModuleFormFields, val: string | number) => void;
+export type UpdateField = (key: keyof ModuleFormFields, val: string | number | boolean) => void;
 
 export const STEPS = [
   {

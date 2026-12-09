@@ -618,9 +618,13 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
     // Quiz session (migration 20261209010000, PB-ACA-04 "Assessment Submission"): closing
     // it is atomic, so a double submit cannot record two attempts; a timed quiz must have
     // one; a late submit is graded from the answers the server saved before the deadline.
-    const { parseQuizTimeLimit, answersForGrading } = await import("./quiz-session");
-    const { finishQuizSession, reopenQuizSession, QUIZ_SESSION_MIGRATION_MESSAGE } = await import("./quiz-session.server");
+    const { parseQuizTimeLimit, parseQuizMaxAttempts, parseShowReview, answersForGrading } = await import("./quiz-session");
+    const { finishQuizSession, reopenQuizSession, QUIZ_SESSION_MIGRATION_MESSAGE, QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE } =
+      await import("./quiz-session.server");
     const timeLimit = parseQuizTimeLimit(assessment.time_limit_minutes);
+    // Set by the trainer (migration 20261209020000); enforced by learning_record_quiz_attempt.
+    const maxAttempts = parseQuizMaxAttempts(assessment.max_attempts);
+    const showReview = parseShowReview(assessment.show_review);
     const session = await finishQuizSession(supabaseAdmin, context.userId, data.moduleId);
     if (session === null && timeLimit) throw new Error(QUIZ_SESSION_MIGRATION_MESSAGE);
     if (session && !session.found && (timeLimit || data.session)) {
@@ -665,14 +669,17 @@ export const gradePublishedModuleQuiz = createServerFn({ method: "POST" })
         correct: correctCount,
         total: results.length,
         passMark: passingScore,
-        maxAttempts: null,
+        maxAttempts,
         title: (mod as { title?: string | null }).title ?? null,
         hours: (mod as { estimated_learning_hours?: number | null }).estimated_learning_hours ?? null,
       });
-      return { score, passed, passingScore, results: passed ? results : null, record };
+      // The trainer may hide the answer review (simultaneous test: keys must not be shared).
+      return { score, passed, passingScore, results: passed && showReview ? results : null, record };
     } catch (err) {
-      // Nothing was recorded: give the participant their session (and answers) back.
-      if (open?.sessionId) await reopenQuizSession(supabaseAdmin, context.userId, open.sessionId);
+      // Nothing was recorded: give the participant their session (and answers) back,
+      // unless no attempt is left (the session could never be graded).
+      const exhausted = err instanceof Error && err.message === QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE;
+      if (open?.sessionId && !exhausted) await reopenQuizSession(supabaseAdmin, context.userId, open.sessionId);
       throw err;
     }
   });

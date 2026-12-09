@@ -148,6 +148,8 @@ function SubmitModulePage() {
     assessment: "Kuis Pilihan Ganda & Studi Kasus",
     passingScore: 70,
     timeLimitMinutes: 0,
+    maxAttempts: 0,
+    showReview: true,
     copyrightHolder: "",
     licensing: "CC BY-NC-SA 4.0",
   });
@@ -197,7 +199,12 @@ function SubmitModulePage() {
     step: currentStep,
     apply: (snap: ModuleFormSnapshot) => {
       // Copies saved before 9 Des have no time limit field.
-      setFormFields({ ...snap.fields, timeLimitMinutes: Number(snap.fields.timeLimitMinutes) || 0 });
+      setFormFields({
+        ...snap.fields,
+        timeLimitMinutes: Number(snap.fields.timeLimitMinutes) || 0,
+        maxAttempts: Number(snap.fields.maxAttempts) || 0,
+        showReview: snap.fields.showReview !== false,
+      });
       setQuizQuestions(snap.quiz);
       setVideoUrl(snap.videoUrl);
       setInteractive({
@@ -221,7 +228,7 @@ function SubmitModulePage() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [saving]);
 
-  const updateField = (key: keyof ModuleFormFields, val: string | number) => {
+  const updateField = (key: keyof ModuleFormFields, val: string | number | boolean) => {
     setFormFields((prev) => ({ ...prev, [key]: val }));
   };
 
@@ -362,6 +369,9 @@ function SubmitModulePage() {
               passing_score: Number(formFields.passingScore),
               // 0 = no limit; the database reads only 1-300 (migration 20261209010000).
               time_limit_minutes: Number(formFields.timeLimitMinutes) || 0,
+              // 0 = no limit; the database reads only 1-10 (migration 20261209020000).
+              max_attempts: Number(formFields.maxAttempts) || 0,
+              show_review: formFields.showReview !== false,
               quiz_questions: quizQuestions,
             },
             attachments: uploadedResources,

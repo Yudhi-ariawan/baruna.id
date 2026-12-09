@@ -3,6 +3,11 @@
 import {
   answersForGrading,
   answersToArray,
+  attemptsLeft,
+  normalizeQuizStatus,
+  parseQuizMaxAttempts,
+  parseShowReview,
+  quizMaxAttemptsError,
   clockSkewMs,
   formatCountdown,
   normalizeQuizSession,
@@ -54,6 +59,16 @@ check(eq(answersForGrading([0, 0, 0], stored, 3, { timeUp: false, late: false })
 check(eq(answersForGrading([0, null, null], stored, 3, { timeUp: true, late: false }), [0, 1, 1]), "waktu habis: soal kosong diisi dari yang tersimpan");
 check(eq(answersForGrading([3, 3, 3], stored, 3, { timeUp: true, late: true }), [1, 1, 1]), "terlambat >60 dtk: kiriman browser diabaikan");
 check(eq(answersForGrading([0], {}, 3, { timeUp: true, late: false }), [0, null, null]), "waktu habis tanpa simpanan: kosong tetap kosong (dinilai salah)");
+
+console.log("Batas percobaan dan pembahasan (sama dengan aturan database 1-10)");
+check(parseQuizMaxAttempts(1) === 1 && parseQuizMaxAttempts("3") === 3 && parseQuizMaxAttempts(10) === 10, "1, \"3\", 10 sah");
+check(parseQuizMaxAttempts(0) === null && parseQuizMaxAttempts(11) === null && parseQuizMaxAttempts(1.5) === null && parseQuizMaxAttempts(null) === null, "0, 11, 1.5, null -> tanpa batas");
+check(quizMaxAttemptsError(0, true) === undefined && Boolean(quizMaxAttemptsError(11, true)) && Boolean(quizMaxAttemptsError(-1, false)), "isian trainer 0 sah, 11 dan -1 ditolak");
+check(parseShowReview(undefined) === true && parseShowReview(true) === true && parseShowReview(false) === false && parseShowReview("false") === false, "pembahasan: bawaan tampil, false menyembunyikan");
+const st = normalizeQuizStatus({ attemptsUsed: 1, maxAttempts: 1, passed: false, session: null });
+check(st.attemptsUsed === 1 && st.maxAttempts === 1 && st.session === null && attemptsLeft(st) === 0, "status: 1 dari 1 terpakai -> sisa 0");
+check(attemptsLeft(normalizeQuizStatus({ attemptsUsed: 4 })) === null, "tanpa batas -> sisa null");
+check(normalizeQuizStatus(null).attemptsUsed === 0, "status kosong -> 0 percobaan");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 if (failed) process.exit(1);

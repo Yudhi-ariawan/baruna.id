@@ -57,6 +57,17 @@ export function quizText(isId: boolean) {
         loadError: "Gagal memuat sesi kuis.",
         retry: "Coba lagi",
         back: "Kembali ke Slide Presentasi",
+        attemptOf: (n: number, max: number) => `Percobaan ke-${n} dari ${max}`,
+        attemptsUnlimited: "Percobaan tidak dibatasi",
+        ruleAttempts: (max: number) =>
+          max === 1
+            ? "Kuis ini hanya bisa dikerjakan satu kali. Periksa jawaban sebelum mengirim."
+            : `Kuis ini bisa dikerjakan paling banyak ${max} kali.`,
+        exhaustedTitle: "Kesempatan mengerjakan kuis sudah habis",
+        exhaustedBody: (max: number) =>
+          `Anda sudah memakai ${max} dari ${max} percobaan. Hubungi admin atau trainer bila perlu kesempatan tambahan.`,
+        attemptsLeftNote: (n: number) => (n > 0 ? `Sisa kesempatan: ${n} kali.` : "Kesempatan Anda sudah habis."),
+        reviewHidden: "Pembahasan jawaban tidak ditampilkan untuk kuis ini.",
       }
     : {
         title: "Module Final Quiz",
@@ -114,6 +125,17 @@ export function quizText(isId: boolean) {
         loadError: "Could not load the quiz session.",
         retry: "Try again",
         back: "Back to Presentation Slides",
+        attemptOf: (n: number, max: number) => `Attempt ${n} of ${max}`,
+        attemptsUnlimited: "Unlimited attempts",
+        ruleAttempts: (max: number) =>
+          max === 1
+            ? "This quiz can be taken only once. Check your answers before submitting."
+            : `This quiz can be taken at most ${max} times.`,
+        exhaustedTitle: "No attempts left",
+        exhaustedBody: (max: number) =>
+          `You have used ${max} of ${max} attempts. Contact the admin or trainer if you need another attempt.`,
+        attemptsLeftNote: (n: number) => (n > 0 ? `Attempts left: ${n}.` : "You have no attempts left."),
+        reviewHidden: "The answer review is not shown for this quiz.",
       };
 }
 

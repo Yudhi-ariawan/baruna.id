@@ -50,7 +50,12 @@ export function PublishedModuleQuiz({
   const total = questions.length;
   const [grading, setGrading] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [result, setResult] = useState<{ score: number; review: QuizReview | null } | null>(null);
+  const [result, setResult] = useState<{
+    score: number;
+    passed: boolean;
+    review: QuizReview | null;
+    attemptsLeft: number | null;
+  } | null>(null);
 
   const submit = useCallback(
     async (answers: Array<number | null>, auto: boolean) => {
@@ -61,7 +66,9 @@ export function PublishedModuleQuiz({
         const graded = await gradeFn({ data: { moduleId, answers, orderVersion, session: true } });
         setResult({
           score: graded.score,
+          passed: graded.passed,
           review: graded.results ? { questions, answers, results: graded.results } : null,
+          attemptsLeft: graded.record.recorded ? (graded.record.attemptsLeft ?? null) : null,
         });
         quiz.reset();
         await onGraded(graded);
@@ -135,7 +142,16 @@ export function PublishedModuleQuiz({
         score={result?.score ?? doneScore ?? 0}
         passingScore={passingScore}
         review={result?.review ?? null}
-        onRetake={done ? undefined : () => setResult(null)}
+        attemptsLeft={result?.attemptsLeft ?? null}
+        reviewHidden={Boolean(result?.passed && !result.review)}
+        onRetake={
+          done
+            ? undefined
+            : () => {
+                setResult(null);
+                quiz.reload(); // attempts used changed
+              }
+        }
         onCertificate={onCertificate}
       />
     );
@@ -173,6 +189,7 @@ export function PublishedModuleQuiz({
           questionCount={total}
           passingScore={passingScore}
           timeLimitMinutes={timeLimitMinutes}
+          attempts={quiz.attempts}
           resumeAnswered={null}
           starting={quiz.starting}
           disabled={videoLocked}

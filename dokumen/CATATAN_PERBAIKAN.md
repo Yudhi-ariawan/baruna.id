@@ -1711,9 +1711,45 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - `tsc` dan `build` lulus. Lint tanpa masalah baru; masalah lint yang tersisa sudah ada sebelumnya.
 
 **Batasan yang dicatat:**
-- Jumlah percobaan masih tidak dibatasi (`maxAttempts: null`). Untuk tes resmi, sampaikan aturan "kirim sekali".
-- Admin melihat nilai terbaik, bukan nilai percobaan pertama. Belum ada tombol unduh nilai per modul (CSV).
+- Jumlah percobaan dan unduh nilai (CSV) diselesaikan di bagian 2dn.
 - Sesi yang sudah dikirim tetap tersimpan sebagai riwayat dan belum dibersihkan otomatis (ukurannya kecil).
+
+**Hasil uji langsung setelah migrasi `20261209010000` dijalankan (9 Des):** `test:quiz-session-live` **23/23**. Dua kegagalan pertama berasal dari skrip uji, bukan dari fitur: peserta B memakai urutan jawaban peserta A, padahal urutan soal diacak per peserta.
+
+---
+
+## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
+
+**Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.
+
+**Batas percobaan** (migrasi `20261209020000_module_quiz_attempt_limit.sql`, pengecek baris 109):
+- Trainer mengisi "Batas Percobaan Kuis Akhir" di langkah 2. Isian sah 0–10; 0 berarti tanpa batas. Disimpan sebagai `assessment_approach.max_attempts`.
+- Penilaian mengirim batas dari modul ke `learning_record_quiz_attempt`, yang sejak 20261021100000 sudah menolak percobaan melebihi batas (`quiz_attempts_exhausted`, dengan advisory lock). Sebelumnya server selalu mengirim batas kosong.
+- `module_quiz_session_open` menolak memulai bila kesempatan sudah habis, sehingga peserta tidak mengerjakan 50 soal yang lalu ditolak saat dikirim. Fungsi ini juga memakai advisory lock per peserta per modul.
+- `module_quiz_status` mengembalikan jumlah percobaan terpakai, batas, status lulus, dan sesi yang bisa dilanjutkan. Sesi tidak dikembalikan bila kesempatan habis.
+- Bila sebuah penilaian ditolak karena kesempatan habis, sesinya tidak dibuka kembali.
+- Tampilan:
+  - Halaman pembuka menampilkan "Percobaan ke-X dari Y" dan aturannya.
+  - Bila kesempatan habis, muncul pesan "Kesempatan mengerjakan kuis sudah habis" dan tombol Mulai terkunci.
+  - Hasil menampilkan sisa kesempatan. Tombol Kerjakan Ulang hilang bila sisa 0.
+
+**Pembahasan setelah lulus:**
+- Trainer mendapat kotak centang "Tampilkan pembahasan jawaban setelah peserta lulus" (`assessment_approach.show_review`, bawaan tampil).
+- Bila dimatikan, server tidak mengirim kunci sama sekali. Peserta yang lulus hanya melihat nilai dan keterangan bahwa pembahasan tidak ditampilkan.
+- Batas percobaan dan pengaturan pembahasan ditampilkan di halaman review admin.
+
+**Unduh nilai (CSV):** Konsol → Pemantauan Progres. Pilih modul di tabel ringkasan, lalu klik **Unduh nilai (CSV)**.
+- Server function `exportModuleQuizScores` (`src/lib/admin/quiz-scores.functions.ts`) memakai aturan akses yang sama dengan halaman pemantauan: super_admin, admin, operator, dan approver.
+- Berisi satu baris per peserta yang disetujui, termasuk yang belum mengerjakan. Kolomnya: nama, email, instansi, status, jumlah percobaan, nilai pertama (beserta jumlah benar dan jumlah soal), nilai terbaik, nilai terakhir, waktu kirim pertama dan terakhir (WIB), serta lama pengerjaan percobaan pertama dalam menit (dari sesi kuis).
+- Berkas dibuat di browser (`src/lib/admin/quiz-scores-csv.ts`) memakai `csvTable`: BOM UTF-8, dan sel yang diawali `=` tidak dijalankan sebagai rumus.
+
+**Uji:**
+- `test:quiz-session` **29/29** (+7 cek batas percobaan dan pembahasan).
+- `test:quiz-scores-csv` **8/8**.
+- `test:quiz-session-live` diperluas ke 35 cek, mencakup batas percobaan, pembahasan disembunyikan, isi CSV, dan penolakan untuk peserta biasa. Sebelum migrasi `20261209020000` dijalankan: 30 lulus, dan 5 cek yang bergantung pada migrasi baru gagal seperti yang diharapkan.
+- `tsc`, lint berkas baru, `test:form-validation` 159/159, dan `build` lulus.
+
+**Catatan:** kolom dipisah koma, sama dengan unduhan Laporan Manajemen. Excel berbahasa Indonesia yang memakai titik koma bisa membukanya lewat Data → From Text/CSV.
 
 ---
 
@@ -4034,6 +4070,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261207060000_offering_cover.sql` (gambar sampul per Course Offering: kolom `course_offerings.cover_path` dengan batasan format, diperiksa `_program_cover_ok`, ikut draf, persetujuan, dan riwayat versi; katalog memakai sampul angkatan lalu sampul Master Course). Lihat bagian 2di. **Jalankan setelah `20261207050000`.** Pengecek: baris 106.
 - `20261207070000_payment_hardening.sql` (audit bom waktu pembayaran: tagihan biaya sertifikat yang dibatalkan bisa diterbitkan ulang dari tombol tagihan, ringkasan dan daftar kerja staf menghitung peserta lulus yang sertifikatnya tertahan; daftar kerja staf menghitung profil sekali per offering dan membatasi bukti menunggu 50 dengan total). Lihat bagian 2dj. **Jalankan setelah `20261207060000`.** Pengecek: baris 107.
 - `20261209010000_module_quiz_sessions.sql` (sesi kuis akhir modul: tabel `module_quiz_sessions` dengan satu sesi terbuka per peserta per modul, batas waktu dari `assessment_approach.time_limit_minutes`, jawaban tersimpan per soal, jawaban sesudah tenggat ditolak, kirim ganda dinilai sekali; fungsi `module_quiz_session_get/open/save/finish/reopen` khusus service role). Lihat bagian 2dm. **Jalankan setelah `20261202010000`** (memakai `_module_video_assert_access` dan `module_video_quiz_ready`). Pengecek: baris 108.
+- `20261209020000_module_quiz_attempt_limit.sql` (batas percobaan kuis akhir dari `assessment_approach.max_attempts` 1–10: `module_quiz_session_open` menolak memulai bila kesempatan habis; `module_quiz_status` untuk halaman pembuka kuis). Lihat bagian 2dn. **Jalankan setelah `20261209010000`.** Pengecek: baris 109.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, ListChecks, Play, RotateCcw, Save, Target } from "lucide-react";
+import { CheckCircle2, Clock, ListChecks, Lock, Play, Repeat, RotateCcw, Save, Target } from "lucide-react";
 import type { QuizText } from "./quiz-text";
 
 /** Start screen: what the quiz is, the rules, and Start / Resume. The timer starts only on press. */
@@ -7,6 +7,7 @@ export function QuizIntroCard({
   questionCount,
   passingScore,
   timeLimitMinutes,
+  attempts,
   resumeAnswered,
   starting,
   disabled,
@@ -16,6 +17,8 @@ export function QuizIntroCard({
   questionCount: number;
   passingScore: number;
   timeLimitMinutes: number | null;
+  /** Attempts used and the limit (null = no limit). */
+  attempts: { used: number; max: number | null };
   /** Answers already saved in an open session; null = no open session. */
   resumeAnswered: number | null;
   starting: boolean;
@@ -23,10 +26,15 @@ export function QuizIntroCard({
   onStart: () => void;
 }) {
   const resuming = resumeAnswered !== null;
+  const exhausted = attempts.max !== null && attempts.used >= attempts.max && !resuming;
   const facts = [
     { icon: ListChecks, label: text.questions(questionCount) },
     { icon: Clock, label: timeLimitMinutes ? text.minutes(timeLimitMinutes) : text.noLimit },
     { icon: Target, label: text.passing(passingScore) },
+    {
+      icon: Repeat,
+      label: attempts.max === null ? text.attemptsUnlimited : text.attemptOf(Math.min(attempts.used + 1, attempts.max), attempts.max),
+    },
   ];
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
@@ -51,7 +59,17 @@ export function QuizIntroCard({
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-marine" />
             {timeLimitMinutes ? text.ruleTimer(timeLimitMinutes) : text.ruleNoTimer}
           </li>
+          {attempts.max !== null && (
+            <li className="flex gap-2.5"><Repeat className="mt-0.5 h-4 w-4 shrink-0 text-marine" />{text.ruleAttempts(attempts.max)}</li>
+          )}
         </ul>
+
+        {exhausted && attempts.max !== null && (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+            <p className="flex items-center gap-2 font-bold text-destructive"><Lock className="h-4 w-4" /> {text.exhaustedTitle}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{text.exhaustedBody(attempts.max)}</p>
+          </div>
+        )}
 
         {resuming && (
           <p className="rounded-lg border border-marine/30 bg-marine/5 px-3 py-2 text-xs font-medium text-navy">
@@ -62,7 +80,7 @@ export function QuizIntroCard({
         <button
           type="button"
           onClick={onStart}
-          disabled={disabled || starting}
+          disabled={disabled || starting || exhausted}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marine px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-marine/90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
         >
           {resuming ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}

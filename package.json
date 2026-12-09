@@ -88,6 +88,7 @@
     "test:payment-scheme": "node scripts/test-payment-scheme.mjs",
     "test:browser-safe": "node scripts/test-browser-safe.mjs",
     "test:quiz-session": "node scripts/test-quiz-session.mjs",
+    "test:quiz-scores-csv": "node scripts/test-quiz-scores-csv.mjs",
     "test:quiz-session-live": "node --env-file-if-exists=.env scripts/test-quiz-session-live.mjs",
     "test:payment-scheme-live": "node --env-file-if-exists=.env scripts/test-payment-scheme-live.mjs",
     "test:payment-bills-live": "node --env-file-if-exists=.env scripts/test-payment-bills-live.mjs",
