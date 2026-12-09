@@ -1795,6 +1795,54 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
    - Kartu pembuka kuis menampilkan kotak "Nilai Anda", hijau bila lulus dan kuning bila belum.
    - `test:quiz-session-live` **53/53** (+1 cek).
 
+---
+
+## 2dq. Simulasi tes kuis serentak 30 peserta (9 Des)
+
+**Tujuan:** memastikan tes bahasa Inggris internal (±30 peserta, satu jaringan kantor, server di laptop) kuat sebelum hari tes, lalu mengukur pemakaian egress.
+
+**Alat:** `scripts/load-test-quiz.mjs` (`npm run load-test:quiz -- --yes --app=http://localhost:3100`).
+- Simulasi berjalan lewat aplikasi yang sedang jalan. ID fungsi server di build produksi dibaca dari `.output`.
+- Membuat modul sementara: 10 soal tes, batas 30 menit, 1 percobaan, pembahasan disembunyikan.
+- Alur per peserta:
+  - login (tersebar dalam 60 detik, diulang bila ditolak batas);
+  - buka halaman ruang belajar (HTML + JS/CSS, maksimal 6 koneksi seperti browser);
+  - materi & soal, status, Mulai;
+  - per soal: pilih jawaban + pindah soal (2 simpan), jeda 0,75–2,25 detik;
+  - Kirim.
+- 3 peserta "laptop mati" setelah soal ke-4. Admin lalu menekan "Nilai sesi tertinggal" dan mengunduh CSV.
+- Semua data uji dihapus di akhir.
+
+**Hasil, build produksi di laptop ini (port 3100), Supabase Free:**
+
+| Langkah | Jumlah | Gagal | Rata-rata | p95 |
+|---|---|---|---|---|
+| Login (Supabase Auth) | 31 | 0 | 0,4 dtk | 0,8 dtk |
+| Buka halaman | 30 | 0 | 2,5 dtk | 3,2 dtk |
+| Materi & soal | 30 | 0 | 1,7 dtk | 2,3 dtk |
+| Mulai kuis | 30 | 0 | 0,9 dtk | 1,1 dtk |
+| Simpan jawaban | 537 | 0 | 0,4 dtk | 0,6 dtk |
+| Kirim & nilai | 27 | 0 | 1,4 dtk | 1,6 dtk |
+| Admin: nilai sesi tertinggal (3 sesi) | 1 | 0 | 2,0 dtk | |
+| Admin: unduh CSV | 1 | 0 | 0,7 dtk | |
+
+- 717 permintaan dengan **0 gagal**. 30/30 peserta punya tepat satu nilai di database dan CSV, termasuk 3 sesi tertinggal.
+
+**Temuan:**
+1. **Login serentak pada detik yang sama ditolak Supabase.**
+   - Putaran pertama: 31 login dalam satu detik dari satu IP memunculkan "Request rate limit reached", meskipun batas sign-in sudah 300 per 5 menit. Selain batas per 5 menit, Supabase juga membatasi lonjakan sesaat.
+   - Saat login tersebar dalam 60 detik, tidak ada yang ditolak.
+   - Langkah operasional: peserta login 10–15 menit sebelum jadwal buka (sesi login tersimpan). Bila ditolak, tunggu sebentar lalu tekan Masuk lagi; pesannya sudah jelas (2dp).
+2. **Hasil palsu dari simulasi sendiri.**
+   - Putaran awal mengunduh 166 berkas JS/CSS sekaligus untuk 30 peserta, sekitar 5.000 koneksi dari satu proses. Akibatnya muncul "fetch failed" pada sisi pengirim, sementara server tidak mencatat galat.
+   - Setelah dibatasi 6 koneksi per peserta seperti browser: 0 gagal.
+
+**Data:**
+- Halaman ruang belajar sekitar 1,8 MB JS/CSS saat dibuka pertama kali, lalu tersimpan di cache browser. Data ini dikirim laptop server lewat Wi-Fi/LAN, bukan kuota Supabase dan bukan internet kantor.
+- Data dari Supabase per peserta untuk kuis saja diperkirakan di bawah 0,1 MB, ditambah PDF/PPT bila dibuka. Usage Supabase sebelum simulasi: Egress 1,061 GB, Cached Egress 0,858 GB. Dashboard memperbarui angka hingga 1 jam.
+
+**Batasan:** simulasi berjalan di satu laptop (klien dan server di mesin yang sama), jadi Wi-Fi kantor tidak ikut diuji. Hambatan Wi-Fi 30 laptop ke satu titik akses hanya terlihat pada gladi sungguhan.
+
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).
 - Kirim ganda: dinilai sekali.

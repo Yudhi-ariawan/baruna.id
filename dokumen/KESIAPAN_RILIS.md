@@ -133,6 +133,10 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **52/52**, `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Simulasi tes kuis serentak 30 peserta (9 Des, CATATAN_PERBAIKAN 2dq):**
+  - Build produksi di laptop, 30 peserta (3 di antaranya laptop mati): 717 permintaan dengan 0 gagal, simpan jawaban rata-rata 0,4 detik, kirim 1,4 detik, dan 30/30 nilai tercatat.
+  - Catatan: login 31 akun pada detik yang sama dari satu IP ditolak Supabase. Bila tersebar dalam 60 detik, tidak ada yang ditolak. Peserta diminta login 10–15 menit sebelum tes.
+  - Wi-Fi kantor belum ikut diuji (perlu gladi sungguhan).
 - **Batas percobaan kuis, pembahasan bisa disembunyikan, unduh nilai CSV (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dn):**
   - Trainer mengisi batas percobaan (0–10, 0 = tanpa batas) dan bisa mematikan pembahasan jawaban setelah lulus. Peserta yang kesempatannya habis tidak bisa memulai lagi.
   - Admin, operator, dan approver bisa mengunduh nilai kuis per modul (CSV) dari Konsol → Pemantauan Progres.

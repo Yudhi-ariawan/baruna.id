@@ -90,6 +90,7 @@
     "test:quiz-session": "node scripts/test-quiz-session.mjs",
     "test:quiz-scores-csv": "node scripts/test-quiz-scores-csv.mjs",
     "test:quiz-session-live": "node --env-file-if-exists=.env scripts/test-quiz-session-live.mjs",
+    "load-test:quiz": "node --env-file-if-exists=.env scripts/load-test-quiz.mjs",
     "test:payment-scheme-live": "node --env-file-if-exists=.env scripts/test-payment-scheme-live.mjs",
     "test:payment-bills-live": "node --env-file-if-exists=.env scripts/test-payment-bills-live.mjs",
     "test:payment-proof-live": "node --env-file-if-exists=.env scripts/test-payment-proof-live.mjs",
