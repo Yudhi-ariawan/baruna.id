@@ -11,6 +11,8 @@ export const QUIZ_SESSION_MIGRATION_MESSAGE =
 export const QUIZ_ATTEMPTS_EXHAUSTED_MESSAGE = "Kesempatan mengerjakan kuis ini sudah habis.";
 
 const ERRORS: Array<[RegExp, string]> = [
+  [/module_quiz_extend.*(schema cache|Could not find)|(schema cache|Could not find).*module_quiz_extend/,
+    "Tambah waktu membutuhkan migrasi database 20261209040000. Jalankan supabase/check_migrations.sql."],
   [/Could not find the function|schema cache/, QUIZ_SESSION_MIGRATION_MESSAGE],
   [/module_access_denied/, COURSE_ACCESS_DENIED_MESSAGE],
   [/module_not_published/, "Modul tidak ditemukan atau tidak sedang tayang."],
@@ -21,6 +23,8 @@ const ERRORS: Array<[RegExp, string]> = [
   [/quiz_not_open_yet/, "Kuis ini belum dibuka. Tunggu sampai jadwal buka."],
   [/quiz_closed/, "Jadwal kuis ini sudah ditutup."],
   [/quiz_schedule_order/, "Jam tutup harus sesudah jam buka."],
+  [/quiz_schedule_stale/, "Jadwal baru saja diubah (mungkin oleh admin lain atau klik ganda). Data terbaru sudah dimuat; periksa lalu tambah waktu lagi bila masih perlu."],
+  [/quiz_extend_minutes_invalid/, "Tambahan waktu harus 1–180 menit."],
   [/module_not_found/, "Modul tidak ditemukan."],
 ];
 

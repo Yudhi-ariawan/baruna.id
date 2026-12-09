@@ -1843,6 +1843,40 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 **Batasan:** simulasi berjalan di satu laptop (klien dan server di mesin yang sama), jadi Wi-Fi kantor tidak ikut diuji. Hambatan Wi-Fi 30 laptop ke satu titik akses hanya terlihat pada gladi sungguhan.
 
+---
+
+## 2dr. Tambah waktu kuis saat gangguan di tengah tes (9 Des; permintaan pemilik proyek)
+
+**Masalah (dari 2do):**
+- Saat peserta menekan Mulai, jam tutup jadwal ikut tersalin ke `deadline_at` sesinya.
+- Akibatnya admin hanya bisa **memajukan** jam tutup. Bila internet, listrik, atau laptop server terganggu 15 menit di tengah tes, peserta yang sudah mulai tidak bisa diberi ganti waktu.
+
+**Perbaikan** (migrasi `20261209040000_module_quiz_extend.sql`, pengecek baris 111; PB-ACA-04 Slide 23, Admin/Operator "Kelola Jadwal & Materi"):
+- **Sesi hanya menyimpan batas waktu pribadi.** `deadline_at` sesi kini hanya berisi mulai + batas waktu trainer (NULL bila tanpa batas). Jam tutup dibaca langsung dari jadwal, karena tenggat efektif = `LEAST(deadline_at, closes_at saat ini)` dan `_module_quiz_deadline` tidak berubah. Jadi jam tutup yang dimundurkan juga berlaku bagi peserta yang sudah mulai.
+- **Normalisasi sesi lama:** sesi terbuka dari aturan lama dinormalkan saat migrasi.
+- **`module_quiz_extend(_uid, _module_id, _minutes, _expected_closes_at)`:** menambah 1–180 menit pada batas pribadi semua sesi terbuka dan pada jam tutup, dalam satu transaksi.
+  - Termasuk sesi yang baru habis waktunya tetapi belum terkirim: sesi itu mendapat waktunya kembali.
+  - `_expected_closes_at` adalah jam tutup yang dilihat admin. Bila sudah berubah (klik ganda atau admin lain), permintaan ditolak (`quiz_schedule_stale`), sehingga waktu tidak bertambah dua kali.
+- **Konsol → Pemantauan Progres → panel jadwal:** isian "Tambah waktu (menit)" dan tombol "Tambah waktu semua peserta", dengan konfirmasi yang menyebut jam tutup baru (`extendModuleQuizTime`, peran staf).
+- **Layar peserta menyesuaikan tanpa muat ulang** (`useModuleQuizSession`):
+  - Hasil simpan jawaban membawa tenggat terbaru.
+  - Status dibaca ulang setiap 30 detik.
+  - Saat hitung mundur mencapai 0, server ditanya dulu sebelum mengirim otomatis. Bila waktu baru saja ditambah, atau jadwal dihapus untuk kuis tanpa batas waktu, kuis berlanjut.
+
+**Pegangan petugas:** `dokumen/output/materi-bahasa-inggris/SOP-Hari-Tes-Bahasa-Inggris.pdf` (pribadi), 2 halaman: persiapan H-1, hari H, tabel masalah → tindakan, dan langkah setelah jam tutup.
+
+**Uji:**
+- `test:quiz-session-live` ditambah 9 cek:
+  - tenggat tampil = jam tutup, tetapi sesi hanya menyimpan batas pribadi;
+  - jam tutup dimundurkan berlaku bagi sesi berjalan;
+  - peserta ditolak saat mencoba menambah waktu;
+  - layar admin yang basi ditolak;
+  - peserta yang kehabisan waktu bisa lanjut setelah waktu ditambah, dan jawabannya tetap ada;
+  - tenggat baru terlihat;
+  - sesi yang sudah dikirim tidak berubah.
+- `tsc` dan `build` lulus.
+- **Menunggu migrasi dijalankan**, lalu tes live.
+
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).
 - Kirim ganda: dinilai sekali.
@@ -4218,6 +4252,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261209010000_module_quiz_sessions.sql` (sesi kuis akhir modul: tabel `module_quiz_sessions` dengan satu sesi terbuka per peserta per modul, batas waktu dari `assessment_approach.time_limit_minutes`, jawaban tersimpan per soal, jawaban sesudah tenggat ditolak, kirim ganda dinilai sekali; fungsi `module_quiz_session_get/open/save/finish/reopen` khusus service role). Lihat bagian 2dm. **Jalankan setelah `20261202010000`** (memakai `_module_video_assert_access` dan `module_video_quiz_ready`). Pengecek: baris 108.
 - `20261209020000_module_quiz_attempt_limit.sql` (batas percobaan kuis akhir dari `assessment_approach.max_attempts` 1–10: `module_quiz_session_open` menolak memulai bila kesempatan habis; `module_quiz_status` untuk halaman pembuka kuis). Lihat bagian 2dn. **Jalankan setelah `20261209010000`.** Pengecek: baris 109.
 - `20261209030000_module_quiz_schedule.sql` (jadwal buka–tutup kuis akhir dari Konsol: tabel `module_quiz_schedules`, mulai kuis ditolak di luar jadwal, tenggat efektif = paling awal antara batas waktu dan jam tutup, penilaian modul berjadwal wajib lewat sesi, `module_quiz_schedule_set`). Lihat bagian 2do. **Jalankan setelah `20261209020000`.** Pengecek: baris 110.
+- `20261209040000_module_quiz_extend.sql` (tambah waktu kuis saat gangguan di tengah tes. Jam tutup tidak lagi dikunci ke sesi saat Mulai, jadi memundurkannya berlaku bagi peserta yang sudah mulai. `module_quiz_extend` menambah menit ke semua sesi terbuka dan jam tutup sekaligus, dengan penjaga klik ganda. Sesi terbuka lama dinormalkan). Mengganti `module_quiz_session_open` dan menambah 1 fungsi, tanpa perubahan tabel. Lihat bagian 2dr. **Jalankan setelah `20261209030000`.** Pengecek: baris 111.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

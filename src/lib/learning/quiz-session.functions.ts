@@ -85,7 +85,13 @@ export const startModuleQuizSession = createServerFn({ method: "POST" })
     return session;
   });
 
-export type QuizSaveResult = { saved: boolean; reason?: "no_session" | "time_up"; serverNow?: string };
+export type QuizSaveResult = {
+  saved: boolean;
+  reason?: "no_session" | "time_up";
+  serverNow?: string;
+  /** Effective deadline now (null = none); it moves when the admin adds time. */
+  deadlineAt?: string | null;
+};
 
 /**
  * Simpan satu jawaban (index + choice, posisi tampil) dan/atau soal yang sedang dibuka.
@@ -119,5 +125,6 @@ export const saveModuleQuizAnswer = createServerFn({ method: "POST" })
       saved: raw?.saved === true,
       reason: raw?.reason === "no_session" || raw?.reason === "time_up" ? raw.reason : undefined,
       serverNow: typeof raw?.serverNow === "string" ? raw.serverNow : undefined,
+      deadlineAt: raw && "deadlineAt" in raw ? (typeof raw.deadlineAt === "string" ? raw.deadlineAt : null) : undefined,
     };
   });

@@ -70,3 +70,35 @@ export const setModuleQuizSchedule = createServerFn({ method: "POST" })
     });
     return normalizeQuizSchedule(raw);
   });
+
+export type QuizExtendResult = { openSessions: number; schedule: QuizSchedule | null };
+
+/**
+ * Tambah waktu untuk semua peserta yang sedang mengerjakan (gangguan internet/listrik/
+ * server di tengah tes): batas waktu pribadi sesi terbuka dan jam tutup jadwal
+ * sama-sama + minutes (migrasi 20261209040000). expectedClosesAt = jam tutup yang
+ * dilihat admin; bila sudah berubah (klik ganda / admin lain), ditolak.
+ */
+export const extendModuleQuizTime = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) =>
+    z
+      .object({
+        courseId: z.string().uuid(),
+        minutes: z.number().int().min(1).max(180),
+        expectedClosesAt: z.string().datetime({ offset: true }).nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<QuizExtendResult> => {
+    if (!(await assertAdminAccess(context))) throw new Error(DENIED);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { callQuizSessionRpc } = await import("@/lib/learning/quiz-session.server");
+    const raw = await callQuizSessionRpc<{ openSessions?: number; schedule?: unknown }>(supabaseAdmin, "module_quiz_extend", {
+      _uid: context.userId,
+      _module_id: data.courseId,
+      _minutes: data.minutes,
+      _expected_closes_at: data.expectedClosesAt,
+    });
+    return { openSessions: Number(raw?.openSessions ?? 0), schedule: normalizeQuizSchedule(raw?.schedule) };
+  });

@@ -133,6 +133,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **52/52**, `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Tambah waktu kuis saat gangguan (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dr):**
+  - Admin/Operator bisa menambah waktu untuk semua peserta yang sedang mengerjakan lewat Konsol → Pemantauan Progres → panel jadwal → "Tambah waktu semua peserta". Jam tutup ikut mundur, dan layar peserta menyesuaikan dalam ±30 detik tanpa muat ulang.
+  - Memundurkan jam tutup kini juga berlaku bagi peserta yang sudah mulai.
+  - Migrasi `20261209040000` (pengecek baris 111) **belum dijalankan**; tes live menunggu migrasi.
+  - **Belum diuji manual.**
 - **Simulasi tes kuis serentak 30 peserta (9 Des, CATATAN_PERBAIKAN 2dq):**
   - Build produksi di laptop, 30 peserta (3 di antaranya laptop mati): 717 permintaan dengan 0 gagal, simpan jawaban rata-rata 0,4 detik, kirim 1,4 detik, dan 30/30 nilai tercatat.
   - Catatan: login 31 akun pada detik yang sama dari satu IP ditolak Supabase. Bila tersebar dalam 60 detik, tidak ada yang ditolak. Peserta diminta login 10–15 menit sebelum tes.

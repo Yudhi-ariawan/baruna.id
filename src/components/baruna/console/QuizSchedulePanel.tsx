@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarClock, Trash2 } from "lucide-react";
-import { getModuleQuizSchedule, setModuleQuizSchedule } from "@/lib/admin/quiz-schedule.functions";
+import { CalendarClock, TimerReset, Trash2 } from "lucide-react";
+import { extendModuleQuizTime, getModuleQuizSchedule, setModuleQuizSchedule } from "@/lib/admin/quiz-schedule.functions";
 import { formatWib, isoToWibInput, wibInputToIso } from "@/lib/learning/quiz-session";
 
 export function QuizSchedulePanel({ courseId }: { courseId: string }) {
@@ -16,6 +16,8 @@ export function QuizSchedulePanel({ courseId }: { courseId: string }) {
   const [opens, setOpens] = useState("");
   const [closes, setCloses] = useState("");
   const [busy, setBusy] = useState(false);
+  const [extra, setExtra] = useState("10");
+  const extendFn = useServerFn(extendModuleQuizTime);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -43,6 +45,32 @@ export function QuizSchedulePanel({ courseId }: { courseId: string }) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : "Jadwal gagal disimpan." });
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Gangguan di tengah tes: beri semua yang sedang mengerjakan tambahan waktu (migrasi 20261209040000).
+  const extend = async () => {
+    const m = Number(extra);
+    if (!Number.isInteger(m) || m < 1 || m > 180) return setMessage({ ok: false, text: "Tambahan waktu harus 1–180 menit." });
+    const closesNote = query.data?.schedule?.closesAt
+      ? ` Jam tutup ikut mundur menjadi ${formatWib(new Date(Date.parse(query.data.schedule.closesAt) + m * 60_000).toISOString())}.`
+      : "";
+    if (!window.confirm(`Tambah ${m} menit untuk semua peserta yang sedang mengerjakan kuis ini?${closesNote}`)) return;
+    setMessage(null);
+    setBusy(true);
+    try {
+      const r = await extendFn({ data: { courseId, minutes: m, expectedClosesAt: query.data?.schedule?.closesAt ?? null } });
+      setMessage({
+        ok: true,
+        text: `Waktu ditambah ${m} menit untuk ${r.openSessions} peserta yang sedang mengerjakan.` +
+          (r.schedule?.closesAt ? ` Jam tutup sekarang ${formatWib(r.schedule.closesAt)}.` : "") +
+          " Layar peserta menyesuaikan dalam ±30 detik.",
+      });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : "Waktu gagal ditambah." });
+    } finally {
+      setBusy(false);
+      await qc.invalidateQueries({ queryKey: key });
     }
   };
 
@@ -79,9 +107,25 @@ export function QuizSchedulePanel({ courseId }: { courseId: string }) {
           </button>
         )}
       </div>
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2.5">
+        <label className="text-[11px] font-semibold text-amber-900">
+          Tambah waktu (menit)
+          <input type="number" min={1} max={180} value={extra} onChange={(e) => setExtra(e.target.value)} className={`mt-1 block w-24 ${input}`} />
+        </label>
+        <button onClick={() => void extend()} disabled={busy || query.isLoading}
+          className="inline-flex items-center gap-1 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60">
+          <TimerReset className="h-3.5 w-3.5" /> Tambah waktu semua peserta
+        </button>
+        <p className="min-w-[14rem] flex-1 text-[11px] leading-relaxed text-amber-900">
+          Untuk gangguan di tengah tes (internet, listrik, server). Semua yang sedang mengerjakan mendapat tambahan waktu yang sama,
+          dan jam tutup ikut mundur.
+        </p>
+      </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         Jam diisi dalam WIB. Sebelum jam buka, peserta melihat hitung mundur dan belum bisa memulai. Di jam tutup, semua kuis yang
         masih dikerjakan berakhir bersamaan dan jawaban terkirim otomatis; peserta yang mulai terlambat hanya mendapat sisa waktu.
+        Memundurkan jam tutup juga berlaku untuk peserta yang sudah mulai (batas waktu pribadi dari trainer tetap berlaku; untuk
+        menambah keduanya, pakai Tambah waktu).
       </p>
       {query.isError && <p className="text-xs text-destructive">{query.error instanceof Error ? query.error.message : "Jadwal gagal dimuat."}</p>}
       {message && <p className={`text-xs ${message.ok ? "text-emerald-700" : "text-destructive"}`}>{message.text}</p>}

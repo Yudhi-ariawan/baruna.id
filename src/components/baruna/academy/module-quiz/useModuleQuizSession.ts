@@ -78,6 +78,8 @@ export function useModuleQuizSession(opts: {
   // Latest values for callbacks that outlive a render (timer, save queue).
   const answersRef = useRef(answers);
   answersRef.current = answers;
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const handlers = useRef({ onTimeUp: opts.onTimeUp, onError: opts.onError });
   handlers.current = { onTimeUp: opts.onTimeUp, onError: opts.onError };
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -137,12 +139,48 @@ export function useModuleQuizSession(opts: {
 
   const secondsLeft = session ? remainingSeconds(session.deadlineAt, skew, now) : null;
 
+  /** A newer deadline from the server (the admin added time, or moved the closing time). */
+  const applyDeadline = useCallback((sessionId: string, deadlineAt: string | null, serverNow: string | null | undefined) => {
+    if (serverNow) setSkew(clockSkewMs(serverNow, Date.now()));
+    setSession((cur) => (cur && cur.id === sessionId && cur.deadlineAt !== deadlineAt ? { ...cur, deadlineAt } : cur));
+  }, []);
+
+  // The admin may add time during the test (migration 20261209040000): read the deadline
+  // again every 30 s, so every screen follows without a reload.
+  const sessionId = session?.id ?? null;
+  useEffect(() => {
+    if (!sessionId) return;
+    const id = window.setInterval(() => {
+      getFn({ data: { moduleId } })
+        .then((status) => {
+          const s = status.session;
+          if (s && s.id === sessionId) applyDeadline(sessionId, s.deadlineAt, s.serverNow);
+        })
+        .catch(() => undefined);
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [sessionId, moduleId, getFn, applyDeadline]);
+
+  // Time looks up: ask the server first (time may have just been added), then submit.
   useEffect(() => {
     if (secondsLeft === 0 && session && !timeUpFired.current) {
       timeUpFired.current = true;
-      handlers.current.onTimeUp(answersRef.current);
+      const id = session.id;
+      getFn({ data: { moduleId } })
+        .then((status) => {
+          const s = status.session;
+          const left = s ? remainingSeconds(s.deadlineAt, s.serverNow ? clockSkewMs(s.serverNow, Date.now()) : 0, Date.now()) : null;
+          // Still running on the server: more time, or no deadline any more (schedule removed).
+          if (s && s.id === id && (s.deadlineAt === null || (left !== null && left > 5))) {
+            applyDeadline(id, s.deadlineAt, s.serverNow);
+            timeUpFired.current = false;
+            return;
+          }
+          handlers.current.onTimeUp(answersRef.current);
+        })
+        .catch(() => handlers.current.onTimeUp(answersRef.current));
     }
-  }, [secondsLeft, session]);
+  }, [secondsLeft, session, getFn, moduleId, applyDeadline]);
 
   /**
    * Saves run one after another so the server sees them in the order they were made.
@@ -167,6 +205,8 @@ export function useModuleQuizSession(opts: {
         .catch(() => undefined)
         .then(saveWithRetry)
         .then((res) => {
+          const sid = sessionRef.current?.id;
+          if (sid && res.deadlineAt !== undefined) applyDeadline(sid, res.deadlineAt, res.serverNow);
           if (res.saved) {
             setSaveStatus("saved");
           } else if (res.reason === "time_up" && !timeUpFired.current) {
@@ -179,7 +219,7 @@ export function useModuleQuizSession(opts: {
         })
         .catch(() => setSaveStatus("error"));
     },
-    [moduleId, saveFn],
+    [moduleId, saveFn, applyDeadline],
   );
 
   const start = useCallback(async () => {

@@ -508,7 +508,12 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_save' AND prosrc LIKE '%_module_quiz_deadline%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_finish' AND prosrc LIKE '%scheduled%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_status' AND prosrc LIKE '%schedule%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_schedule_set'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_schedule_set')),
+  (111, '20261209040000_module_quiz_extend',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_extend')
+      -- The closing time is no longer copied into a new session's deadline.
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open'
+                    AND prosrc LIKE '%quiz_not_open_yet%' AND prosrc NOT LIKE '%LEAST(%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

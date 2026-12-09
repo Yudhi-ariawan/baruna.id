@@ -308,6 +308,56 @@ try {
   ]);
   const { count: attH } = await svc.from("module_quiz_attempts").select("id", { count: "exact", head: true }).eq("user_id", h.id).eq("module_code", moduleId);
   check(attH === 1, `peserta kembali dan admin menilai bersamaan: tepat satu percobaan tercatat (${attH})`);
+
+  console.log("Tambah waktu saat gangguan (migrasi 20261209040000)");
+  const i_ = await persona("i");
+  const j_ = await persona("j");
+  for (const p of [i_, j_]) {
+    const r = await svc.from("course_enrollment_applications").insert({ user_id: p.id, course_id: moduleId, course_title: "TDD Sesi Kuis", status: "approved", applicant_email: p.email, applicant_name: `TDD ${p.email.split("-")[2]}` });
+    if (r.error) throw new Error(`course_enrollment_applications: ${r.error.message}`);
+  }
+  const close1 = iso(600);
+  await setSch(admin, iso(-60), close1);
+  const si = await post(i_, SESSION, "startModuleQuizSession", { moduleId });
+  const rawI = (await svc.from("module_quiz_sessions").select("started_at, deadline_at").eq("id", si.data?.id).single()).data;
+  check(!si.error && Math.abs(Date.parse(si.data.deadlineAt) - Date.parse(close1)) < 1000
+    && Math.abs(Date.parse(rawI.deadline_at) - Date.parse(rawI.started_at) - 30 * 60000) < 1000,
+    "tenggat tampil = jam tutup, tetapi sesi hanya menyimpan batas pribadi 30 menit (jam tutup tidak dikunci)");
+  const close2 = iso(1200);
+  const sch2 = await setSch(admin, iso(-60), close2);
+  const stI = await post(i_, SESSION, "getModuleQuizStatus", { moduleId });
+  check(Math.abs(Date.parse(stI.data?.session?.deadlineAt) - Date.parse(close2)) < 1000,
+    "jam tutup dimundurkan 10 menit: peserta yang sudah mulai ikut mendapat waktu");
+  const extDeny = await post(i_, SCHEDULE, "extendModuleQuizTime", { courseId: moduleId, minutes: 15, expectedClosesAt: sch2.data.closesAt });
+  check(Boolean(extDeny.error) && /Akses ditolak/.test(extDeny.error), "peserta tidak bisa menambah waktu");
+  const stale = await post(admin, SCHEDULE, "extendModuleQuizTime", { courseId: moduleId, minutes: 15, expectedClosesAt: close1 });
+  check(Boolean(stale.error) && /baru saja diubah/.test(stale.error), "layar admin yang basi (klik ganda / admin lain) ditolak");
+
+  const sj = await post(j_, SESSION, "startModuleQuizSession", { moduleId });
+  const perfectJ = await orderOf(j_);
+  await post(j_, SESSION, "saveModuleQuizAnswer", { moduleId, index: 0, choice: perfectJ[0], currentIndex: 0 });
+  await svc.from("module_quiz_sessions").update({ deadline_at: new Date(Date.now() - 10_000).toISOString() }).eq("id", sj.data.id);
+  const jUp = await post(j_, SESSION, "saveModuleQuizAnswer", { moduleId, index: 1, choice: perfectJ[1], currentIndex: 1 });
+  check(jUp.data?.saved === false && jUp.data.reason === "time_up", "peserta J kehabisan waktu (sebelum ditambah)");
+
+  const ext = await post(admin, SCHEDULE, "extendModuleQuizTime", { courseId: moduleId, minutes: 15, expectedClosesAt: sch2.data.closesAt });
+  check(!ext.error && ext.data.openSessions === 2 && Math.abs(Date.parse(ext.data.schedule.closesAt) - (Date.parse(close2) + 15 * 60000)) < 1000,
+    `tambah 15 menit: 2 sesi berjalan, jam tutup mundur 15 menit (${ext.error ?? "ok"})`);
+  const stI2 = await post(i_, SESSION, "getModuleQuizStatus", { moduleId });
+  check(Math.abs(Date.parse(stI2.data?.session?.deadlineAt) - (Date.parse(close2) + 15 * 60000)) < 1000, "peserta I melihat tenggat baru (+15 menit)");
+  const jBack = await post(j_, SESSION, "saveModuleQuizAnswer", { moduleId, index: 1, choice: perfectJ[1], currentIndex: 1 });
+  const stJ = await post(j_, SESSION, "getModuleQuizStatus", { moduleId });
+  check(jBack.data?.saved === true && typeof jBack.data.deadlineAt === "string" && stJ.data?.session?.answers["0"] === perfectJ[0],
+    "peserta J yang kehabisan waktu bisa lanjut, jawaban sebelumnya tetap ada, dan simpan membawa tenggat baru");
+
+  const perfectI = await orderOf(i_);
+  const gi = await post(i_, LEARN, "gradePublishedModuleQuiz", { moduleId, answers: perfectI, orderVersion: "u1", session: true });
+  const before = (await svc.from("module_quiz_sessions").select("deadline_at").eq("id", si.data.id).single()).data.deadline_at;
+  const ext2 = await post(admin, SCHEDULE, "extendModuleQuizTime", { courseId: moduleId, minutes: 5, expectedClosesAt: ext.data.schedule.closesAt });
+  const after = (await svc.from("module_quiz_sessions").select("deadline_at").eq("id", si.data.id).single()).data.deadline_at;
+  check(!gi.error && gi.data.score === 100 && !ext2.error && ext2.data.openSessions === 1 && before === after,
+    "sesi yang sudah dikirim tidak ikut diubah; hanya yang masih mengerjakan");
+  await setSch(admin, null, null);
 } catch (err) {
   failed++;
   console.error("  FAIL (error)", err.message);
