@@ -15,6 +15,7 @@ function slotAccept(label: string): string {
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
 import { Section } from "./FormPrimitives";
 import { InteractiveVideoEditor } from "./InteractiveVideoEditor";
+import { VideoLinkStatus } from "./VideoLinkStatus";
 import { LEARNING_VIDEO_RESOURCE, type InteractiveVideoForm } from "./interactive-video-form";
 import {
   RESOURCES,
@@ -70,8 +71,8 @@ export function StepFiles({
             <label className="text-xs font-bold text-navy flex items-center gap-1.5">
               <Video className="h-4 w-4 text-marine" />{" "}
               {isId
-                ? "Tautan / URL Video Pembelajaran (YouTube / Vimeo / Cloudflare)"
-                : "Online Video Embed URL (YouTube / Vimeo / Cloudflare)"}
+                ? "Tautan / URL Video Pembelajaran (YouTube / Vimeo / Google Drive)"
+                : "Online Video Embed URL (YouTube / Vimeo / Google Drive)"}
             </label>
             <span className="rounded-full bg-marine/15 px-2 py-0.5 text-[10px] font-bold text-marine uppercase tracking-wider">
               {isId ? "Sangat Direkomendasikan" : "Highly Recommended"}
@@ -79,15 +80,16 @@ export function StepFiles({
           </div>
           <p className="text-[11px] text-muted-foreground mb-2 leading-relaxed">
             {isId
-              ? "Tempelkan URL video YouTube atau Vimeo. Video akan otomatis tersemat di Ruang Belajar peserta tanpa membebani kuota server."
-              : "Paste a YouTube or Vimeo video link. Videos will automatically stream natively in the participant study room."}
+              ? "Tempelkan URL video YouTube, Vimeo, atau berkas Google Drive. Video diputar langsung dari layanan tersebut di Ruang Belajar peserta, tanpa membebani kuota server BARUNA."
+              : "Paste a YouTube, Vimeo, or Google Drive file link. The video streams from that service in the participant study room, without using BARUNA's server quota."}
           </p>
           <div className="flex items-center gap-2">
             <input
               type="url"
+              data-field="videoUrl"
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+              placeholder="https://youtu.be/...  atau  https://drive.google.com/file/d/.../view"
               className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-marine focus:outline-hidden"
             />
             {videoUrl && (
@@ -101,14 +103,7 @@ export function StepFiles({
               </button>
             )}
           </div>
-          {videoUrl && (
-            <p className="mt-2 text-[10px] font-semibold text-emerald-600 flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5" />{" "}
-              {isId
-                ? "Tautan video terkonfigurasi. Akan otomatis disematkan di Ruang Belajar."
-                : "Video link configured. Will be automatically embedded in the learning room."}
-            </p>
-          )}
+          <VideoLinkStatus url={videoUrl} isId={isId} />
         </div>
 
         <InteractiveVideoEditor

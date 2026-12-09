@@ -33,6 +33,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { AcademyShell } from "@/components/baruna/academy/AcademyShell";
+import { getVideoEmbedUrl } from "@/lib/knowledge-hub/video-utils";
 import { Toaster } from "@/components/baruna/Toaster";
 import { barunaToast } from "@/lib/downloads";
 import { useQueryClient } from "@tanstack/react-query";
@@ -431,10 +432,7 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
       d.type?.toLowerCase().includes("video") ||
       d.fileType?.includes("video") ||
       d.name.toLowerCase().match(/\.(mp4|webm|mov)$/) ||
-      (d.downloadUrl &&
-        (d.downloadUrl.includes("youtube.com") ||
-          d.downloadUrl.includes("youtu.be") ||
-          d.downloadUrl.includes("vimeo.com"))),
+      Boolean(d.downloadUrl && getVideoEmbedUrl(d.downloadUrl)),
   );
 
   // Check if PPT is in PDF format for inline rendering
@@ -830,23 +828,12 @@ export function DynamicModuleLmsPlayer({ module }: { module: PublishedModuleDeta
                 fallback={
               <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex flex-col justify-center items-center">
                 {vidDoc?.downloadUrl ? (
-                  vidDoc.downloadUrl.includes("youtube.com") || vidDoc.downloadUrl.includes("youtu.be") ? (
+                  // YouTube, Vimeo and Google Drive links stream from their own servers (no BARUNA quota).
+                  getVideoEmbedUrl(vidDoc.downloadUrl) ? (
                     <iframe
-                      src={
-                        vidDoc.downloadUrl.includes("embed")
-                          ? vidDoc.downloadUrl
-                          : `https://www.youtube.com/embed/${vidDoc.downloadUrl.split("v=")[1]?.split("&")[0] || (vidDoc.downloadUrl || "").split("/").pop()}`
-                      }
+                      src={getVideoEmbedUrl(vidDoc.downloadUrl)!}
                       title={module.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="w-full h-full border-0"
-                    />
-                  ) : vidDoc.downloadUrl.includes("vimeo.com") ? (
-                    <iframe
-                      src={`https://player.vimeo.com/video/${(vidDoc.downloadUrl || "").split("/").pop()}`}
-                      title={module.title}
-                      allow="autoplay; fullscreen; picture-in-picture"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture"
                       allowFullScreen
                       className="w-full h-full border-0"
                     />

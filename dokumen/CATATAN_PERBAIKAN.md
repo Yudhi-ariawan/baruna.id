@@ -1877,6 +1877,33 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - `tsc` dan `build` lulus.
 - Migrasi dijalankan pemilik proyek 9 Des (pengecek baris 111 OK): `test:quiz-session-live` **62/62**, regresi `test:quiz-shuffle-live` 10/10.
 
+---
+
+## 2ds. Video modul dari tautan Google Drive (9 Des; permintaan pemilik proyek)
+
+**Masalah:**
+- Formulir Submit Module (langkah 3) menyebut YouTube/Vimeo, tetapi menerima tautan apa pun tanpa peringatan.
+- Ruang belajar hanya mengenali YouTube/Vimeo. Tautan lain dimasukkan ke `<video>`, sehingga tautan Google Drive (halaman web, bukan berkas video) tampil sebagai **kotak hitam yang tidak bisa diputar**.
+
+**Perbaikan (tanpa migrasi):**
+- **`video-utils.ts`:**
+  - `extractDriveFileId` mengenali `/file/d/<id>/view|preview|edit`, `open?id=`, dan `uc?id=`, hanya untuk host `drive.google.com`/`docs.google.com`.
+  - `getVideoEmbedUrl` kini juga mengubah tautan Drive menjadi `…/file/d/<id>/preview`. Ini ikut menguntungkan Knowledge Hub.
+  - `videoLinkKind` menggolongkan tautan menjadi youtube, vimeo, drive, direct, drive_folder, atau unsupported.
+- **Ruang belajar (`DynamicModuleLmsPlayer`):** pengenalan dan pemutar video memakai `getVideoEmbedUrl`. Pengurai YouTube buatan sendiri yang rapuh dihapus.
+- **Formulir trainer:**
+  - Label "YouTube / Vimeo / Google Drive".
+  - Status tautan (`VideoLinkStatus`) memberi tahu jenis tautan yang dikenali. Untuk Drive ada peringatan soal izin berbagi "Siapa saja yang memiliki link" dan batas Google untuk berkas yang ditonton banyak orang bersamaan (YouTube Unlisted disarankan).
+  - Tautan yang tidak bisa diputar atau tautan folder Drive **ditolak** saat Next/Kirim (`videoUrl`).
+
+**Egress:** video dari YouTube, Vimeo, atau Drive diputar dari server layanan tersebut dan **tidak memakai kuota Supabase**, tetapi tetap memakai internet kantor. Tautan Drive, seperti YouTube, tidak bisa dipakai untuk video interaktif.
+
+**Alur memasukkan tautan ke modul yang sudah tayang (Slide 35–41, pembaruan modul):**
+- Trainer: Portal Trainer → Module Review Status → modul → **Ajukan Pembaruan** → isi ringkasan → Buka Draf Pembaruan → langkah 3: tempel tautan → langkah 4: Submit for Review.
+- Admin memverifikasi seperti pengajuan biasa. Versi tayang tetap dipakai peserta sampai pembaruan disetujui.
+
+**Uji:** `test:video-links` **14/14** (Drive 5 bentuk, host palsu ditolak, folder, YouTube/Vimeo tetap, .mp4, tautan tidak didukung); `tsc` dan `build` lulus. Belum diuji dengan berkas Drive sungguhan (butuh berkas milik pemilik proyek yang dibagikan publik).
+
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).
 - Kirim ganda: dinilai sekali.

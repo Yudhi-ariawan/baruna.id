@@ -28,6 +28,7 @@ import {
   type InteractiveVideoForm,
 } from "@/components/baruna/experts/submit-module/interactive-video-form";
 import type { CustomQuizQuestion } from "@/lib/learning/learning.functions";
+import { videoLinkKind } from "@/lib/knowledge-hub/video-utils";
 import {
   DECLARATIONS,
   STEPS,
@@ -248,10 +249,17 @@ function SubmitModulePage() {
   const hasUploadedVideo =
     !videoUrl.trim() &&
     Boolean(attachedFiles[LEARNING_VIDEO_RESOURCE] || (existingVideoPath && !existingVideoPath.startsWith("http")));
-  const videoErrors = useMemo(
-    () => interactiveVideoErrors(interactive, hasUploadedVideo, isId),
-    [interactive, hasUploadedVideo, isId],
-  );
+  const videoErrors = useMemo(() => {
+    const errs = interactiveVideoErrors(interactive, hasUploadedVideo, isId);
+    // A link the learning room cannot play is refused here, not shown as a black player later.
+    const kind = videoLinkKind(videoUrl);
+    if (kind === "unsupported" || kind === "drive_folder") {
+      errs.videoUrl = isId
+        ? "Tautan video tidak bisa diputar. Gunakan tautan YouTube, Vimeo, berkas Google Drive (/file/d/…), atau .mp4/.webm."
+        : "This video link cannot be played. Use a YouTube, Vimeo, Google Drive file (/file/d/…), or .mp4/.webm link.";
+    }
+    return errs;
+  }, [interactive, hasUploadedVideo, isId, videoUrl]);
   const stepErrors = useMemo(
     () => ({
       ...moduleStepErrors(currentStep, formFields, quizQuestions, allDecls, isId),
@@ -610,7 +618,11 @@ function SubmitModulePage() {
 
             <FieldErrorSummary
               errors={errors}
-              labels={{ ...moduleFormLabels(isId), ...interactiveVideoLabels(interactive, isId) }}
+              labels={{
+                ...moduleFormLabels(isId),
+                ...interactiveVideoLabels(interactive, isId),
+                videoUrl: isId ? "Tautan video pembelajaran" : "Learning video link",
+              }}
               title={(n) =>
                 isId
                   ? `Perbaiki ${n} isian bertanda merah (klik untuk menuju ke isiannya):`

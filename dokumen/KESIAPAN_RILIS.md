@@ -134,6 +134,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Video modul dari tautan Google Drive (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2ds):**
+  - Trainer bisa menempel tautan berkas Google Drive (selain YouTube/Vimeo) di langkah 3, dan video diputar di Ruang Belajar tanpa memakai kuota Supabase.
+  - Sebelumnya tautan Drive diterima tetapi tampil sebagai kotak hitam. Sekarang tautan yang tidak bisa diputar ditolak di formulir.
+  - Formulir mengingatkan izin berbagi "Siapa saja yang memiliki link" dan bahwa YouTube Unlisted lebih stabil untuk banyak penonton.
+  - Tanpa migrasi.
+  - Bukti: `test:video-links` **14/14**, `tsc` dan `build` lulus.
+  - **Belum diuji manual** (perlu berkas Drive sungguhan).
 - **Tambah waktu kuis saat gangguan (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dr):**
   - Admin/Operator bisa menambah waktu untuk semua peserta yang sedang mengerjakan lewat Konsol → Pemantauan Progres → panel jadwal → "Tambah waktu semua peserta". Jam tutup ikut mundur, dan layar peserta menyesuaikan dalam ±30 detik tanpa muat ulang.
   - Memundurkan jam tutup kini juga berlaku bagi peserta yang sudah mulai.

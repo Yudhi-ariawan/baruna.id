@@ -72,8 +72,42 @@ export function extractVimeoVideoId(url?: string | null): string | null {
   return match?.[1] ?? null;
 }
 
+const DRIVE_HOSTS = new Set(["drive.google.com", "docs.google.com"]);
+
 /**
- * Returns an iframe-compatible embed URL for YouTube or Vimeo links, or null if not supported.
+ * Google Drive file id from share links: /file/d/<id>/view|preview|edit, open?id=<id>, uc?id=<id>.
+ * Folder links are not a single video and return null (see isDriveFolderUrl).
+ */
+export function extractDriveFileId(url?: string | null): string | null {
+  if (!url || typeof url !== "string") return null;
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+    if (!DRIVE_HOSTS.has(host)) return null;
+    const m = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    const id = parsed.searchParams.get("id");
+    if (id && /^[a-zA-Z0-9_-]{10,}$/.test(id) && /^\/(open|uc)$/.test(parsed.pathname)) return id;
+  } catch {
+    /* not a URL */
+  }
+  return null;
+}
+
+/** A Google Drive link that is not a single file (a folder), which cannot be played. */
+export function isDriveFolderUrl(url?: string | null): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return DRIVE_HOSTS.has(parsed.hostname.replace(/^www\./i, "").toLowerCase()) && /\/folders\//.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns an iframe-compatible embed URL for YouTube, Vimeo or Google Drive links, or null if not supported.
+ * A Drive file plays only when shared as "Anyone with the link"; Drive also limits very popular files.
  */
 export function getVideoEmbedUrl(url?: string | null, autoplay = false): string | null {
   const ytId = extractYouTubeVideoId(url);
@@ -88,7 +122,26 @@ export function getVideoEmbedUrl(url?: string | null, autoplay = false): string 
     return `https://player.vimeo.com/video/${vimeoId}${autoplay ? "?autoplay=1" : ""}`;
   }
 
+  const driveId = extractDriveFileId(url);
+  if (driveId) {
+    return `https://drive.google.com/file/d/${driveId}/preview`;
+  }
+
   return null;
+}
+
+/**
+ * What the learning room can do with a trainer's video link: an embedded player, a direct
+ * media file, or nothing (shown as a warning in the form instead of a black player later).
+ */
+export function videoLinkKind(url?: string | null): "youtube" | "vimeo" | "drive" | "direct" | "drive_folder" | "unsupported" | "empty" {
+  if (!url || !url.trim()) return "empty";
+  if (extractYouTubeVideoId(url)) return "youtube";
+  if (extractVimeoVideoId(url)) return "vimeo";
+  if (extractDriveFileId(url)) return "drive";
+  if (isDriveFolderUrl(url)) return "drive_folder";
+  if (isDirectMediaUrl(url) === "video") return "direct";
+  return "unsupported";
 }
 
 /**
