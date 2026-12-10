@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 9 Desember 2026, mencakup pekerjaan sampai 9 Desember)
+# Kesiapan Rilis BARUNA (diperbarui 10 Desember 2026, mencakup pekerjaan sampai 10 Desember)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -11,13 +11,13 @@ Halaman `/kesiapanrilis` menampilkan dokumen ini sebagai papan: bagian A (butir 
 Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di database, bukan hanya di tampilan.
 "Vibe coding" bukan alasannya; alasannya adalah apa yang belum dibuktikan (bagian C).
 
-Status pemeriksaan terakhir (9 Des, laptop):
-- semua migrasi sampai `20261209040000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
-- pengecek `check_migrations.sql` kini **112 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK;
-- `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus (`test:quiz-session-live` 62/62, simulasi 30 peserta 0 gagal); 0 akun uji tertinggal;
-- database `main` belum dicek. Migrasi 92–111 harus dijalankan di sana sebelum merge.
+Status pemeriksaan terakhir (10 Des, laptop):
+- semua migrasi sampai `20261210010000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
+- pengecek `check_migrations.sql` kini **112 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK. Pekerjaan 10 Des sesudahnya (2du, 2dv) tanpa migrasi baru;
+- `tsc`, `build`, dan uji yang terkait pekerjaan hari ini lulus: `test:interactive-video-live` 59/59, simulasi 30 penonton video interaktif 0 dari 2010 permintaan gagal, `test:rpc-retry` 10/10, `test:live-refresh` 20/20, uji Chrome sertifikat berubah sendiri 7/7; 0 akun uji tertinggal;
+- database `main` belum dicek. Migrasi 92–112 harus dijalankan di sana sebelum merge.
 
-Pemakaian terdekat: **tes bahasa Inggris internal kantor** (±20–30 peserta, kuis saja, server di laptop kantor; CATATAN_PERBAIKAN 2dm–2dr). Fitur dan simulasinya sudah lulus. Yang tersisa sebelum hari H: uji manual pemilik proyek, gladi kecil di Wi-Fi kantor, dan pembersihan akun uji dari modul tes. Pegangan petugas: SOP hari tes (dokumen pribadi).
+Pemakaian terdekat: **tes bahasa Inggris internal kantor** (±20–30 peserta, server di laptop pemilik proyek, diakses lewat Wi-Fi kantor; CATATAN_PERBAIKAN 2dm–2du). Keputusan 10 Des: tes memakai **video YouTube dengan kuis sela**, lalu kuis akhir. Kuis sela sudah diuji manual (1 peserta, laptop kantor), dan simulasi 30 penonton serentak lulus. Yang tersisa sebelum hari H: gladi kecil 3–5 orang di Wi-Fi kantor dan pembersihan akun uji dari modul tes. Pegangan petugas: SOP hari tes (dokumen pribadi).
 
 Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah berjalan di branch/database `main`. Hal ini belum diverifikasi dari sisi intern-update.
 
