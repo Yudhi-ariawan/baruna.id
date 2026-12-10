@@ -1969,6 +1969,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - Setiap ketikan langsung diurai. "2:" belum sah, jadi dianggap 0 detik dan kolom dikosongkan otomatis, sehingga titik dua tidak pernah bisa diketik. Mengetik "230" tanpa titik dua terbaca 230 detik (3:50).
   - Perbaikan (`CheckpointEditorCard`): hanya waktu yang lengkap (2:30, 1:02:05, atau detik) yang memindah titik kuis. Isian setengah jadi dibiarkan saat mengetik, dan baru dianggap kosong saat kolom ditinggalkan, sehingga pesan "Isi menit titik kuis" muncul.
   - Masalah ini sudah ada sejak video interaktif dibuat (2 Des); trainer sebelumnya memakai tombol "Tambah kuis di menit pratinjau".
+- **Temuan uji di laptop kantor (10 Des): soal kuis sela masih bisa disalin.**
+  - Pengaman salin (2dp) baru terpasang di kuis akhir.
+  - Kini `InteractiveVideoPlayer` memakai `useCopyGuard` yang sama selama soal kuis sela tampil: salin, potong, klik kanan, seret, serta Ctrl+A/C/X/P/S/U diblokir, dan muncul pesan "Soal kuis sela tidak dapat disalin".
+  - Area video `select-none` dan disembunyikan saat dicetak.
 - **Akibat yang perlu diketahui:** modul dengan video interaktif mengunci kuis akhir sampai video selesai (`module_video_quiz_ready`). Bila dipasang pada modul tes, peserta harus menonton video dulu sebelum bisa memulai tes.
 
 **Diperiksa, tidak bermasalah:**

@@ -28,6 +28,8 @@ import { CheckpointCountdown, CheckpointList } from "./CheckpointList";
 import { VideoControls } from "./VideoControls";
 import { useVideoSubtitles } from "./useVideoSubtitles";
 import { YouTubeSurface } from "./YouTubeSurface";
+import { useCopyGuard } from "../module-quiz/useCopyGuard";
+import { barunaToast } from "@/lib/downloads";
 import { youtubeErrorText, type MediaEvents, type MediaLike } from "./youtube-media";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -441,6 +443,15 @@ export function InteractiveVideoPlayer({
     },
   };
 
+  // Checkpoint questions cannot be copied, cut, dragged or printed while shown (same guard
+  // as the final quiz; manual test on the office laptop 10 Des).
+  const onCopyBlocked = useCallback(
+    () => barunaToast(T("Soal kuis sela tidak dapat disalin.", "Checkpoint questions cannot be copied.")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isId],
+  );
+  useCopyGuard(containerRef, gateOpen, onCopyBlocked);
+
   const togglePlay = () => {
     const v = mediaRef.current;
     if (!v || gateOpenRef.current) return;
@@ -553,7 +564,7 @@ export function InteractiveVideoPlayer({
       )}
       <div
         ref={containerRef}
-        className={`relative w-full overflow-hidden bg-black ${fullscreen ? "flex h-screen flex-col" : "aspect-video rounded-xl"}${
+        className={`relative w-full select-none overflow-hidden bg-black print:hidden ${fullscreen ? "flex h-screen flex-col" : "aspect-video rounded-xl"}${
           // The video is paused at a checkpoint: give the question card room on small screens.
           gateOpen && !fullscreen ? " min-h-[26rem]" : ""
         }`}
