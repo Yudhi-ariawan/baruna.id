@@ -139,7 +139,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Google Drive tetap tidak bisa dipakai untuk kuis sela, karena pemutarnya tidak bisa dikendalikan.
   - Migrasi `20261210010000` (pengecek baris 112) sudah dijalankan 10 Des.
   - Bukti: `test:interactive-video` 51/51; `test:interactive-video-live` **59/59** (10 cek YouTube); uji API YouTube di Chrome 8/8; uji ujung-ke-ujung di aplikasi 9/9 (video berhenti di titik kuis, jawaban benar melanjutkan video, server mencatat lulus, lompatan ditolak); `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (10 Des):** trainer mengisi 5 soal di menit 1:00 (kolom menit bisa diketik 2:30, tempel cepat soal), lalu peserta menonton dari laptop kantor lewat Wi-Fi ke server di laptop pemilik proyek. Soal kuis sela tidak bisa disalin. Baru 1 peserta di 1 laptop; banyak peserta sekaligus belum diuji manual.
 - **Video modul dari tautan Google Drive (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2ds):**
   - Trainer bisa menempel tautan berkas Google Drive (selain YouTube/Vimeo) di langkah 3, dan video diputar di Ruang Belajar tanpa memakai kuota Supabase.
   - Sebelumnya tautan Drive diterima tetapi tampil sebagai kotak hitam. Sekarang tautan yang tidak bisa diputar ditolak di formulir.
