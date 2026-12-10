@@ -13,7 +13,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 
 Status pemeriksaan terakhir (9 Des, laptop):
 - semua migrasi sampai `20261209040000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
-- pengecek `check_migrations.sql` kini **111 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des oleh pemilik proyek, semuanya OK;
+- pengecek `check_migrations.sql` kini **112 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK;
 - `tsc`, `build`, dan uji langsung yang terkait pekerjaan hari ini lulus (`test:quiz-session-live` 62/62, simulasi 30 peserta 0 gagal); 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–111 harus dijalankan di sana sebelum merge.
 
@@ -137,8 +137,8 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Kuis sela untuk video YouTube (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dt):**
   - Trainer bisa memakai video YouTube (disarankan Unlisted) sebagai video interaktif. Video berhenti di menit yang ditentukan, soal wajib dijawab benar, bagian yang belum ditonton tidak bisa dilompati, kecepatan dikunci 1×, dan kuis akhir terbuka setelah video selesai, sama seperti video yang diunggah, tetapi **tanpa memakai kuota Supabase**.
   - Google Drive tetap tidak bisa dipakai untuk kuis sela, karena pemutarnya tidak bisa dikendalikan.
-  - Migrasi `20261210010000` (pengecek baris 112) **belum dijalankan**.
-  - Bukti: `test:interactive-video` 51/51; uji API YouTube di Chrome 8/8; uji ujung-ke-ujung di aplikasi 9/9 (video berhenti di titik kuis, jawaban benar melanjutkan video, server mencatat lulus, lompatan ditolak); `tsc` dan `build` lulus.
+  - Migrasi `20261210010000` (pengecek baris 112) sudah dijalankan 10 Des.
+  - Bukti: `test:interactive-video` 51/51; `test:interactive-video-live` **59/59** (10 cek YouTube); uji API YouTube di Chrome 8/8; uji ujung-ke-ujung di aplikasi 9/9 (video berhenti di titik kuis, jawaban benar melanjutkan video, server mencatat lulus, lompatan ditolak); `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Video modul dari tautan Google Drive (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2ds):**
   - Trainer bisa menempel tautan berkas Google Drive (selain YouTube/Vimeo) di langkah 3, dan video diputar di Ruang Belajar tanpa memakai kuota Supabase.
