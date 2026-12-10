@@ -57,24 +57,27 @@ export function parseInteractiveVideo(payload: unknown): InteractiveVideoForm {
 /** Kesalahan langkah 3 untuk ringkasan kesalahan formulir. */
 export function interactiveVideoErrors(
   form: InteractiveVideoForm,
-  hasUploadedVideo: boolean,
+  /** "upload" = berkas di BARUNA, "youtube" = tautan YouTube (CATATAN 2dt), null = belum ada sumber. */
+  source: "upload" | "youtube" | null,
   isId: boolean,
 ): Record<string, string> {
   if (!form.enabled) return {};
   const t = (id: string, en: string) => (isId ? id : en);
   const errors: Record<string, string> = {};
-  if (!hasUploadedVideo) {
+  if (!source) {
     errors["vcp-general"] = t(
-      "Video interaktif membutuhkan berkas video yang diunggah ke BARUNA (bukan tautan YouTube/Vimeo).",
-      "An interactive video needs a video file uploaded to BARUNA (not a YouTube/Vimeo link).",
+      "Video interaktif membutuhkan berkas video yang diunggah ke BARUNA atau tautan YouTube (bukan Google Drive/Vimeo).",
+      "An interactive video needs a video file uploaded to BARUNA or a YouTube link (not Google Drive/Vimeo).",
     );
   } else if (!form.durationSeconds) {
     errors["vcp-general"] = t(
-      "Durasi video belum terbaca. Tunggu pratinjau video termuat atau pilih ulang berkasnya.",
-      "The video duration has not been read yet. Wait for the preview or pick the file again.",
+      "Durasi video belum terbaca. Tunggu pratinjau video termuat (untuk YouTube, pastikan video Public/Unlisted dan boleh disematkan).",
+      "The video duration has not been read yet. Wait for the preview (for YouTube, the video must be Public/Unlisted and embeddable).",
     );
   }
   Object.assign(errors, videoCheckpointErrors(form.checkpoints, form.durationSeconds, isId));
+  // YouTube videos use YouTube's own captions; uploaded subtitles are not used.
+  if (source === "youtube") return errors;
   form.subtitles.forEach((s) => {
     if (!isLanguageCode(s.lang)) errors[`vsub-${s.key}-lang`] = t("Kode bahasa (contoh: en, id).", "Language code (e.g. en, id).");
     if (!s.label.trim()) errors[`vsub-${s.key}-label`] = t("Isi nama bahasa.", "Enter the language name.");
@@ -117,6 +120,7 @@ export function interactiveVideoPayload(
   videoPath: string | undefined,
   subtitles: SubtitleTrack[],
 ): { video_interactive: Record<string, unknown>; video_checkpoints: VideoCheckpointDraft[] } | null {
+  // videoPath: a stored file, or "youtube:<id>" (CATATAN 2dt); never a web link.
   if (!form.enabled || !videoPath || /^https?:\/\//i.test(videoPath)) return null;
   return {
     video_interactive: {

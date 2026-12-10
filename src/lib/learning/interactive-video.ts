@@ -27,6 +27,18 @@ export const RESYNC_TOLERANCE_SECONDS = 20;
 
 export type OnWrongRule = "rewind" | "retry";
 
+/**
+ * Video interaktif dari YouTube (CATATAN 2dt): video_path = "youtube:<id 11 karakter>".
+ * Aturan maju/kuis/selesai di database tidak berubah (berlaku untuk kunci apa pun);
+ * pemutar mengendalikan YouTube lewat YouTube IFrame Player API.
+ */
+const YOUTUBE_KEY = /^youtube:([A-Za-z0-9_-]{11})$/;
+export const youtubeVideoKey = (videoId: string) => `youtube:${videoId}`;
+export function youtubeIdFromKey(key?: string | null): string | null {
+  const m = typeof key === "string" ? key.trim().match(YOUTUBE_KEY) : null;
+  return m ? m[1] : null;
+}
+
 /** Pesan kesalahan fungsi database video (dipakai server dan dikenali pemutar). */
 export const VIDEO_ERROR_TEXT = {
   accessDenied: "Ruang belajar hanya tersedia bagi peserta yang pendaftarannya telah disetujui Administrator.",
@@ -286,15 +298,19 @@ export function videoInteractivePayloadError(payload: Record<string, unknown>, s
   }
   if (typeof vi !== "object" || Array.isArray(vi)) return "Pengaturan video interaktif tidak valid.";
   const path = typeof vi.video_path === "string" ? vi.video_path.trim() : "";
-  if (!path || /^https?:\/\//i.test(path)) return "Video interaktif harus berupa berkas yang diunggah ke BARUNA, bukan tautan.";
+  const youtube = youtubeIdFromKey(path);
+  if (!path || (!youtube && /^https?:\/\/|^youtube:/i.test(path))) {
+    return "Video interaktif harus berupa berkas yang diunggah ke BARUNA atau tautan video YouTube.";
+  }
   const attached = Array.isArray(meta.attached_resources) ? (meta.attached_resources as Array<Record<string, unknown>>) : [];
-  if (!attached.some((a) => a && a.path === path)) return "Berkas video interaktif tidak ada di daftar lampiran modul.";
+  if (!youtube && !attached.some((a) => a && a.path === path)) return "Berkas video interaktif tidak ada di daftar lampiran modul.";
   const duration = Number(vi.duration_seconds);
   if (submit && (!Number.isFinite(duration) || duration <= 0 || duration > MAX_VIDEO_SECONDS)) {
     return "Durasi video tidak terbaca. Pilih ulang berkas video.";
   }
   if (vi.on_wrong !== "rewind" && vi.on_wrong !== "retry") return "Aturan jawaban salah tidak valid.";
   const subs = Array.isArray(vi.subtitles) ? (vi.subtitles as Array<Record<string, unknown>>) : [];
+  if (youtube && subs.length > 0) return "Video YouTube memakai subtitle bawaan YouTube; hapus subtitle unggahan.";
   if (subs.length > MAX_SUBTITLES) return `Paling banyak ${MAX_SUBTITLES} subtitle.`;
   for (const s of subs) {
     if (!s || typeof s.path !== "string" || !s.path || /^https?:\/\//i.test(s.path)) return "Berkas subtitle belum terunggah.";

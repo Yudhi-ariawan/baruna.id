@@ -1902,7 +1902,55 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 - Trainer: Portal Trainer → Module Review Status → modul → **Ajukan Pembaruan** → isi ringkasan → Buka Draf Pembaruan → langkah 3: tempel tautan → langkah 4: Submit for Review.
 - Admin memverifikasi seperti pengajuan biasa. Versi tayang tetap dipakai peserta sampai pembaruan disetujui.
 
-**Uji:** `test:video-links` **14/14** (Drive 5 bentuk, host palsu ditolak, folder, YouTube/Vimeo tetap, .mp4, tautan tidak didukung); `tsc` dan `build` lulus. Belum diuji dengan berkas Drive sungguhan (butuh berkas milik pemilik proyek yang dibagikan publik).
+**Uji:** `test:video-links` **14/14** (Drive 5 bentuk, host palsu ditolak, folder, YouTube/Vimeo tetap, .mp4, tautan tidak didukung); `tsc` dan `build` lulus. Pemilik proyek mencoba tautan Drive di modul tes (9 Des): video tampil dan bisa diputar.
+
+---
+
+## 2dt. Kuis sela (video interaktif) untuk video YouTube (10 Des; permintaan pemilik proyek)
+
+**Latar:**
+- Kuis sela sebelumnya hanya bisa dipakai pada video yang diunggah ke BARUNA, yang memakai kuota egress Supabase (±34 MB × 30 penonton ≈ 1 GB).
+- Google Drive tidak bisa dipakai, karena pemutarnya tertutup dan tidak menyediakan API kendali (2ds).
+- YouTube menyediakan **YouTube IFrame Player API**: situs lain boleh memutar, menjeda, memindah posisi, membaca detik, dan menerima event status atau kecepatan.
+
+**Rancangan:**
+- **Penyimpanan:** `metadata.video_interactive.video_path = "youtube:<id 11 karakter>"`.
+  - Aturan database video interaktif tidak berubah, karena semuanya memakai `video_key` apa adanya: sesi, heartbeat (tontonan diakui sesuai waktu nyata, tidak melewati titik kuis), soal, jawaban, `module_video_quiz_ready`, dan kunci jawaban di `module_video_answer_keys`.
+- **Migrasi `20261210010000_interactive_video_youtube.sql` (pengecek baris 112):** hanya mengganti `_assert_module_attachments`. `youtube:<id>` bukan berkas, jadi tidak diperiksa folder pengunggahnya, dan subtitle unggahan ditolak (YouTube punya subtitle sendiri). Kunci `youtube:` yang tidak sah tetap diperiksa sebagai berkas.
+- **`interactive-video.ts`:**
+  - `youtubeVideoKey` dan `youtubeIdFromKey`.
+  - `videoInteractivePayloadError` menerima YouTube tanpa lampiran berkas dan menolak YouTube dengan subtitle unggahan.
+  - `assertModuleAttachments` melewati pemeriksaan folder untuk `youtube:<id>`.
+- **Server `getInteractiveVideoSession`:** untuk YouTube mengirim `youtubeId` (tanpa tautan bertanda tangan dan tanpa subtitle).
+- **Pemutar peserta:**
+  - `youtube-media.ts` memuat `iframe_api` dan menyediakan `YouTubeMedia`, pembungkus yang perilakunya sama dengan bagian `HTMLVideoElement` yang dipakai pemutar: `currentTime`, `paused`, `play`/`pause`, kecepatan, suara, dan event seperti `<video>`. Posisi dibaca tiap 250 ms; lompatan lebih dari 1,5 detik diperlakukan sebagai geser, sehingga dibatasi ke bagian yang sudah ditonton.
+  - `YouTubeSurface.tsx` memasang iframe-nya.
+  - `InteractiveVideoPlayer` tetap satu logika untuk berkas dan YouTube: titik kuis, larangan melompat, kecepatan dikunci 1×, jeda saat pindah halaman, dan heartbeat.
+  - Kendali dan keyboard YouTube dimatikan (`controls=0`, `disablekb=1`). Setelah Play pertama, lapisan transparan menangkap klik, jadi peserta tidak bisa memakai tombol atau tautan YouTube sendiri.
+  - Galat YouTube diterjemahkan: penyematan dilarang (101/150), video privat atau tidak ada (100).
+- **Formulir trainer (langkah 3):**
+  - Bila kolom tautan berisi YouTube, kotak "Video interaktif" bisa diaktifkan.
+  - Pratinjau YouTube (dengan kendali) membaca durasi otomatis, dan tombol "Tambah kuis di menit pratinjau" serta lompat ke menit berfungsi.
+  - Subtitle unggahan disembunyikan untuk YouTube.
+  - Syarat ditampilkan: Public/Unlisted dan "Izinkan penyematan".
+  - Tautan Drive/Vimeo diberi penjelasan mengapa tidak bisa memakai kuis sela.
+
+**Batasan:**
+- Peserta yang paham teknis bisa membuka video yang sama langsung di YouTube. Syarat "tonton di BARUNA dan jawab kuis sela" tetap dijaga server, karena tontonan diakui sesuai waktu nyata.
+- YouTube menampilkan judul dan logonya di atas video.
+- Video yang dihapus atau dijadikan Private oleh pemiliknya berhenti tampil.
+
+**Uji:**
+- `test:interactive-video` **51/51** (+5 cek YouTube).
+- Uji perilaku YouTube IFrame API di Chrome headless (video demo resmi YouTube): **8/8**. Durasi terbaca, start mengikuti titik lanjut, `playVideo`/`pauseVideo` bekerja, `seekTo` saat jeda tetap jeda, event kecepatan terdeteksi, tanpa galat.
+- **Ujung-ke-ujung di aplikasi** (Chrome headless, server dev, modul sementara dengan titik kuis di detik 10): **9/9**.
+  - Iframe YouTube dimuat dengan kendali YouTube mati, dan tombol Play BARUNA memutar video.
+  - Video berhenti di 0:10 dan soal muncul dalam keadaan jeda; server mencatat posisi 10 detik dengan kunci `youtube:`.
+  - Jawaban benar membuat video berlanjut, dan server mencatat `passed_at`.
+  - Geser ke 10:00 ditolak (posisi tetap 0:14).
+  - Data uji dihapus.
+- `test:interactive-video-live` ditambah 10 cek YouTube di database (menunggu migrasi untuk 3 cek pemeriksa lampiran).
+- `tsc` dan `build` lulus.
 
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).
@@ -4280,6 +4328,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261209020000_module_quiz_attempt_limit.sql` (batas percobaan kuis akhir dari `assessment_approach.max_attempts` 1–10: `module_quiz_session_open` menolak memulai bila kesempatan habis; `module_quiz_status` untuk halaman pembuka kuis). Lihat bagian 2dn. **Jalankan setelah `20261209010000`.** Pengecek: baris 109.
 - `20261209030000_module_quiz_schedule.sql` (jadwal buka–tutup kuis akhir dari Konsol: tabel `module_quiz_schedules`, mulai kuis ditolak di luar jadwal, tenggat efektif = paling awal antara batas waktu dan jam tutup, penilaian modul berjadwal wajib lewat sesi, `module_quiz_schedule_set`). Lihat bagian 2do. **Jalankan setelah `20261209020000`.** Pengecek: baris 110.
 - `20261209040000_module_quiz_extend.sql` (tambah waktu kuis saat gangguan di tengah tes. Jam tutup tidak lagi dikunci ke sesi saat Mulai, jadi memundurkannya berlaku bagi peserta yang sudah mulai. `module_quiz_extend` menambah menit ke semua sesi terbuka dan jam tutup sekaligus, dengan penjaga klik ganda. Sesi terbuka lama dinormalkan). Mengganti `module_quiz_session_open` dan menambah 1 fungsi, tanpa perubahan tabel. Lihat bagian 2dr. **Jalankan setelah `20261209030000`.** Pengecek: baris 111. **Sudah dijalankan di intern-update (9 Des).**
+- `20261210010000_interactive_video_youtube.sql` (kuis sela untuk video YouTube: pemeriksa lampiran menerima `video_path = 'youtube:<id>'` tanpa subtitle unggahan; aturan video interaktif lain tidak berubah). Mengganti `_assert_module_attachments`, tanpa perubahan tabel. Lihat bagian 2dt. **Jalankan setelah `20261202010000`.** Sebelum dijalankan, trainer tidak bisa mengirim modul dengan kuis sela YouTube (ditolak `attachment_not_owned`); modul lain tidak terpengaruh. Pengecek: baris 112.
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

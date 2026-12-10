@@ -27,6 +27,8 @@ import { CheckpointQuestion, type CheckpointResult, type QuestionFeedback } from
 import { CheckpointCountdown, CheckpointList } from "./CheckpointList";
 import { VideoControls } from "./VideoControls";
 import { useVideoSubtitles } from "./useVideoSubtitles";
+import { YouTubeSurface } from "./YouTubeSurface";
+import { youtubeErrorText, type MediaEvents, type MediaLike } from "./youtube-media";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -75,7 +77,10 @@ export function InteractiveVideoPlayer({
   const [feedback, setFeedback] = useState<QuestionFeedback>(null);
   const [result, setResult] = useState<CheckpointResult>(null);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
+  // The media: the <video> element, or YouTubeMedia (YouTube IFrame API, CATATAN 2dt).
+  const mediaRef = useRef<MediaLike | null>(null);
+  const htmlVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [ytStarted, setYtStarted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const serverRef = useRef<VideoSessionState>({ enabled: false });
   const localWatchedRef = useRef(0);
@@ -146,7 +151,7 @@ export function InteractiveVideoPlayer({
           const s = await beatFn({ data: { moduleId, videoKey: key, position: Math.max(0, position) } });
           setOffline(false);
           applyState(s);
-          const v = videoRef.current;
+          const v = mediaRef.current;
           const furthest = s.furthest ?? 0;
           if (v && !s.completed && !gateOpenRef.current && v.currentTime > furthest + RESYNC_TOLERANCE_SECONDS) {
             v.currentTime = furthest;
@@ -161,7 +166,7 @@ export function InteractiveVideoPlayer({
         } catch (e) {
           const msg = errText(e);
           if (isReloadVideoError(msg)) {
-            videoRef.current?.pause();
+            mediaRef.current?.pause();
             setFatal(msg);
           } else {
             setOffline(true);
@@ -188,7 +193,7 @@ export function InteractiveVideoPlayer({
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      const v = videoRef.current;
+      const v = mediaRef.current;
       if (v && !v.paused && !v.ended) void sendBeat(v.currentTime);
     }, VIDEO_HEARTBEAT_MS);
     return () => window.clearInterval(id);
@@ -197,7 +202,7 @@ export function InteractiveVideoPlayer({
   // Leaving the page pauses the video (the time away is not counted as watching).
   useEffect(() => {
     const onHide = () => {
-      const v = videoRef.current;
+      const v = mediaRef.current;
       if (document.visibilityState === "hidden" && v && !v.paused) {
         v.pause();
         setNotice(T("Video dijeda karena Anda meninggalkan halaman ini.", "The video was paused because you left this page."));
@@ -222,7 +227,7 @@ export function InteractiveVideoPlayer({
       const q = await questionFn({ data: { moduleId, videoKey: key, checkpointId } });
       if (q.passed) {
         // Answered on another device: refresh the state and continue.
-        await sendBeat(videoRef.current?.currentTime ?? q.at);
+        await sendBeat(mediaRef.current?.currentTime ?? q.at);
         closeGate(true);
         return;
       }
@@ -232,7 +237,7 @@ export function InteractiveVideoPlayer({
       if (msg.includes(VIDEO_ERROR_TEXT.notReached)) {
         const back = serverRef.current.furthest ?? 0;
         closeGate(false);
-        if (videoRef.current) videoRef.current.currentTime = back;
+        if (mediaRef.current) mediaRef.current.currentTime = back;
         localWatchedRef.current = back;
         setNotice(
           T(
@@ -251,7 +256,7 @@ export function InteractiveVideoPlayer({
   };
 
   const openGate = async (gate: { id: string; at: number }) => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     gateOpenRef.current = true;
     setGateOpen(true);
     setQuestion(null);
@@ -261,8 +266,10 @@ export function InteractiveVideoPlayer({
     if (v) {
       v.pause();
       if (v.currentTime > gate.at) v.currentTime = gate.at;
-      const iosVideo = v as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean; webkitExitFullscreen?: () => void };
-      if (iosVideo.webkitDisplayingFullscreen) iosVideo.webkitExitFullscreen?.();
+      const iosVideo = htmlVideoRef.current as
+        | (HTMLVideoElement & { webkitDisplayingFullscreen?: boolean; webkitExitFullscreen?: () => void })
+        | null;
+      if (iosVideo?.webkitDisplayingFullscreen) iosVideo.webkitExitFullscreen?.();
     }
     await sendBeat(gate.at); // the server must have credited the gate before it hands out the question
     await loadQuestion(gate.id);
@@ -274,7 +281,7 @@ export function InteractiveVideoPlayer({
     setResult(null);
     setQuestion(null);
     setFeedback(null);
-    if (resume) void videoRef.current?.play().catch(() => undefined);
+    if (resume) void mediaRef.current?.play().catch(() => undefined);
   }
 
   const submitAnswer = async (choices: number[]) => {
@@ -325,7 +332,7 @@ export function InteractiveVideoPlayer({
 
   // ------------------------------------------------------------ video events
   const onLoadedMetadata = () => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     if (!v || resumedRef.current) return;
     resumedRef.current = true;
     const st = serverRef.current;
@@ -338,7 +345,7 @@ export function InteractiveVideoPlayer({
   };
 
   const onTimeUpdate = () => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     if (!v) return;
     const t = v.currentTime;
     setCurrent(t);
@@ -359,7 +366,7 @@ export function InteractiveVideoPlayer({
   };
 
   const onSeeking = () => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     if (!v || serverRef.current.completed) return;
     const limit = limitNow();
     if (v.currentTime > limit + 0.5) {
@@ -369,7 +376,7 @@ export function InteractiveVideoPlayer({
   };
 
   const onRateChange = () => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     if (v && (v.playbackRate !== 1 || v.defaultPlaybackRate !== 1)) {
       v.playbackRate = 1;
       v.defaultPlaybackRate = 1;
@@ -401,8 +408,41 @@ export function InteractiveVideoPlayer({
     );
   };
 
+  const onPlayEvent = () => {
+    if (gateOpenRef.current) mediaRef.current?.pause();
+    else {
+      setPlaying(true);
+      setYtStarted(true);
+    }
+  };
+  const onPauseEvent = () => {
+    setPlaying(false);
+    if (mediaRef.current && !gateOpenRef.current) void sendBeat(mediaRef.current.currentTime);
+  };
+  const onEndedEvent = () => {
+    setPlaying(false);
+    void sendBeat(serverRef.current.duration ?? 0);
+  };
+
+  // YouTube calls these through YouTubeMedia; a ref keeps the latest handlers.
+  const mediaEvents = useRef<MediaEvents | null>(null);
+  mediaEvents.current = {
+    onLoadedMetadata,
+    onTimeUpdate,
+    onSeeking,
+    onPlay: onPlayEvent,
+    onPause: onPauseEvent,
+    onEnded: onEndedEvent,
+    onRateChange,
+    onVolumeChange: () => setMuted(Boolean(mediaRef.current?.muted)),
+    onError: (code) => {
+      mediaRef.current?.pause();
+      setMediaError(youtubeErrorText(code, isId));
+    },
+  };
+
   const togglePlay = () => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     if (!v || gateOpenRef.current) return;
     if (v.paused) {
       setNotice(null);
@@ -411,7 +451,7 @@ export function InteractiveVideoPlayer({
   };
 
   const seekTo = (target: number) => {
-    const v = videoRef.current;
+    const v = mediaRef.current;
     if (!v || gateOpenRef.current) return;
     const limit = limitNow();
     if (target > limit + 0.5) {
@@ -423,7 +463,7 @@ export function InteractiveVideoPlayer({
 
   const toggleFullscreen = async () => {
     const el = containerRef.current;
-    const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    const v = htmlVideoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else if (el?.requestFullscreen) await el.requestFullscreen();
@@ -434,7 +474,7 @@ export function InteractiveVideoPlayer({
   };
 
   useEffect(() => {
-    const v = videoRef.current;
+    const v = htmlVideoRef.current;
     if (!v) return;
     for (const track of Array.from(v.textTracks)) {
       track.mode = track.language === activeSubtitle ? "showing" : "disabled";
@@ -470,7 +510,7 @@ export function InteractiveVideoPlayer({
       </div>
     );
   }
-  if (!session.videoUrl) {
+  if (!session.videoUrl && !session.youtubeId) {
     return (
       <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
         {T("Berkas video tidak dapat dibuka. Hubungi admin BARUNA.", "The video file cannot be opened. Contact the BARUNA admin.")}
@@ -505,38 +545,49 @@ export function InteractiveVideoPlayer({
         }`}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <video
-          ref={videoRef}
-          src={session.videoUrl}
-          preload="metadata"
-          playsInline
-          disablePictureInPicture
-          controlsList="nodownload noplaybackrate noremoteplayback"
-          className="h-full w-full flex-1 object-contain"
-          onClick={togglePlay}
-          onLoadedMetadata={onLoadedMetadata}
-          onTimeUpdate={onTimeUpdate}
-          onSeeking={onSeeking}
-          onRateChange={onRateChange}
-          onPlay={() => {
-            if (gateOpenRef.current) videoRef.current?.pause();
-            else setPlaying(true);
-          }}
-          onPause={() => {
-            setPlaying(false);
-            if (videoRef.current && !gateOpenRef.current) void sendBeat(videoRef.current.currentTime);
-          }}
-          onEnded={() => {
-            setPlaying(false);
-            void sendBeat(duration);
-          }}
-          onVolumeChange={() => setMuted(Boolean(videoRef.current?.muted))}
-          onError={onMediaError}
-        >
-          {subtitles.map((s) => (
-            <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
-          ))}
-        </video>
+        {session.youtubeId ? (
+          <>
+            <YouTubeSurface
+              videoId={session.youtubeId}
+              startAt={session.completed ? 0 : Math.min(session.resumeAt ?? 0, session.furthest ?? 0)}
+              controls={false}
+              events={mediaEvents}
+              onMedia={(m) => {
+                mediaRef.current = m;
+              }}
+              className="h-full w-full flex-1"
+            />
+            {/* After the first Play, clicks go to BARUNA's controls, never to YouTube's own UI or links. */}
+            {ytStarted && <div className="absolute inset-0" onClick={togglePlay} aria-hidden />}
+          </>
+        ) : (
+          <video
+            ref={(el) => {
+              htmlVideoRef.current = el;
+              mediaRef.current = el;
+            }}
+            src={session.videoUrl ?? undefined}
+            preload="metadata"
+            playsInline
+            disablePictureInPicture
+            controlsList="nodownload noplaybackrate noremoteplayback"
+            className="h-full w-full flex-1 object-contain"
+            onClick={togglePlay}
+            onLoadedMetadata={onLoadedMetadata}
+            onTimeUpdate={onTimeUpdate}
+            onSeeking={onSeeking}
+            onRateChange={onRateChange}
+            onPlay={onPlayEvent}
+            onPause={onPauseEvent}
+            onEnded={onEndedEvent}
+            onVolumeChange={() => setMuted(Boolean(mediaRef.current?.muted))}
+            onError={onMediaError}
+          >
+            {subtitles.map((s) => (
+              <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
+            ))}
+          </video>
+        )}
         {gateOpen && (
           <CheckpointQuestion
             question={question}
@@ -554,10 +605,10 @@ export function InteractiveVideoPlayer({
                 // Rewatch from the previous checkpoint (the server already moved the position back).
                 localWatchedRef.current = r.rewindTo;
                 closeGate(false);
-                if (videoRef.current) {
-                  videoRef.current.currentTime = r.rewindTo;
+                if (mediaRef.current) {
+                  mediaRef.current.currentTime = r.rewindTo;
                   lastTimeRef.current = r.rewindTo;
-                  void videoRef.current.play().catch(() => undefined);
+                  void mediaRef.current.play().catch(() => undefined);
                 }
                 setNotice(
                   T(
@@ -595,9 +646,9 @@ export function InteractiveVideoPlayer({
             disabled={gateOpen}
             onTogglePlay={togglePlay}
             onSeek={seekTo}
-            onBack={() => seekTo(Math.max(0, (videoRef.current?.currentTime ?? 0) - 10))}
+            onBack={() => seekTo(Math.max(0, (mediaRef.current?.currentTime ?? 0) - 10))}
             onToggleMute={() => {
-              if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
+              if (mediaRef.current) mediaRef.current.muted = !mediaRef.current.muted;
             }}
             onToggleFullscreen={toggleFullscreen}
             onSubtitle={setActiveSubtitle}

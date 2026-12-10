@@ -238,6 +238,37 @@ try {
     check(/attachment_too_large/.test(big) && ok45 === "", "60 MB ditolak, 45 MB diterima");
     check(/attachment_not_owned/.test(foreign), "video interaktif milik akun lain ditolak");
   }
+
+  console.log("Video interaktif YouTube (migrasi 20261210010000)");
+  const ytKey = "youtube:dQw4w9WgXcQ";
+  const ytOk = await rpcErr("_assert_module_attachments", { _payload: { metadata: { video_interactive: { video_path: ytKey, subtitles: [] } } }, _uid: author.id, _submit: true });
+  const ytSubs = await rpcErr("_assert_module_attachments", { _payload: { metadata: { video_interactive: { video_path: ytKey, subtitles: [{ path: `users/${author.id}/s.vtt`, label: "en" }] } } }, _uid: author.id, _submit: true });
+  const ytBad = await rpcErr("_assert_module_attachments", { _payload: { metadata: { video_interactive: { video_path: "youtube:../../x" } } }, _uid: author.id, _submit: false });
+  if (!/permission denied/.test(ytOk)) {
+    check(ytOk === "", `kunci youtube:<id> diterima pemeriksa lampiran (${ytOk || "ok"})`);
+    check(/attachment_not_owned/.test(ytSubs), "YouTube dengan subtitle unggahan ditolak database");
+    check(/attachment_not_owned/.test(ytBad), "kunci youtube: yang tidak sah tetap diperlakukan sebagai berkas milik orang lain");
+  }
+  const Y = await moduleWith(author, ytKey, "rewind", 120, [
+    { id: "cpY", at: 40, questions: [{ id: "y1", question: "What is a ship?", options: OPTS1, correctAnswer: 0 }] },
+  ]);
+  const ytLearner = await persona("ytlearner");
+  await approve(ytLearner, Y.id);
+  const sy = await session(ytLearner, Y.id);
+  check(sy.enabled === true && sy.videoKey === ytKey && sy.duration === 120 && sy.checkpoints.length === 1, "sesi video YouTube terbuka dengan kunci youtube:<id>, durasi, dan 1 titik kuis");
+  let sty = await beat(ytLearner, Y.id, ytKey, 110);
+  check(sty.furthest <= 5, `YouTube: melompat ke 110 detik langsung diakui hanya ${sty.furthest} detik (aturan sama dengan berkas)`);
+  await ageSeconds(ytLearner, Y.id, 60);
+  sty = await beat(ytLearner, Y.id, ytKey, 60);
+  check(Number(sty.furthest) === 40, `YouTube: menonton 60 detik berhenti di titik kuis 40 detik (${sty.furthest})`);
+  check(/video_not_interactive|module_access_denied|false/.test(String(await rpc("module_video_quiz_ready", { _uid: ytLearner.id, _module_id: Y.id }))), "YouTube: kuis akhir belum terbuka sebelum video selesai");
+  const qy = await question(ytLearner, Y.id, ytKey, "cpY");
+  const ry = await answer(ytLearner, Y.id, ytKey, "cpY", 0, rightChoices(qy));
+  check(ry.correct === true, "YouTube: kuis sela dijawab benar");
+  await ageSeconds(ytLearner, Y.id, 100);
+  sty = await beat(ytLearner, Y.id, ytKey, 120);
+  check(sty.completed === true && (await rpc("module_video_quiz_ready", { _uid: ytLearner.id, _module_id: Y.id })) === true, "YouTube: ditonton sampai akhir -> selesai, kuis akhir terbuka");
+  check(/video_changed/.test(await rpcErr("module_video_heartbeat", { _uid: ytLearner.id, _module_id: Y.id, _video_key: "youtube:AAAAAAAAAAA", _position: 10 })), "YouTube: kunci video lain ditolak (video diganti trainer)");
 } catch (err) {
   failed++;
   console.error("  FAIL (error)", err.message);

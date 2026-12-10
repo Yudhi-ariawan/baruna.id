@@ -18,6 +18,8 @@ import {
   videoCheckpointErrors,
   videoInteractivePayloadError,
   watchedPercent,
+  youtubeIdFromKey,
+  youtubeVideoKey,
 } from "../src/lib/learning/interactive-video.ts";
 
 let passed = 0, failed = 0;
@@ -83,7 +85,15 @@ const base = (vi, cps, extra = {}) => ({ metadata: { attached_resources: [{ type
 const vi = { video_path: "users/u1/modules/d/v.mp4", duration_seconds: 120, on_wrong: "rewind", subtitles: [] };
 check(videoInteractivePayloadError(base(vi, [cp("a", 30)]), true) === null, "payload sah diterima");
 check(videoInteractivePayloadError({ metadata: {} }, true) === null, "modul tanpa video interaktif tidak diperiksa");
-check(/bukan tautan/.test(videoInteractivePayloadError(base({ ...vi, video_path: "https://youtu.be/x" }, []), true) ?? ""), "tautan YouTube ditolak");
+check(/berkas yang diunggah/.test(videoInteractivePayloadError(base({ ...vi, video_path: "https://youtu.be/x" }, []), true) ?? ""), "tautan web mentah ditolak (YouTube harus berbentuk youtube:<id>)");
+
+console.log("Video interaktif YouTube (CATATAN 2dt)");
+const yt = { ...vi, video_path: youtubeVideoKey("dQw4w9WgXcQ") };
+check(youtubeIdFromKey("youtube:dQw4w9WgXcQ") === "dQw4w9WgXcQ" && youtubeIdFromKey("users/u1/v.mp4") === null && youtubeIdFromKey("youtube:pendek") === null, "kunci youtube:<id 11 karakter> dikenali, bentuk lain tidak");
+check(videoInteractivePayloadError({ metadata: { video_interactive: yt, video_checkpoints: [cp("a", 30)] } }, true) === null, "YouTube tanpa lampiran berkas diterima");
+check(/subtitle bawaan YouTube/.test(videoInteractivePayloadError({ metadata: { video_interactive: { ...yt, subtitles: [{ lang: "en", label: "English", path: "users/u1/s.vtt" }] } } }, true) ?? ""), "YouTube dengan subtitle unggahan ditolak");
+check(/berkas yang diunggah/.test(videoInteractivePayloadError({ metadata: { video_interactive: { ...yt, video_path: "youtube:../../etc" } } }, true) ?? ""), "kunci youtube: yang tidak sah ditolak");
+check(/Durasi/.test(videoInteractivePayloadError({ metadata: { video_interactive: { ...yt, duration_seconds: null } } }, true) ?? ""), "YouTube tanpa durasi ditolak saat dikirim");
 check(/daftar lampiran/.test(videoInteractivePayloadError(base({ ...vi, video_path: "users/u1/lain.mp4" }, []), true) ?? ""), "video di luar lampiran ditolak");
 check(videoInteractivePayloadError(base({ ...vi, duration_seconds: null }, [cp("a", 30, { question: "" })]), false) === null, "draf boleh belum lengkap");
 check(/Durasi/.test(videoInteractivePayloadError(base({ ...vi, duration_seconds: null }, []), true) ?? ""), "kiriman tanpa durasi ditolak");

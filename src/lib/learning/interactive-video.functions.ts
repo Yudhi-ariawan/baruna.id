@@ -9,7 +9,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { toFriendlyVideoError, type SubtitleTrack, type VideoSessionState } from "./interactive-video";
+import { toFriendlyVideoError, youtubeIdFromKey, type SubtitleTrack, type VideoSessionState } from "./interactive-video";
 
 /** Tautan video harus bertahan selama menonton (permintaan Range berulang). */
 const VIDEO_LINK_TTL_SECONDS = 4 * 60 * 60;
@@ -28,6 +28,8 @@ async function callVideoRpc<T>(fn: string, args: Record<string, unknown>): Promi
 
 export type InteractiveVideoSession = VideoSessionState & {
   videoUrl?: string | null;
+  /** Set when the interactive video is a YouTube video (played through the YouTube IFrame API). */
+  youtubeId?: string | null;
   subtitles?: Array<{ lang: string; label: string; url: string }>;
 };
 
@@ -44,6 +46,9 @@ export const getInteractiveVideoSession = createServerFn({ method: "POST" })
       _module_id: data.moduleId,
     });
     if (!state?.enabled || !state.videoKey) return { enabled: false };
+    // YouTube (migrasi 20261210010000): streamed by YouTube, nothing to sign, no subtitles of ours.
+    const youtubeId = youtubeIdFromKey(state.videoKey);
+    if (youtubeId) return { ...state, youtubeId, videoUrl: null, subtitles: [] };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { MODULE_ATTACHMENTS_BUCKET } = await import("@/lib/experts/module-attachments");

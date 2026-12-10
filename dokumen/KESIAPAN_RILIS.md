@@ -134,6 +134,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Kuis sela untuk video YouTube (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dt):**
+  - Trainer bisa memakai video YouTube (disarankan Unlisted) sebagai video interaktif. Video berhenti di menit yang ditentukan, soal wajib dijawab benar, bagian yang belum ditonton tidak bisa dilompati, kecepatan dikunci 1×, dan kuis akhir terbuka setelah video selesai, sama seperti video yang diunggah, tetapi **tanpa memakai kuota Supabase**.
+  - Google Drive tetap tidak bisa dipakai untuk kuis sela, karena pemutarnya tidak bisa dikendalikan.
+  - Migrasi `20261210010000` (pengecek baris 112) **belum dijalankan**.
+  - Bukti: `test:interactive-video` 51/51; uji API YouTube di Chrome 8/8; uji ujung-ke-ujung di aplikasi 9/9 (video berhenti di titik kuis, jawaban benar melanjutkan video, server mencatat lulus, lompatan ditolak); `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Video modul dari tautan Google Drive (9 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2ds):**
   - Trainer bisa menempel tautan berkas Google Drive (selain YouTube/Vimeo) di langkah 3, dan video diputar di Ruang Belajar tanpa memakai kuota Supabase.
   - Sebelumnya tautan Drive diterima tetapi tampil sebagai kotak hitam. Sekarang tautan yang tidak bisa diputar ditolak di formulir.

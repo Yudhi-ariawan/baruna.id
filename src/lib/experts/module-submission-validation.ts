@@ -1,5 +1,5 @@
 import { MB, UPLOAD_LIMITS } from "@/lib/storage/upload-limits";
-import { videoInteractivePayloadError } from "@/lib/learning/interactive-video";
+import { videoInteractivePayloadError, youtubeIdFromKey } from "@/lib/learning/interactive-video";
 
 const VIDEO_LIMIT_MB = Math.round(UPLOAD_LIMITS.video / MB);
 
@@ -36,7 +36,8 @@ export function assertModuleAttachments(payload: Record<string, unknown>, userId
     | { video_path?: unknown; subtitles?: Array<{ path?: unknown }> }
     | undefined;
   for (const p of [vi?.video_path, ...(Array.isArray(vi?.subtitles) ? vi.subtitles.map((s) => s?.path) : [])]) {
-    if (typeof p === "string" && p && (!p.startsWith(prefix) || p.includes(".."))) {
+    // "youtube:<id>" is a YouTube video, not a stored file (CATATAN 2dt).
+    if (typeof p === "string" && p && !youtubeIdFromKey(p) && (!p.startsWith(prefix) || p.includes(".."))) {
       throw new Error("Berkas video interaktif atau subtitle tidak valid: harus diunggah dari akun Anda sendiri.");
     }
   }

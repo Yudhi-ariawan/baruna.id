@@ -40,6 +40,7 @@ export function StepFiles({
   setError,
   interactive,
   setInteractive,
+  youtubeId,
   videoErrors,
 }: {
   isId: boolean;
@@ -54,6 +55,8 @@ export function StepFiles({
   setError: (msg: string | null) => void;
   interactive: InteractiveVideoForm;
   setInteractive: SetState<InteractiveVideoForm>;
+  /** YouTube video in the link field: it can carry checkpoint quizzes (CATATAN 2dt). */
+  youtubeId: string | null;
   videoErrors: Record<string, string>;
 }) {
   return (
@@ -113,6 +116,7 @@ export function StepFiles({
           videoFile={attachedFiles[LEARNING_VIDEO_RESOURCE]}
           existingVideo={existingFiles[LEARNING_VIDEO_RESOURCE]}
           hasOnlineLink={Boolean(videoUrl.trim())}
+          youtubeId={youtubeId}
           errors={videoErrors}
           setError={setError}
         />

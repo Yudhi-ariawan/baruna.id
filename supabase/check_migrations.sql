@@ -513,7 +513,9 @@ WITH checks(no, migration, ok) AS (
       EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_extend')
       -- The closing time is no longer copied into a new session's deadline.
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open'
-                    AND prosrc LIKE '%quiz_not_open_yet%' AND prosrc NOT LIKE '%LEAST(%'))
+                    AND prosrc LIKE '%quiz_not_open_yet%' AND prosrc NOT LIKE '%LEAST(%')),
+  (112, '20261210010000_interactive_video_youtube',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_assert_module_attachments' AND prosrc LIKE '%youtube:%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

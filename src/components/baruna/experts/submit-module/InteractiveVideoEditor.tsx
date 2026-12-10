@@ -13,6 +13,8 @@ import {
 } from "@/lib/learning/interactive-video";
 import { CheckpointEditorCard } from "./CheckpointEditorCard";
 import { SubtitleEditor } from "./SubtitleEditor";
+import { YouTubeSurface } from "@/components/baruna/academy/interactive-video/YouTubeSurface";
+import type { YouTubeMedia } from "@/components/baruna/academy/interactive-video/youtube-media";
 import type { ExistingResource } from "./config";
 import type { InteractiveVideoForm } from "./interactive-video-form";
 
@@ -27,6 +29,7 @@ export function InteractiveVideoEditor({
   videoFile,
   existingVideo,
   hasOnlineLink,
+  youtubeId,
   errors,
   setError,
 }: {
@@ -36,15 +39,47 @@ export function InteractiveVideoEditor({
   videoFile?: File;
   existingVideo?: ExistingResource;
   hasOnlineLink: boolean;
+  /** YouTube link in the video field (CATATAN 2dt): checkpoints run through the YouTube IFrame API. */
+  youtubeId?: string | null;
   errors: Record<string, string>;
   setError: (msg: string | null) => void;
 }) {
   const T = (id: string, en: string) => (isId ? id : en);
   const previewRef = useRef<HTMLVideoElement>(null);
+  const ytPreview = useRef<YouTubeMedia | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const existingPath = existingVideo?.path && !existingVideo.path.startsWith("http") ? existingVideo.path : undefined;
   const hasUploadedVideo = Boolean(videoFile || existingPath) && !hasOnlineLink;
+  const source: "upload" | "youtube" | null = youtubeId ? "youtube" : hasUploadedVideo ? "upload" : null;
+
+  // YouTube: the duration comes from the YouTube player once it has loaded the video.
+  useEffect(() => {
+    if (!form.enabled || !youtubeId) return;
+    setForm((f) => ({ ...f, durationSeconds: null }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.enabled, youtubeId]);
+  const onYouTubePreview = (media: YouTubeMedia | null) => {
+    ytPreview.current = media;
+    if (!media) return;
+    setPreviewError(null);
+    let tries = 0;
+    const read = () => {
+      const d = media.duration;
+      if (d > 0) setForm((f) => ({ ...f, durationSeconds: Math.round(d * 10) / 10 }));
+      else if (++tries < 30) window.setTimeout(read, 500);
+      else
+        setPreviewError(
+          T(
+            "Durasi video YouTube tidak terbaca. Pastikan video berstatus Public atau Unlisted dan \"Izinkan penyematan\" aktif di YouTube Studio.",
+            "The YouTube video duration could not be read. Make sure it is Public or Unlisted and \"Allow embedding\" is on in YouTube Studio.",
+          ),
+        );
+    };
+    read();
+  };
+  const previewTime = () => (source === "youtube" ? (ytPreview.current?.currentTime ?? 0) : (previewRef.current?.currentTime ?? 0));
+  const previewReady = source === "youtube" ? Boolean(form.durationSeconds) : Boolean(src);
 
   useEffect(() => {
     let revoke: string | null = null;
@@ -87,6 +122,10 @@ export function InteractiveVideoEditor({
   };
 
   const jump = (seconds: number) => {
+    if (source === "youtube") {
+      ytPreview.current?.seek(seconds);
+      return;
+    }
     const v = previewRef.current;
     if (!v) return;
     v.currentTime = seconds;
@@ -100,11 +139,11 @@ export function InteractiveVideoEditor({
           <Clapperboard className="h-4 w-4 text-amber-600" />
           {T("Video interaktif: tidak bisa dipercepat + kuis sela", "Interactive video: no speed-up + checkpoint quizzes")}
         </p>
-        <label className={`inline-flex items-center gap-2 text-xs font-semibold ${hasUploadedVideo ? "cursor-pointer" : "opacity-60"}`}>
+        <label className={`inline-flex items-center gap-2 text-xs font-semibold ${source ? "cursor-pointer" : "opacity-60"}`}>
           <input
             type="checkbox"
             checked={form.enabled}
-            disabled={!hasUploadedVideo && !form.enabled}
+            disabled={!source && !form.enabled}
             onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
             className="h-4 w-4 accent-marine"
           />
@@ -117,21 +156,37 @@ export function InteractiveVideoEditor({
           "Participants cannot speed up or skip; the video stops at the times you set and the question must be answered correctly to continue. Answer keys stay on the server and options are shuffled per participant. Progress is saved on the server.",
         )}
       </p>
-      {!hasUploadedVideo && (
+      {!source && (
         <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-white/70 p-2 text-[11px] text-amber-900">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {hasOnlineLink
-            ? T("Hapus tautan YouTube/Vimeo dan unggah berkas video (MP4/WebM, maks. 50 MB) untuk memakai fitur ini.", "Remove the YouTube/Vimeo link and upload a video file (MP4/WebM, max 50 MB) to use this.")
-            : T("Unggah berkas \"Learning video\" di daftar bawah (MP4/WebM, maks. 50 MB) untuk memakai fitur ini.", "Upload a \"Learning video\" file below (MP4/WebM, max 50 MB) to use this.")}
+            ? T("Tautan Google Drive/Vimeo tidak bisa dipakai untuk kuis sela (BARUNA tidak bisa mengendalikan pemutarnya). Gunakan tautan YouTube (disarankan Unlisted) atau unggah berkas video (MP4/WebM, maks. 50 MB).", "Google Drive/Vimeo links cannot carry checkpoint quizzes (BARUNA cannot control their player). Use a YouTube link (Unlisted recommended) or upload a video file (MP4/WebM, max 50 MB).")
+            : T("Tempel tautan YouTube di atas (tanpa memakai kuota server), atau unggah berkas \"Learning video\" di daftar bawah (MP4/WebM, maks. 50 MB), untuk memakai fitur ini.", "Paste a YouTube link above (no server quota used), or upload a \"Learning video\" file below (MP4/WebM, max 50 MB), to use this.")}
+        </p>
+      )}
+      {source === "youtube" && (
+        <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-white/70 p-2 text-[11px] leading-relaxed text-navy">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-marine" />
+          {T(
+            "Video YouTube: diputar dari server YouTube (tanpa kuota BARUNA). Syarat: status Public atau Unlisted, dan \"Izinkan penyematan\" aktif di YouTube Studio. Subtitle memakai subtitle bawaan YouTube.",
+            "YouTube video: streamed by YouTube (no BARUNA quota). Requirements: Public or Unlisted, and \"Allow embedding\" on in YouTube Studio. Captions come from YouTube.",
+          )}
         </p>
       )}
       <FieldError msg={errors["vcp-general"]} />
 
-      {form.enabled && hasUploadedVideo && (
+      {form.enabled && source && (
         <div className="mt-4 space-y-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              {src ? (
+              {source === "youtube" && youtubeId ? (
+                <YouTubeSurface
+                  videoId={youtubeId}
+                  controls
+                  onMedia={onYouTubePreview}
+                  className="aspect-video w-full overflow-hidden rounded-lg"
+                />
+              ) : src ? (
                 <video
                   ref={previewRef}
                   src={src}
@@ -165,8 +220,8 @@ export function InteractiveVideoEditor({
                 </span>
                 <button
                   type="button"
-                  disabled={!src || form.checkpoints.length >= MAX_CHECKPOINTS}
-                  onClick={() => addCheckpoint(previewRef.current?.currentTime ?? 0)}
+                  disabled={!previewReady || form.checkpoints.length >= MAX_CHECKPOINTS}
+                  onClick={() => addCheckpoint(previewTime())}
                   className="ml-auto inline-flex items-center gap-1 rounded-lg bg-marine px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-marine/90 disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" /> {T("Tambah kuis di menit pratinjau", "Add a checkpoint at the preview time")}
@@ -221,7 +276,7 @@ export function InteractiveVideoEditor({
                 errors={errors}
                 onChange={(next) => setCheckpoint(cp.id, next)}
                 onRemove={() => setForm((f) => ({ ...f, checkpoints: f.checkpoints.filter((c) => c.id !== cp.id) }))}
-                onJump={src ? jump : undefined}
+                onJump={previewReady ? jump : undefined}
               />
             ))}
             {form.checkpoints.length < MAX_CHECKPOINTS && (
@@ -231,13 +286,15 @@ export function InteractiveVideoEditor({
             )}
           </div>
 
-          <SubtitleEditor
-            isId={isId}
-            subtitles={form.subtitles}
-            errors={errors}
-            onChange={(subtitles) => setForm((f) => ({ ...f, subtitles }))}
-            setError={setError}
-          />
+          {source === "upload" && (
+            <SubtitleEditor
+              isId={isId}
+              subtitles={form.subtitles}
+              errors={errors}
+              onChange={(subtitles) => setForm((f) => ({ ...f, subtitles }))}
+              setError={setError}
+            />
+          )}
         </div>
       )}
     </div>
