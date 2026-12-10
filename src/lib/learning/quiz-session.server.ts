@@ -4,6 +4,7 @@
 // id pengguna selalu dari sesi masuk (requireSupabaseAuth), tidak dari browser.
 // ============================================================================
 import { COURSE_ACCESS_DENIED_MESSAGE } from "./course-access.server";
+import { rpcWithNetworkRetry } from "@/lib/supabase-rpc-retry.server";
 
 export const QUIZ_SESSION_MIGRATION_MESSAGE =
   "Fitur sesi kuis membutuhkan migrasi database 20261209010000 dan 20261209020000. Jalankan supabase/check_migrations.sql.";
@@ -38,9 +39,15 @@ export function isMissingQuizSessionFunction(message: string): boolean {
   return /Could not find the function|schema cache/.test(message);
 }
 
+/**
+ * Safe to repeat when the network to Supabase drops for a moment (simulation 10 Des,
+ * CATATAN 2du): the status is a read and a save writes the same answer again.
+ */
+const RETRY_ON_NETWORK = new Set(["module_quiz_status", "module_quiz_session_save"]);
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function callQuizSessionRpc<T>(supabaseAdmin: any, fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabaseAdmin.rpc(fn, args);
+  const { data, error } = await rpcWithNetworkRetry(supabaseAdmin, fn, args, RETRY_ON_NETWORK.has(fn) ? 3 : 1);
   if (error) throw new Error(toFriendlyQuizSessionError(String(error.message ?? "")));
   return data as T;
 }

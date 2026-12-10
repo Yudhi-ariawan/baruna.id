@@ -1993,6 +1993,41 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2du. Simulasi 30 penonton video interaktif serentak dan ketahanan koneksi ke Supabase (10 Des; permintaan pemilik proyek)
+
+**Latar:** pemilik proyek memutuskan tes bahasa Inggris memakai video YouTube **dengan** kuis sela. Mode ini mengirim laporan posisi tonton ke server tiap 10 detik per peserta, jadi bebannya perlu diuji serentak sebelum hari H (uji manual baru 1 peserta di 1 laptop).
+
+**Simulasi (`npm run load-test:video -- --yes --app=...`, `scripts/load-test-video.mjs`):**
+- Modul sementara = salinan modul tes asli (video 5:41, titik kuis 1:00 dan 5:00 masing-masing 5 soal, aturan salah "mundur", kuis akhir 10 soal, 1 percobaan) beserta kuncinya dari `module_video_answer_keys` dan `module_quiz_answer_keys`. Modul asli tidak disentuh.
+- 30 peserta lewat build produksi di laptop, login tersebar 60 detik dari satu IP. Setiap peserta membuka halaman, membuka sesi video, melapor posisi tiap 10 detik seperti pemutar, berhenti di titik kuis, mengambil soal, menjawab, lalu mengerjakan kuis akhir.
+- Kejadian yang dibuat: 6 peserta salah di titik kuis 1 (menonton ulang dari 0:00), 3 me-refresh halaman, 2 laptop tertutup 60 detik di tengah video, dan 3 laptop mati di tengah kuis akhir (dinilai admin lewat "Nilai sesi tertinggal").
+- Semua data uji dihapus di akhir.
+
+**Percobaan pertama (sebelum perbaikan):** hasil akhir benar (video selesai 30/30, titik kuis lulus 60/60, nilai 30/30, CSV 30 baris), tetapi **5 dari 2012 permintaan gagal** saat koneksi laptop server ke Supabase tersendat sekitar menit 7–9 (waktu tunggu sampai 24 detik):
+- 1 laporan posisi dan 3 simpan jawaban kuis gagal dengan `TypeError: fetch failed`. Simpan jawaban sudah diulang browser 3 kali (2dp), jadi peserta kemungkinan tidak melihatnya. Laporan posisi yang gagal membuat pemutar menampilkan tanda offline sebentar.
+- 1 peserta "ditarik mundur" di titik kuis. Laporan sebelumnya tertahan di jaringan, sehingga server mengakui beberapa detik lebih sedikit dari yang ditonton, menolak soal ("Server belum mencatat Anda sampai di titik kuis ini"), dan pemutar memundurkan video.
+
+**Perbaikan:**
+- **`src/lib/supabase-rpc-retry.server.ts` (baru):** `rpcWithNetworkRetry` mengulang panggilan RPC sampai 3 kali (jeda 0,3 lalu 1,2 detik) **hanya** bila galatnya dari jaringan (`fetch failed`, ECONNRESET, batas waktu sambung). Galat dari database tidak pernah diulang.
+  - Dipakai untuk fungsi yang aman diulang: `module_video_session`, `module_video_heartbeat`, `module_video_question` (hanya membaca), `module_quiz_status`, dan `module_quiz_session_save` (menulis jawaban yang sama).
+  - **Tidak** dipakai untuk `module_video_answer`, `module_quiz_session_open`, maupun penilaian, karena fungsi-fungsi itu menghitung percobaan.
+- **Pemutar (`InteractiveVideoPlayer`):** bila soal ditolak karena server mencatat posisi beberapa detik di belakang titik kuis (selisih ≤ 20 detik), pemutar menampilkan "Menyelaraskan posisi tonton dengan server, tunggu sebentar…", menunggu selisih itu, melapor lagi, lalu mengambil soal sekali lagi. Server mengakui tontonan menurut waktu nyata, jadi menunggu sama nilainya dengan menonton ulang. Aturan anti-lompat tidak berubah. Bila selisihnya lebih jauh, perilaku lama tetap berlaku (video kembali ke posisi tercatat).
+- Skrip simulasi meniru perilaku browser (simpan jawaban 3 kali, menunggu sinkron di titik kuis) dan mencetak waktu tunggu per menit.
+
+**Percobaan kedua (setelah perbaikan):** **7/7 cek lulus, 0 dari 2010 permintaan gagal.**
+- Laporan posisi: 1086 permintaan (±2,2 per detik untuk 30 penonton), rata-rata 0,66 detik, p95 1,9 detik.
+- Simpan jawaban kuis: rata-rata 0,42 detik. Kirim dan nilai: 1,8 detik.
+- Tidak ada peserta yang ditarik mundur.
+- Video selesai 30/30, titik kuis lulus 60/60, nilai 30/30 (3 lewat admin), CSV 30 baris.
+- Data dari laptop server ke semua peserta: 12,7 MB (±430 KB per peserta). Videonya sendiri diputar dari YouTube, jadi tidak membebani laptop server maupun kuota Supabase.
+- Catatan: selama percobaan kedua koneksi stabil, sehingga pengulangan otomatis tidak sempat terpakai. Perilakunya dibuktikan lewat `test:rpc-retry` **10/10** dengan klien palsu yang memutus jaringan: putus 2 kali lalu berhasil, putus terus berhenti di 3 panggilan, galat database dan kirim jawaban tidak pernah diulang.
+
+**Uji lain:** `test:interactive-video` 51/51, `test:quiz-session` 39/39, `tsc` dan `build` lulus.
+
+**Yang belum terbukti:** Wi-Fi kantor dan koneksi internet kantor ke Supabase. Gangguan seperti percobaan pertama bisa muncul lagi bila internet kantor lambat; perbaikan ini membuatnya tidak terlihat peserta selama gangguannya hanya beberapa detik.
+
+---
+
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
 
 **Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.

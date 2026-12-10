@@ -16,10 +16,17 @@ const VIDEO_LINK_TTL_SECONDS = 4 * 60 * 60;
 /** Subtitle langsung diambil isinya oleh pemutar. */
 const SUBTITLE_LINK_TTL_SECONDS = 10 * 60;
 
+/**
+ * Safe to repeat when the network to Supabase drops for a moment: they read, or
+ * credit watching time from the clock. module_video_answer is not here (it counts
+ * wrong attempts; a lost reply is answered "stale_question" on a repeat).
+ */
+const RETRY_ON_NETWORK = new Set(["module_video_session", "module_video_heartbeat", "module_video_question"]);
+
 async function callVideoRpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabaseAdmin as any).rpc(fn, args);
+  const { rpcWithNetworkRetry } = await import("@/lib/supabase-rpc-retry.server");
+  const { data, error } = await rpcWithNetworkRetry(supabaseAdmin, fn, args, RETRY_ON_NETWORK.has(fn) ? 3 : 1);
   if (error) {
     throw new Error(toFriendlyVideoError(String(error.message ?? "")));
   }

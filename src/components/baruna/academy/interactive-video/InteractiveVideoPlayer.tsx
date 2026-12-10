@@ -221,7 +221,7 @@ export function InteractiveVideoPlayer({
   }, [isId]);
 
   // ------------------------------------------------------------ checkpoints
-  const loadQuestion = async (checkpointId: string) => {
+  const loadQuestion = async (checkpointId: string, canWait = true): Promise<void> => {
     const key = serverRef.current.videoKey;
     if (!key) return;
     setQuestionLoading(true);
@@ -238,6 +238,20 @@ export function InteractiveVideoPlayer({
       const msg = errText(e);
       if (msg.includes(VIDEO_ERROR_TEXT.notReached)) {
         const back = serverRef.current.furthest ?? 0;
+        const gateAt = serverRef.current.checkpoints?.find((c) => c.id === checkpointId)?.at;
+        const gap = gateAt !== undefined ? gateAt - back : Infinity;
+        if (canWait && gateAt !== undefined && gap > 0 && gap <= RESYNC_TOLERANCE_SECONDS) {
+          // A report slowed by busy Wi-Fi reached the server late, so it credited a few
+          // seconds less than was watched. The server credits real time, so waiting out
+          // the gap counts the same as watching it again, without the jump back
+          // (30-viewer simulation 10 Des, CATATAN 2du).
+          setNotice(T("Menyelaraskan posisi tonton dengan server, tunggu sebentar…", "Syncing your viewing position with the server, one moment…"));
+          await new Promise((r) => window.setTimeout(r, (gap + 1.5) * 1000));
+          if (!gateOpenRef.current) return;
+          await sendBeat(gateAt);
+          setNotice(null);
+          return loadQuestion(checkpointId, false);
+        }
         closeGate(false);
         if (mediaRef.current) mediaRef.current.currentTime = back;
         localWatchedRef.current = back;

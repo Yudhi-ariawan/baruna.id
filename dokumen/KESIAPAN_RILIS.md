@@ -134,6 +134,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Simulasi 30 penonton video interaktif serentak (10 Des, CATATAN_PERBAIKAN 2du):**
+  - Salinan modul tes asli (video YouTube 5:41, 2 titik kuis × 5 soal, kuis akhir 10 soal) lewat build produksi di laptop: 30 peserta menonton sampai selesai, termasuk yang salah jawab, refresh, laptop tertutup 60 detik, dan laptop mati saat kuis akhir.
+  - Percobaan pertama: hasil akhir benar, tetapi 5 dari 2012 permintaan gagal karena koneksi laptop ke Supabase sempat tersendat, dan 1 peserta ditarik mundur di titik kuis. Sudah diperbaiki: server mengulang otomatis panggilan yang aman diulang, dan pemutar menunggu sinkron di titik kuis.
+  - Percobaan kedua: **0 dari 2010 permintaan gagal**. Video selesai 30/30, titik kuis 60/60, nilai 30/30, CSV 30 baris; laporan posisi rata-rata 0,66 detik. `test:rpc-retry` 10/10.
+  - Wi-Fi dan internet kantor belum ikut diuji (perlu gladi sungguhan).
 - **Kuis sela untuk video YouTube (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dt):**
   - Trainer bisa memakai video YouTube (disarankan Unlisted) sebagai video interaktif. Video berhenti di menit yang ditentukan, soal wajib dijawab benar, bagian yang belum ditonton tidak bisa dilompati, kecepatan dikunci 1×, dan kuis akhir terbuka setelah video selesai, sama seperti video yang diunggah, tetapi **tanpa memakai kuota Supabase**.
   - Google Drive tetap tidak bisa dipakai untuk kuis sela, karena pemutarnya tidak bisa dikendalikan.
