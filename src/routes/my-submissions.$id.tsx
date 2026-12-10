@@ -9,6 +9,7 @@ import {
   withdrawMyDraft,
 } from "@/lib/governance/governance-ops.functions";
 import { PanelSkeleton } from "@/components/baruna/loading/Skeletons";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 export const Route = createFileRoute("/my-submissions/$id")({
   component: DraftDetail,
@@ -26,6 +27,8 @@ function DraftDetail() {
   const q = useQuery({
     queryKey: ["my-submissions", "detail", id],
     queryFn: () => getFn({ data: { id } }),
+    // Only while sent (the form is not being edited then): the decision appears by itself (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof getFn>>>((d) => d?.draft?.status === "submitted"),
   });
 
   const [title, setTitle] = useState("");

@@ -3,6 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getActiveUserId } from "@/lib/authSession";
 import { getTrainerPortalBootstrap } from "./portal-services.functions";
+import type { TrainerPortalBootstrap } from "./portal-services.types";
+import { isExpertApplicationWaiting } from "./application.types";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 /**
  * Single cache entry for the Trainer Portal bootstrap, shared by the
@@ -25,6 +28,12 @@ export function useTrainerPortal() {
     // stale window is safe and avoids a refetch on every portal navigation.
     staleTime: 30_000,
     gcTime: 5 * 60_000,
-    refetchOnWindowFocus: true,
+    // A module sent for review: the curators' decision appears without pressing refresh
+    // (CATATAN 2dv). Only while one is waiting; the bootstrap costs ~6 queries.
+    ...refreshWhileWaiting<TrainerPortalBootstrap | null>((b) =>
+      (b?.moduleDrafts ?? []).some(
+        (d) => isExpertApplicationWaiting({ draftStatus: d.status, reviewStatus: d.reviewStatus }) || d.reviewStatus === "resubmitted",
+      ),
+    ),
   });
 }

@@ -121,9 +121,10 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
   const enrolment = detailQ.data?.enrolment ?? null;
   // Paid course: sections other than Overview stay locked until every bill is verified
   // (while the bills load, a paid course counts as held so nothing flashes open).
-  const billsQ = useMyOfferingBills(offering.id, Boolean(enrolment));
   const payProfile = paymentProfile(offering);
   const needsPayment = payProfile.requiresBilling && payProfile.paymentFor === "enrolment";
+  // expectBill: while no bill is issued yet the page re-checks by itself (CATATAN 2dv).
+  const billsQ = useMyOfferingBills(offering.id, Boolean(enrolment), needsPayment);
   const payHold = Boolean(enrolment) && needsPayment && (billsQ.isLoading || paymentHold(payProfile, billsQ.data) !== null);
   const progress = detailQ.data?.progress ?? [];
   const certificates = detailQ.data?.certificates ?? [];

@@ -13,6 +13,7 @@ import {
   submitCourseEnrollmentApplication,
 } from "@/lib/learning/enrollment-application.functions";
 import { useEnrollmentDocumentUpload, type UploadedDocument } from "@/lib/learning/use-enrollment-document-upload";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" });
 const fmt = (d?: string | null) => (d ? dateFmt.format(new Date(d)) : "");
@@ -34,6 +35,8 @@ export function OfferingApplicationAction({ offeringCode, title, requiredDocumen
     queryKey: ["learning", "offering-application", offeringCode],
     queryFn: () => statusFn({ data: { courseId: offeringCode } }),
     staleTime: 15_000,
+    // Waiting for approval: Realtime refreshes at once, this re-check is the fallback (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof statusFn>>>((s) => s?.status === "pending"),
   });
   const submitM = useMutation({
     mutationFn: () =>

@@ -14,6 +14,7 @@ import { getMyTrainingRequest } from "@/lib/training-requests/my-requests.functi
 import { useRequest } from "@/lib/trainingRequests";
 import { usePresentationMode } from "@/lib/demoMode";
 import { useAuthUser } from "@/lib/learning/useBackendEnrolment";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,6 +40,8 @@ function TrainingRequestDetailPage() {
     enabled: !presentation && Boolean(user) && UUID.test(id),
     staleTime: 15_000,
     retry: false,
+    // While the BARUNA team holds the request, its decision appears by itself (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof getFn>>>((r) => Boolean(r?.stage.open)),
   });
   const demo = useRequest(id);
   const request = presentation ? (demo ? localToDetail(demo) : null) : (query.data ?? null);

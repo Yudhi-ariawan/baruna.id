@@ -16,6 +16,7 @@ import {
 import { useEnrollmentDocumentUpload } from "@/lib/learning/use-enrollment-document-upload";
 import { DOCUMENT_FIELDS } from "@/lib/application";
 import { RevisionResubmitBox } from "@/components/baruna/learning/RevisionResubmitBox";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 type Props = {
   courseId: string;
@@ -42,6 +43,8 @@ export function FullTrainingRevision({ courseId, courseTitle, fallbackNotes, isI
     queryKey: ["learning", "enrollment-status", courseId],
     queryFn: () => statusFn({ data: { courseId } }),
     staleTime: 15_000,
+    // Sent again and waiting: Realtime refreshes at once, this re-check is the fallback (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof statusFn>>>((s) => s?.status === "pending"),
   });
   const send = useMutation({
     // The server sends the uploads recorded for this account (any device), read right before sending.

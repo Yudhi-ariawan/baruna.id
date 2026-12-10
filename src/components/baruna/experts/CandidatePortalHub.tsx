@@ -30,7 +30,8 @@ import { Badge } from "@/components/ui/badge";
 import { PageSkeleton } from "@/components/baruna/loading/Skeletons";
 import { supabase } from "@/integrations/supabase/client";
 import { listMyExpertApplications } from "@/lib/experts/application.functions";
-import type { ExpertApplicationStatus, ExpertApplicationDocument } from "@/lib/experts/application.types";
+import { isExpertApplicationWaiting, type ExpertApplicationStatus, type ExpertApplicationDocument } from "@/lib/experts/application.types";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 import { useLanguage } from "@/lib/i18n";
 
 export function CandidatePortalHub({ userDisplayName }: { userDisplayName?: string }) {
@@ -48,6 +49,8 @@ export function CandidatePortalHub({ userDisplayName }: { userDisplayName?: stri
     queryKey: ["experts", "my-candidate-applications"],
     queryFn: () => listFn(),
     staleTime: 1000 * 30, // 30 seconds
+    // A sent application under review: the decision appears by itself (CATATAN 2dv).
+    ...refreshWhileWaiting<ExpertApplicationStatus[]>((rows) => rows.some(isExpertApplicationWaiting)),
   });
 
   const latestApp: ExpertApplicationStatus | null = applications[0] ?? null;

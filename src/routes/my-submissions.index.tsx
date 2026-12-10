@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { listMyDrafts } from "@/lib/governance/governance-ops.functions";
 import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 export const Route = createFileRoute("/my-submissions/")({
   component: MySubmissionsIndex,
@@ -10,7 +11,12 @@ export const Route = createFileRoute("/my-submissions/")({
 
 function MySubmissionsIndex() {
   const fn = useServerFn(listMyDrafts);
-  const q = useQuery({ queryKey: ["my-submissions", "list"], queryFn: () => fn() });
+  const q = useQuery({
+    queryKey: ["my-submissions", "list"],
+    queryFn: () => fn(),
+    // Sent drafts are with the reviewers: status changes appear by themselves (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof fn>>>((rows) => rows.some((r) => r.status === "submitted")),
+  });
 
   if (q.isLoading) return <ListSkeleton rows={3} label="Loading…" />;
   if (q.error) return <p className="text-sm text-destructive">{(q.error as Error).message}</p>;

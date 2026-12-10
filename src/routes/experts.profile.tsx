@@ -18,7 +18,8 @@ import { Navbar } from "@/components/baruna/Navbar";
 import { PageSkeleton } from "@/components/baruna/loading/Skeletons";
 import { supabase } from "@/integrations/supabase/client";
 import { listMyExpertApplications } from "@/lib/experts/application.functions";
-import type { ExpertApplicationStatus } from "@/lib/experts/application.types";
+import { isExpertApplicationWaiting, type ExpertApplicationStatus } from "@/lib/experts/application.types";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 export const Route = createFileRoute("/experts/profile")({
   head: () => ({
@@ -74,6 +75,7 @@ function MyExpertProfilePage() {
     queryFn: () => listFn(),
     enabled: signedIn,
     retry: false,
+    ...refreshWhileWaiting<ExpertApplicationStatus[]>((rows) => rows.some(isExpertApplicationWaiting)),
   });
 
   if (!authReady || (signedIn && applications.isLoading)) {
@@ -95,14 +97,7 @@ function MyExpertProfilePage() {
   const hasRevision = rows.some(
     (row) => row.reviewStatus === "revision_requested",
   );
-  const hasPending = rows.some(
-    (row) =>
-      row.draftStatus === "submitted" &&
-      (row.reviewStatus === "pending" ||
-        row.reviewStatus === "under_review" ||
-        row.reviewStatus === "decision_pending" ||
-        !row.reviewStatus),
-  );
+  const hasPending = rows.some(isExpertApplicationWaiting);
   const hasDraft = rows.some((row) => row.draftStatus === "draft");
 
   return (

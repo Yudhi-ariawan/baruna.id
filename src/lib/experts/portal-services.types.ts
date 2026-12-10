@@ -152,6 +152,10 @@ export const SERVICE_REQUEST_STATUS_TEXT: Record<string, string> = {
 };
 
 export const CLOSED_SERVICE_REQUEST_STATUSES = new Set(["completed", "declined", "cancelled"]);
+/** The BARUNA team or the expert holds the request: the requester's page re-checks by itself (CATATAN 2dv). */
+export const WAITING_ON_TEAM_SERVICE_STATUSES = new Set([
+  "submitted", "under_review", "expert_matching", "assignment_review", "expert_contacted",
+]);
 /** Must match expert_service_request_cancel. */
 export const REQUESTER_CANCELLABLE_STATUSES = new Set([
   "submitted", "under_review", "expert_matching", "assignment_review", "expert_contacted",

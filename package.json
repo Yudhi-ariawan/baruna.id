@@ -89,6 +89,7 @@
     "test:browser-safe": "node scripts/test-browser-safe.mjs",
     "test:quiz-session": "node scripts/test-quiz-session.mjs",
     "test:rpc-retry": "node scripts/test-rpc-retry.mjs",
+    "test:live-refresh": "node scripts/test-live-refresh.mjs",
     "test:quiz-scores-csv": "node scripts/test-quiz-scores-csv.mjs",
     "test:quiz-session-live": "node --env-file-if-exists=.env scripts/test-quiz-session-live.mjs",
     "load-test:quiz": "node --env-file-if-exists=.env scripts/load-test-quiz.mjs",

@@ -22,6 +22,7 @@ import {
 import { DynamicModuleLmsPlayer } from "@/components/baruna/academy/DynamicModuleLmsPlayer";
 import { MasterModuleLmsPlayer } from "@/components/baruna/academy/MasterModuleLmsPlayer";
 import { FullTrainingLearningDashboard } from "@/components/baruna/academy/full-training/FullTrainingLearningDashboard";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 type LearnLoaderData =
   | { kind: "dynamic"; module: PublishedModuleDetail }
@@ -124,6 +125,8 @@ function LearningDashboard() {
     queryFn: () => getStatusFn({ data: { courseId } }),
     enabled: Boolean(userId && courseId),
     staleTime: 1000 * 60 * 2,
+    // Waiting for approval: the room opens by itself (Realtime, with this re-check as fallback; CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof getStatusFn>>>((s) => s?.status === "pending"),
   });
 
   // Access rule (PB-ACA-03), for every kind of learning room: a learner-capable

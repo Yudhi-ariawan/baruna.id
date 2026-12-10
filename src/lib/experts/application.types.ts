@@ -40,6 +40,17 @@ export type ExpertApplicationStatus = {
   liveVersionKept?: boolean;
 };
 
+/** Sent and not yet decided: the applicant's page re-checks by itself (CATATAN 2dv). */
+export function isExpertApplicationWaiting(row: Pick<ExpertApplicationStatus, "draftStatus" | "reviewStatus">): boolean {
+  return (
+    row.draftStatus === "submitted" &&
+    (row.reviewStatus === "pending" ||
+      row.reviewStatus === "under_review" ||
+      row.reviewStatus === "decision_pending" ||
+      !row.reviewStatus)
+  );
+}
+
 /** Update of a published expert profile (PB-EXP-01 versioning, migration 20261022030000). */
 export type ExpertProfileUpdateState = {
   subjectId: string;

@@ -8,7 +8,8 @@ import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
 import { MyServiceRequestCard } from "@/components/baruna/experts/MyServiceRequestCard";
 import { getActiveUserId } from "@/lib/authSession";
 import { deleteExpertServiceRequestDraft, listMyExpertServiceRequests } from "@/lib/experts/portal-services.functions";
-import { CLOSED_SERVICE_REQUEST_STATUSES } from "@/lib/experts/portal-services.types";
+import { CLOSED_SERVICE_REQUEST_STATUSES, WAITING_ON_TEAM_SERVICE_STATUSES } from "@/lib/experts/portal-services.types";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 export const Route = createFileRoute("/experts/my-requests")({ head: () => ({ meta: [{ title: "My Requests — BARUNA Experts" }, { name: "description", content: "Track your BARUNA expert service requests." }] }), component: MyRequestsPage });
 
@@ -17,7 +18,14 @@ function MyRequestsPage() {
   const remove = useServerFn(deleteExpertServiceRequestDraft);
   const client = useQueryClient();
   const userId = getActiveUserId();
-  const query = useQuery({ queryKey: ["experts", "my-service-requests", userId ?? "guest"], queryFn: () => list(), retry: false, staleTime: 15_000 });
+  const query = useQuery({
+    queryKey: ["experts", "my-service-requests", userId ?? "guest"],
+    queryFn: () => list(),
+    retry: false,
+    staleTime: 15_000,
+    // Requests the BARUNA team or the expert is handling update by themselves (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof list>>>((rows) => rows.some((r) => WAITING_ON_TEAM_SERVICE_STATUSES.has(r.status))),
+  });
   const requests = query.data ?? [];
   const refresh = () => client.invalidateQueries({ queryKey: ["experts", "my-service-requests"] });
   const removeDraft = async (id: string) => {

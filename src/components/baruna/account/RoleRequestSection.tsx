@@ -14,6 +14,7 @@ import {
   type RequestableRole,
 } from "@/lib/account/role-requests.shared";
 import { useLanguage } from "@/lib/i18n";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 // Permintaan Akses / Peran (Slide 42, LS-01): the user asks for a curation role with
 // a reason; a super admin decides in the Admin Portal (Permintaan Akses).
@@ -37,7 +38,13 @@ export function RoleRequestSection() {
     mutationFn: (id: string) => cancelFn({ data: { id } }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: QUERY_KEY }),
   });
-  const q = useQuery({ queryKey: QUERY_KEY, queryFn: () => listFn(), staleTime: 30_000 });
+  const q = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => listFn(),
+    staleTime: 30_000,
+    // A pending request: the super admin's decision (and the new role) appear by itself (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof listFn>>>((d) => d.requests.some((r) => r.status === "pending")),
+  });
 
   const [role, setRole] = useState<RequestableRole | "">("");
   const [reason, setReason] = useState("");

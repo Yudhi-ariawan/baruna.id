@@ -42,6 +42,7 @@ import { DemoModeBar } from "@/components/baruna/academy/DemoModeBar";
 import { useDemoMode } from "@/lib/demoMode";
 import { downloadPdf, barunaToast } from "@/lib/downloads";
 import { trainingBySlug } from "@/data/training";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 import {
   useApplication,
   updateApplication,
@@ -128,6 +129,8 @@ function ApplicationDetail() {
     queryFn: () => getStatusFn({ data: { courseId } }),
     enabled: Boolean(userId && courseId),
     staleTime: 1000 * 60 * 2,
+    // Realtime refreshes this at once; the re-check covers a network that blocks it (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof getStatusFn>>>((s) => s?.status === "pending"),
   });
   const submitEnrollmentFn = useServerFn(submitCourseEnrollmentApplication);
   const [sendingEnrollment, setSendingEnrollment] = useState(false);

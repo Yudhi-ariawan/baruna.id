@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Award, Clock, Download, ExternalLink, Loader2, Pencil, ShieldCheck, UserCheck } from "lucide-react";
 import { barunaToast } from "@/lib/downloads";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 import { downloadCertificatePdf, formatTanggalIndo, openCertificatePdf, type CertificateData } from "@/lib/certificate";
 import { getMyModuleCertificate, submitModuleCertificate } from "@/lib/learning/module-certificate.functions";
 import { IDENTITY_LABEL, type CertificateIdentity, type CertificateIdentityField } from "@/lib/learning/module-certificate";
@@ -67,7 +68,13 @@ export function ModuleCertificatePanel({
   const submitFn = useServerFn(submitModuleCertificate);
   const [editing, setEditing] = useState(false);
   const key = ["module-certificate", moduleId];
-  const q = useQuery({ queryKey: key, queryFn: () => loadFn({ data: { moduleId } }), staleTime: 10_000, refetchOnWindowFocus: true });
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => loadFn({ data: { moduleId } }),
+    staleTime: 10_000,
+    // Waiting for the Approver/Admin: the certificate appears without pressing refresh.
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof loadFn>>>((c) => c.status === "pending_review"),
+  });
   const submitM = useMutation({
     mutationFn: (edits: Partial<Record<CertificateIdentityField, string>>) =>
       submitFn({ data: { moduleId, edits: Object.keys(edits).length ? edits : undefined } }),

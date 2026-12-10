@@ -100,6 +100,16 @@ export function paymentProofProblem(file: FileLike): { id: string; en: string } 
 }
 
 /**
+ * True while the participant waits for staff: a proof is being verified ("paid"), or
+ * (expectBill) the offering bills the enrolment but no bill has been issued yet. The bill
+ * panel re-checks by itself meanwhile (CATATAN 2dv).
+ */
+export function waitingOnBilling(bills: MyBill[] | undefined, expectBill = false): boolean {
+  const open = (bills ?? []).filter((b) => b.status !== "cancelled");
+  return open.some((b) => b.status === "paid") || (expectBill && open.length === 0);
+}
+
+/**
  * Why learning is held for this participant, or null when it is open. Same rule as
  * public._payment_access_open (migration 20261207040000): an offering that bills the
  * enrolment opens only when EVERY billed party has a verified bill for the participant.

@@ -6,7 +6,7 @@
 // rows; a decider receives every application (approval queue).
 // Before the migration, or when the connection drops, nothing arrives and the
 // periodic refresh of the bell (LIVE_FALLBACK_MS) still picks the change up.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -66,6 +66,51 @@ export function useLiveLearningUpdates() {
       : null,
     PARTICIPANT_KEYS,
   );
+}
+
+/**
+ * Status data that a decision by someone else can change. When the bell receives a new
+ * notification, these are refreshed (only the ones on screen refetch). Learning content
+ * (["enrolled-module-content"]) is deliberately absent: its signed links must never be
+ * swapped while a video or PDF is open.
+ */
+const STATUS_KEYS = [
+  ["dashboard"],
+  ["learning"],
+  ["course-enrollment-status"],
+  ["module-certificate"],
+  ["my-offering-bills"],
+  ["training-requests"],
+  ["experts"],
+  ["expert-contributions"],
+  ["account", "role-requests"],
+  ["knowledge-hub", "my-contributions"],
+  ["my-submissions"],
+];
+
+/**
+ * Fallback for every flow (CATATAN 2dv): the bell aggregates all decisions for this
+ * user (certificates, payments, TNA, roles, Knowledge Hub, expert work, enrolment). A
+ * notification id not seen before means something was decided, so the status data on
+ * the open page is refreshed without pressing refresh. The first list only sets the
+ * baseline.
+ */
+export function useRefreshOnNewNotifications(notifications: Array<{ id: string }> | undefined) {
+  const qc = useQueryClient();
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!notifications) return;
+    const ids = new Set(notifications.map((n) => n.id));
+    const before = seen.current;
+    seen.current = ids;
+    if (!before) return;
+    for (const id of ids) {
+      if (!before.has(id)) {
+        for (const queryKey of STATUS_KEYS) void qc.invalidateQueries({ queryKey });
+        return;
+      }
+    }
+  }, [notifications, qc]);
 }
 
 /** Approval queue (Persetujuan Peserta): new and resubmitted applications appear without reloading. */

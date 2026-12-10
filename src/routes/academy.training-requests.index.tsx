@@ -11,6 +11,7 @@ import { listMyTrainingRequests } from "@/lib/training-requests/my-requests.func
 import { useRequests } from "@/lib/trainingRequests";
 import { usePresentationMode } from "@/lib/demoMode";
 import { useAuthUser } from "@/lib/learning/useBackendEnrolment";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 export const Route = createFileRoute("/academy/training-requests/")({
   head: () => ({
@@ -37,6 +38,8 @@ function TrainingRequestsPage() {
     enabled: !presentation && Boolean(user),
     staleTime: 30_000,
     retry: false,
+    // Requests still with the BARUNA team update by themselves (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof listFn>>>((rows) => rows.some((r) => r.stage.open)),
   });
   const demoRequests = useRequests();
   const requests = presentation ? demoRequests.map(localToSummary) : (query.data ?? []);

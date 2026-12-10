@@ -2028,6 +2028,43 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
 
 ---
 
+## 2dv. Status "menunggu keputusan" berubah sendiri tanpa menekan refresh (10 Des; permintaan pemilik proyek)
+
+**Latar:** setelah pendaftaran pelatihan disetujui, halaman peserta langsung berubah (Supabase Realtime, 2ay). Keputusan lain tidak: misalnya peserta yang menunggu persetujuan sertifikat modul harus menekan refresh sendiri. Pemilik proyek meminta semua alur yang menunggu kurasi diaudit satu per satu.
+
+**Audit:** semua halaman peserta, trainer, dan expert yang menampilkan status menunggu keputusan orang lain diperiksa (sumber daftar: semua keputusan yang masuk ke lonceng notifikasi, `listMyNotifications`).
+
+| Alur | Halaman | Sebelumnya | Sekarang |
+|---|---|---|---|
+| Pendaftaran kursus / offering / Full Training | CourseEnrollmentAction, academy.applications (daftar + detail), academy.learn, OfferingApplicationAction, FullTrainingRevision | Realtime | Realtime + cek ulang selama `pending` (cadangan bila jaringan memblokir Realtime) |
+| Sertifikat modul mandiri | Tab Sertifikat (ModuleCertificatePanel) | hanya saat jendela difokuskan | cek ulang selama `pending_review` |
+| Kelulusan / sertifikat kursus | dashboard, learning | Realtime (`course_completions`) | tetap + lapis pusat |
+| Pembayaran (bukti diverifikasi, tagihan belum terbit) | panel tagihan, kunci belajar (useMyOfferingBills) | cache 30 dtk, tidak berubah sendiri | cek ulang selama ada bukti `paid` atau kursus berbayar belum ditagih |
+| Request a Training (TNA) | daftar, detail, kartu hasil | tidak berubah sendiri | cek ulang selama `stage.open`; kartu hasil selama program disusun/ditinjau |
+| Permintaan layanan expert | dashboard, experts/my-requests | hanya saat fokus / tidak | cek ulang selama status dipegang tim/expert (`WAITING_ON_TEAM_SERVICE_STATUSES`) |
+| Lamaran expert | experts/profile, portal kandidat | tidak | cek ulang selama terkirim dan belum diputus (`isExpertApplicationWaiting`) |
+| Lamaran trainer | experts/trainer-application | tidak | cek ulang selama `submitted` |
+| Modul yang diajukan trainer | Portal Trainer (useTrainerPortal) | hanya saat fokus | cek ulang selama ada modul menunggu review |
+| Permintaan peran akun | account/profile (RoleRequestSection) | tidak | cek ulang selama `pending` |
+| Kiriman Knowledge Hub | my-contributions, kartu publikasi trainer | tidak | cek ulang selama `submitted`/`under_review`/`approved` belum terbit |
+| Draf umum ke reviewer | my-submissions (daftar + detail) | tidak | cek ulang selama `submitted` (detail hanya saat tidak sedang diedit) |
+| Antrean Konsol/Admin | /governance, /admin | sudah 30 dtk (2bv) | tetap |
+
+Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halaman klaim profil (hanya formulir; statusnya tampil di halaman profil expert), dan isi ruang belajar (tautan materi sengaja tidak pernah diganti saat video/PDF terbuka).
+
+**Rancangan:**
+- **`src/lib/live/refresh-while-waiting.ts` (baru):** `refreshWhileWaiting(isWaiting)` mengembalikan opsi useQuery: cek ulang tiap **15 detik** hanya selama `isWaiting(data)` benar, berhenti sendiri begitu keputusan datang, dan cek ulang saat jendela difokuskan. TanStack Query tidak menjalankan interval di tab tersembunyi, sehingga bebannya kecil. Aturan yang galat tidak membuat halaman mengecek terus.
+- Aturan menunggu per alur ditaruh di berkas tanpa dependensi supaya bisa dites: `waitingOnBilling` (billing.ts), `isExpertApplicationWaiting` (application.types.ts, juga dipakai `hasPending` di experts/profile), `WAITING_ON_TEAM_SERVICE_STATUSES` (portal-services.types.ts), `hasWaitingContribution` (contribution-waiting.ts).
+- **Lapis pusat (`useRefreshOnNewNotifications`, Navbar):** lonceng sudah mengambil semua keputusan tiap 60 detik. Bila muncul id notifikasi yang belum pernah dilihat, data status di halaman yang terbuka dimuat ulang (dashboard, learning, status pendaftaran, sertifikat, tagihan, TNA, experts, peran, Knowledge Hub, draf). Isi ruang belajar (`enrolled-module-content`) sengaja tidak ikut. Id notifikasi stabil (id baris + status/waktu keputusan), jadi pemuatan ulang hanya terjadi saat memang ada keputusan baru.
+- Tanpa migrasi; tidak membuka tabel baru ke browser atau Realtime.
+
+**Uji:**
+- `test:live-refresh` **20/20**: selang 15 detik, berhenti setelah terbit, tidak mengecek saat giliran peserta sendiri (`data_fix`), aturan tiap alur (tagihan, lamaran, layanan expert, Knowledge Hub).
+- **Ujung-ke-ujung di Chrome** (build produksi, modul + akun sementara, dihapus di akhir): **7/7**. Peserta membuka tab Sertifikat ("Menunggu persetujuan Approver/Admin"), approver menyetujui dari tempat lain, dan sertifikat bernomor muncul sendiri dalam **15,7 detik** tanpa muat ulang halaman. Setelah terbit, halaman tidak lagi mengecek (0 permintaan dalam 35 detik).
+- `tsc` dan `build` lulus.
+
+---
+
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
 
 **Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.

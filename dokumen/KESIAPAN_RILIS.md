@@ -134,6 +134,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Status "menunggu keputusan" berubah sendiri tanpa refresh (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dv):**
+  - Diaudit satu per satu: sertifikat modul, pembayaran, Request a Training, permintaan layanan expert, lamaran expert dan trainer, modul yang diajukan trainer, permintaan peran, kiriman Knowledge Hub, draf ke reviewer, serta pendaftaran (cadangan bila Realtime diblokir jaringan).
+  - Halaman yang menampilkan status menunggu mengecek ulang tiap 15 detik dan berhenti sendiri setelah keputusan datang. Lonceng notifikasi juga memuat ulang status di halaman terbuka setiap ada notifikasi baru. Isi ruang belajar tidak ikut dimuat ulang.
+  - Tanpa migrasi. Bukti: `test:live-refresh` 20/20; uji Chrome 7/7 (sertifikat muncul sendiri 15,7 detik setelah disetujui, tanpa muat ulang); `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Simulasi 30 penonton video interaktif serentak (10 Des, CATATAN_PERBAIKAN 2du):**
   - Salinan modul tes asli (video YouTube 5:41, 2 titik kuis × 5 soal, kuis akhir 10 soal) lewat build produksi di laptop: 30 peserta menonton sampai selesai, termasuk yang salah jawab, refresh, laptop tertutup 60 detik, dan laptop mati saat kuis akhir.
   - Percobaan pertama: hasil akhir benar, tetapi 5 dari 2012 permintaan gagal karena koneksi laptop ke Supabase sempat tersendat, dan 1 peserta ditarik mundur di titik kuis. Sudah diperbaiki: server mengulang otomatis panggilan yang aman diulang, dan pemutar menunggu sinkron di titik kuis.

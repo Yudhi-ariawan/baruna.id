@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Compass } from "lucide-react";
 import { getMyTrainingRequestOutcome, type RequestOutcomeOffering } from "@/lib/training-requests/outcome.functions";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 const STAGE_TEXT: Record<"preparing" | "in_review" | "approved" | "stopped", string> = {
   preparing: "The BARUNA team is designing the programme.",
@@ -19,6 +20,15 @@ export function OutcomeCard({ requestId }: { requestId: string }) {
     queryFn: () => fetchOutcome({ data: { id: requestId } }),
     staleTime: 30_000,
     retry: false,
+    // While the new programme is being designed or approved, its opening appears by itself (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof fetchOutcome>>>(
+      (o) =>
+        Boolean(o) &&
+        o!.recommendation === "new_master_course" &&
+        Boolean(o!.newProgramme) &&
+        o!.newProgramme!.offerings.length === 0 &&
+        (o!.newProgramme!.stage === "preparing" || o!.newProgramme!.stage === "in_review"),
+    ),
   });
   const o = q.data;
   if (!o || o.recommendation === "close") return null;

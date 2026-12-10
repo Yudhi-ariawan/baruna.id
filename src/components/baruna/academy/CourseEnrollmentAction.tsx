@@ -24,6 +24,7 @@ import {
 } from "@/lib/learning/enrollment-application.functions";
 import { enrollShortCourse, useShortCourses } from "@/lib/shortCourses";
 import { useLanguage } from "@/lib/i18n";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 interface CourseEnrollmentActionProps {
   courseId: string;
@@ -73,6 +74,8 @@ export function CourseEnrollmentAction({
     queryFn: () => getStatusFn({ data: { courseId } }),
     enabled: Boolean(userId),
     staleTime: 1000 * 60 * 2, // 2 minutes cache
+    // Realtime refreshes this at once; the re-check covers a network that blocks it (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof getStatusFn>>>((s) => s?.status === "pending"),
   });
 
   const submitMutation = useMutation({

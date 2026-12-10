@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertCircle, ArrowRight, Handshake, MessageSquareReply } from "lucide-react";
 import { listMyExpertServiceRequests } from "@/lib/experts/portal-services.functions";
-import { latestInfoRequest, serviceRequestStatusText, type ServiceRequest } from "@/lib/experts/portal-services.types";
+import { latestInfoRequest, serviceRequestStatusText, WAITING_ON_TEAM_SERVICE_STATUSES, type ServiceRequest } from "@/lib/experts/portal-services.types";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 import { getActiveUserId } from "@/lib/authSession";
 import { REQUEST_TYPE_CONFIG } from "@/lib/experts";
 
@@ -49,8 +50,8 @@ export function MyServiceRequestsCard({ isId }: { isId: boolean }) {
     queryKey: ["experts", "my-service-requests", userId ?? "guest"],
     queryFn: () => list(),
     staleTime: 15_000,
-    refetchOnWindowFocus: true,
     retry: false,
+    ...refreshWhileWaiting<ServiceRequest[]>((rows) => rows.some((r) => WAITING_ON_TEAM_SERVICE_STATUSES.has(r.status))),
   });
 
   if (query.isLoading || query.isError || !query.data?.length) return null;

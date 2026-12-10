@@ -20,6 +20,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
 import { listMyKnowledgeContributions, type KnowledgeContributionItem } from "@/lib/knowledge-hub/contribution.functions";
+import { hasWaitingContribution } from "@/lib/knowledge-hub/contribution-waiting";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 function formatDate(dateStr: string) {
   if (!dateStr) return "—";
@@ -95,6 +97,8 @@ export function TrainerKnowledgePublicationsCard({
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["knowledge-hub", "my-contributions"],
     queryFn: () => fetchContributions(),
+    // Contributions under curation update by themselves (CATATAN 2dv).
+    ...refreshWhileWaiting<KnowledgeContributionItem[]>(hasWaitingContribution),
   });
 
   const isParticipantVariant = variant === "participant";

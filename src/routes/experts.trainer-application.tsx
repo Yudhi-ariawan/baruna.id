@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getActiveUserId } from "@/lib/authSession";
 import { formatDate } from "@/lib/experts";
 import { getMyTrainerApplication, withdrawTrainerApplication } from "@/lib/experts/trainer-application.functions";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 
 export const Route = createFileRoute("/experts/trainer-application")({
   head: () => ({
@@ -44,6 +45,8 @@ function TrainerApplicationPage() {
     },
     retry: false,
     staleTime: 15_000,
+    // "Application under review": the decision appears without pressing refresh (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof load>> | null>((s) => Boolean(s && "latestApplication" in s && s.latestApplication?.status === "submitted")),
   });
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ["experts", "trainer-application"] });

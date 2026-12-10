@@ -26,6 +26,8 @@ import {
   type KnowledgeContributionItem,
 } from "@/lib/knowledge-hub/contribution.functions";
 import { formatDate, formatBytes } from "@/lib/resources";
+import { hasWaitingContribution } from "@/lib/knowledge-hub/contribution-waiting";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 import {
   CancelResourceUpdate,
   RequestResourceUpdate,
@@ -351,6 +353,7 @@ function MyContributionsPage() {
     enabled: authState === "authenticated",
     staleTime: 0,
     refetchOnMount: "always",
+    ...refreshWhileWaiting<KnowledgeContributionItem[]>(hasWaitingContribution),
   });
 
   const contributions = query.data ?? [];

@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AcademyShell } from "@/components/baruna/academy/AcademyShell";
+import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
 import {
   useApplications,
   APP_STATUSES,
@@ -148,6 +149,8 @@ function ApplicationCard({ app, userId }: { app: Application; userId: string | n
     queryFn: () => getStatusFn({ data: { courseId } }),
     enabled: Boolean(userId),
     staleTime: 1000 * 60 * 2,
+    // Realtime refreshes this at once; the re-check covers a network that blocks it (CATATAN 2dv).
+    ...refreshWhileWaiting<Awaited<ReturnType<typeof getStatusFn>>>((s) => s?.status === "pending"),
   });
   const status = effectiveApplicationStatus(app.status, serverEnrollment?.status);
   const docs = Object.values(app.documents).filter(Boolean).length;

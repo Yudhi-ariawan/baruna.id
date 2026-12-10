@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { listMyNotifications } from "@/lib/notifications/notifications.functions";
-import { LIVE_FALLBACK_MS, useLiveLearningUpdates } from "@/lib/notifications/use-live-updates";
+import { LIVE_FALLBACK_MS, useLiveLearningUpdates, useRefreshOnNewNotifications } from "@/lib/notifications/use-live-updates";
 import { useReadNotificationIds } from "@/lib/notifications/readState";
 import {
   Home,
@@ -83,6 +83,8 @@ export function Navbar() {
     staleTime: 15000,
     refetchInterval: LIVE_FALLBACK_MS,
   });
+  // A new notification = a decision: refresh the status shown on this page (CATATAN 2dv).
+  useRefreshOnNewNotifications(notifications);
 
   const unreadNotifications =
     notifications?.filter((n) => !n.isRead && !readIds.includes(n.id)) ?? [];
