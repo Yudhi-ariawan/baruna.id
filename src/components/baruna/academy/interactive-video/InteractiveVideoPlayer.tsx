@@ -447,6 +447,15 @@ export function InteractiveVideoPlayer({
     if (v.paused) {
       setNotice(null);
       void v.play().catch(() => undefined);
+      // iPhone/iPad: Safari may refuse the very first YouTube play started from outside the
+      // video (BARUNA's button). Tapping the video itself once starts it.
+      if (session?.youtubeId && !ytStarted) {
+        window.setTimeout(() => {
+          if (mediaRef.current?.paused && !gateOpenRef.current) {
+            setNotice(T("Ketuk gambar video sekali untuk mulai memutar (diperlukan di sebagian iPhone/iPad).", "Tap the video picture once to start playback (needed on some iPhones/iPads)."));
+          }
+        }, 2000);
+      }
     } else v.pause();
   };
 
@@ -464,12 +473,17 @@ export function InteractiveVideoPlayer({
   const toggleFullscreen = async () => {
     const el = containerRef.current;
     const v = htmlVideoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    // iPhone has no fullscreen for a page element, only for a <video> (not YouTube).
+    const noFullscreen = () =>
+      setNotice(T("Layar penuh tidak tersedia untuk video ini di perangkat ini. Putar HP ke posisi mendatar untuk tampilan lebih besar.", "Fullscreen is not available for this video on this device. Turn the phone sideways for a larger view."));
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else if (el?.requestFullscreen) await el.requestFullscreen();
-      else v?.webkitEnterFullscreen?.();
+      else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      else noFullscreen();
     } catch {
-      v?.webkitEnterFullscreen?.();
+      if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      else noFullscreen();
     }
   };
 

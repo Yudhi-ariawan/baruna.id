@@ -1957,6 +1957,16 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - Seluruh cek video unggahan lama tetap lulus.
 - `tsc` dan `build` lulus.
 
+**Audit sebelum uji manual (10 Des, pertanyaan pemilik proyek: semua perangkat? tabrakan?):**
+- **Build produksi** (seperti di laptop kantor): uji ujung-ke-ujung YouTube **9/9**. Server tidak mengirim header yang memblokir embed (Referrer-Policy, X-Frame-Options, CSP); YouTube membutuhkan referrer sejak 2025.
+- **Regresi video unggahan di browser** (pemutar ikut diubah): berkas MP4 40 detik diunggah ke Storage, lalu diuji ujung-ke-ujung pada build produksi **8/8**. Video berhenti di 0:10, jawaban benar melanjutkan video, server mencatat lulus, dan geser ke 0:35 ditolak. Berkas uji dihapus.
+- **iPhone/iPad:**
+  - Safari bisa menolak Play pertama YouTube yang dipicu dari luar iframe. Kini muncul pesan "Ketuk gambar video sekali untuk mulai memutar".
+  - Tombol layar penuh untuk YouTube di iPhone kini menampilkan saran memutar HP ke posisi mendatar, tidak lagi diam.
+  - Peserta tes kebanyakan memakai laptop, jadi ini hanya cadangan.
+- **Pembaruan modul tayang:** `trainer_open_module_update` mengambil payload dari revisi yang disetujui (masih berisi kunci jawaban kuis akhir dan kuis sela), jadi kunci tidak hilang saat trainer menambah video lewat Ajukan Pembaruan.
+- **Akibat yang perlu diketahui:** modul dengan video interaktif mengunci kuis akhir sampai video selesai (`module_video_quiz_ready`). Bila dipasang pada modul tes, peserta harus menonton video dulu sebelum bisa memulai tes.
+
 **Diperiksa, tidak bermasalah:**
 - Klik Mulai ganda / dua tab: menghasilkan satu sesi (advisory lock + indeks unik).
 - Kirim ganda: dinilai sekali.
