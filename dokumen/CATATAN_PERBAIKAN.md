@@ -1965,6 +1965,10 @@ Pola sama dengan 2bj–2bl: garis merah dan pesan di kolom yang salah, ringkasan
   - Tombol layar penuh untuk YouTube di iPhone kini menampilkan saran memutar HP ke posisi mendatar, tidak lagi diam.
   - Peserta tes kebanyakan memakai laptop, jadi ini hanya cadangan.
 - **Pembaruan modul tayang:** `trainer_open_module_update` mengambil payload dari revisi yang disetujui (masih berisi kunci jawaban kuis akhir dan kuis sela), jadi kunci tidak hilang saat trainer menambah video lewat Ajukan Pembaruan.
+- **Temuan uji manual pemilik proyek (10 Des): kolom menit kuis sela tidak bisa diketik "2:30".**
+  - Setiap ketikan langsung diurai. "2:" belum sah, jadi dianggap 0 detik dan kolom dikosongkan otomatis, sehingga titik dua tidak pernah bisa diketik. Mengetik "230" tanpa titik dua terbaca 230 detik (3:50).
+  - Perbaikan (`CheckpointEditorCard`): hanya waktu yang lengkap (2:30, 1:02:05, atau detik) yang memindah titik kuis. Isian setengah jadi dibiarkan saat mengetik, dan baru dianggap kosong saat kolom ditinggalkan, sehingga pesan "Isi menit titik kuis" muncul.
+  - Masalah ini sudah ada sejak video interaktif dibuat (2 Des); trainer sebelumnya memakai tombol "Tambah kuis di menit pratinjau".
 - **Akibat yang perlu diketahui:** modul dengan video interaktif mengunci kuis akhir sampai video selesai (`module_video_quiz_ready`). Bila dipasang pada modul tes, peserta harus menonton video dulu sebelum bisa memulai tes.
 
 **Diperiksa, tidak bermasalah:**

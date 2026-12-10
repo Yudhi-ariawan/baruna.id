@@ -37,8 +37,12 @@ export function CheckpointEditorCard({
   const T = (id: string, en: string) => (isId ? id : en);
   const [timeText, setTimeText] = useState(cp.at > 0 ? formatClock(cp.at) : "");
   useEffect(() => {
-    // Keep the text in step when the time is set from the preview player.
-    if (parseClock(timeText) !== cp.at) setTimeText(cp.at > 0 ? formatClock(cp.at) : "");
+    // Keep the text in step when the time is set from the preview player. A half-typed
+    // time ("2:", "2:3") is left alone: clearing it made the colon impossible to type
+    // (manual test 10 Des).
+    const typed = parseClock(timeText);
+    if (cp.at === 0 && typed === null) return;
+    if (typed !== cp.at) setTimeText(cp.at > 0 ? formatClock(cp.at) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cp.at]);
   const n = cp.questions.length;
@@ -58,7 +62,13 @@ export function CheckpointEditorCard({
             value={timeText}
             onChange={(e) => {
               setTimeText(e.target.value);
-              onChange({ ...cp, at: parseClock(e.target.value) ?? 0 });
+              // Only a complete time (2:30, 1:02:05, or seconds) moves the checkpoint.
+              const seconds = parseClock(e.target.value);
+              if (seconds !== null) onChange({ ...cp, at: seconds });
+            }}
+            onBlur={() => {
+              // Left half-typed or empty: no valid time (the form shows "Isi menit titik kuis").
+              if (parseClock(timeText) === null && cp.at !== 0) onChange({ ...cp, at: 0 });
             }}
             placeholder="2:30"
             className={inp + fieldErrorCls(errors[`vcp-${cp.id}-at`])}
