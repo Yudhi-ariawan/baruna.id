@@ -73,8 +73,9 @@ try {
   check(/forbidden|42501/.test(err(await peserta.c.rpc("lms_feedback_list", { _limit: 50 }))), "peserta tidak bisa membuka daftar saran");
   const l = await approver.c.rpc("lms_feedback_list", { _limit: 2000 });
   const mine = (l.data?.items ?? []).filter((i) => i.email === peserta.email);
-  check(!l.error && mine.length === 3 && mine[0].name === "Peserta Saran" && mine[0].suggestion.length > 0 && l.data.canToggle === true,
-    "approver melihat saran lengkap dengan nama + email akun pengirim");
+  check(!l.error && mine.length === 3 && mine.every((i) => i.name === "Peserta Saran") && mine.filter((i) => i.suggestion === null).length === 2
+    && mine.some((i) => i.suggestion?.length > 0) && l.data.canToggle === true,
+    "approver melihat saran lengkap dengan nama + email akun pengirim (termasuk yang hanya memberi penilaian)");
   const lo = await operator.c.rpc("lms_feedback_list", { _limit: 50 });
   check(!lo.error && lo.data.canToggle === false, "operator boleh membaca, tidak boleh mengubah popup");
   check(/forbidden|42501/.test(err(await operator.c.rpc("lms_feedback_set_popup", { _enabled: false }))), "operator tidak bisa mematikan popup");
