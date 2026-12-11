@@ -67,6 +67,15 @@ export function ParticipantBiodataForm({ initialData, redirect }: ParticipantBio
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const successRef = useRef<HTMLDivElement>(null);
+  const nextLabel = redirect ? "Lanjut ke Pelatihan" : "Lanjut Pilih Pelatihan";
+  const goNext = () => navigate({ to: (redirect ?? "/academy") as any });
+  // Once saved, bring the success message and its "Lanjut ke Pelatihan" button into view.
+  useEffect(() => {
+    if (!submittedSuccess) return;
+    const t = window.setTimeout(() => successRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    return () => window.clearTimeout(t);
+  }, [submittedSuccess]);
 
   useEffect(() => {
     if (initialData.biodata) {
@@ -213,7 +222,7 @@ export function ParticipantBiodataForm({ initialData, redirect }: ParticipantBio
       </div>
 
       {submittedSuccess && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div ref={successRef} className="scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0" />
             <div>
@@ -226,16 +235,11 @@ export function ParticipantBiodataForm({ initialData, redirect }: ParticipantBio
             </div>
           </div>
           <button
-            onClick={() => {
-              if (redirect) {
-                navigate({ to: redirect as any });
-              } else {
-                navigate({ to: "/academy" });
-              }
-            }}
+            type="button"
+            onClick={goNext}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-xs cursor-pointer"
           >
-            {redirect ? "Lanjut ke Pelatihan" : "Lanjut Pilih Pelatihan"} <ArrowRight className="h-3.5 w-3.5" />
+            {nextLabel} <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -599,18 +603,31 @@ export function ParticipantBiodataForm({ initialData, redirect }: ParticipantBio
           <p className="text-xs text-muted-foreground text-center sm:text-left">
             Pastikan seluruh data yang Anda masukkan adalah benar dan valid.
           </p>
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-marine px-6 py-3 text-sm font-bold text-white hover:bg-navy transition shadow-sm disabled:opacity-60 cursor-pointer"
-          >
-            {mutation.isPending ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <button
+              type="submit"
+              disabled={mutation.isPending}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-marine px-6 py-3 text-sm font-bold text-white hover:bg-navy transition shadow-sm disabled:opacity-60 cursor-pointer"
+            >
+              {mutation.isPending ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              Simpan &amp; Daftarkan sebagai Peserta
+            </button>
+            {/* After saving, the way on is right here too (office trial 11 Des: the banner
+                at the top was missed by people still at the bottom of the form). */}
+            {submittedSuccess && (
+              <button
+                type="button"
+                onClick={goNext}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-800 transition shadow-sm cursor-pointer"
+              >
+                {nextLabel} <ArrowRight className="h-4 w-4" />
+              </button>
             )}
-            Simpan &amp; Daftarkan sebagai Peserta
-          </button>
+          </div>
         </div>
       </form>
     </div>

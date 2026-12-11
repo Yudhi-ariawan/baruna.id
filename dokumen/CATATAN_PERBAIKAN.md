@@ -2118,6 +2118,40 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
   - Langkah pencarian admin di uji ini memakai akun approver yang tidak punya Portal Admin (keterbatasan skrip). Pencarian otomatis sudah lulus di uji sebelumnya dengan akun admin, dan kodenya tidak berubah.
 - `tsc` dan `build` lulus.
 
+
+---
+
+## 2dx. Temuan uji di beberapa laptop kantor: jawaban kuis sela hilang saat refresh, soal lama dimuat, tombol lanjut biodata, tampilan kuis sela (11 Des; pemilik proyek)
+
+**Temuan dan penyebab:**
+1. **Kuis sela 5 soal: sudah menjawab 3, lalu refresh, mulai lagi dari soal 1.** Pilihan hanya disimpan di memori halaman sampai semua dikirim bersama.
+2. **Setelah mengisi biodata, peserta tidak tahu harus ke mana.** Tombol "Lanjut ke Pelatihan" muncul di **atas** formulir, sedangkan peserta berada di bawah dekat tombol Simpan.
+3. **"Memuat soal…" lama, dan setelah refresh video kembali jauh ke belakang.** Tangkapan layar menunjukkan video di 5:00, sementara "Ditonton 34%" (±1:56 tercatat server).
+   - Laporan posisi dikirim berurutan (antre). Satu permintaan yang **menggantung tanpa batas waktu** (Wi-Fi tersendat, atau koneksi server ke Supabase) menahan semua laporan berikutnya: soal tidak pernah dimuat, dan posisi tercatat berhenti.
+   - Refresh melanjutkan dari posisi terakhir yang tercatat (1:56).
+   - Jadi pemicunya koneksi, tetapi aplikasi tidak punya batas waktu sehingga gangguan sesaat menjadi macet berkepanjangan.
+   - Catatan lain: modul tes memakai aturan salah "mundur". Data server menunjukkan peserta1 sempat salah sekali di titik kuis 1, sehingga video kembali ke 0:00 sesuai aturan. Bila tidak diinginkan, trainer bisa memilih aturan "coba lagi".
+4. **Tampilan kuis sela kurang menarik.**
+
+**Perbaikan (tanpa migrasi):**
+1. `CheckpointQuestion`: pilihan dan nomor soal terakhir disimpan di browser per modul, titik kuis, dan percobaan (`baruna.vq-draft:*`).
+   - Pilihan dipulihkan setelah refresh hanya bila soal yang tampil sama (sidik soal dan pilihan). Urutan acak dari server tetap sama untuk percobaan yang sama.
+   - Percobaan baru menghapus simpanan lama, dan titik kuis yang lulus dibersihkan (`clearCheckpointDrafts`).
+2. `ParticipantBiodataForm`: setelah tersimpan, halaman bergulir ke kotak hijau, dan tombol **"Lanjut ke Pelatihan"** juga muncul di samping tombol Simpan.
+3. Batas waktu:
+   - **Browser:** laporan posisi 12 detik, ambil soal 15 detik, kirim jawaban 20 detik (`withTimeout`). Laporan yang lewat batas dilepas sehingga antrean tetap jalan; server tetap mengakui waktu tonton dari jam nyata. Soal yang gagal dimuat memunculkan tombol "Muat ulang soal" dan pesan "Koneksi ke server lambat…".
+   - **Server:** `rpcWithNetworkRetry` memutus panggilan yang aman diulang setelah 6 detik per percobaan, lalu mengulang (AbortController + `abortSignal`). Kirim jawaban dan penilaian tidak diberi batas, agar tidak terputus di tengah.
+4. Tampilan kuis sela baru:
+   - kepala berwarna dengan judul "Kuis Sela", menit, dan jumlah soal;
+   - nomor soal berupa bulatan (yang sudah dijawab bertanda centang);
+   - pilihan berupa kartu berhuruf A–D;
+   - bilah progres "x/5 dijawab", kerangka saat memuat, dan tombol Kirim hijau;
+   - ringkas agar soal dan 4 pilihan muat di area video, dan setiap pindah soal kembali ke atas.
+
+**Uji:**
+- `test:rpc-retry` **12/12**: panggilan menggantung diputus lalu diulang dan berhasil; kirim jawaban tidak diputus. Tes ini juga menemukan bahwa `AbortSignal.timeout` di Node tidak menahan proses, sehingga diganti pengatur waktu biasa.
+- **Ujung-ke-ujung di Chrome** (build produksi, video YouTube, kuis sela 3 soal, data sementara dihapus): **8/8**. Jawab 2 soal, refresh, putar lagi: 2/3 jawaban pulih dan kembali ke soal terakhir. Soal ketiga dijawab, lalu lulus tanpa salah dan simpanan di browser bersih.
+- Pemeriksaan ulang kuis sela YouTube lama: **9/9**. `test:interactive-video` 51/51. `tsc` dan `build` lulus.
 ---
 
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)

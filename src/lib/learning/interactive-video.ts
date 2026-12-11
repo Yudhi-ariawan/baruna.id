@@ -11,6 +11,31 @@
 
 /** Laporan posisi ke server saat video berjalan. */
 export const VIDEO_HEARTBEAT_MS = 10_000;
+
+/**
+ * Time limits of the player's calls (uji kantor 11 Des, CATATAN 2dx): one hanging report
+ * held the whole queue, so the questions stayed on "Memuat soal…" and the recorded
+ * position stopped. A report that takes longer is let go (the next one carries the
+ * position; the server credits real time anyway).
+ */
+export const VIDEO_BEAT_TIMEOUT_MS = 12_000;
+export const VIDEO_QUESTION_TIMEOUT_MS = 15_000;
+export const VIDEO_ANSWER_TIMEOUT_MS = 20_000;
+export const VIDEO_TIMEOUT_TEXT = {
+  id: "Koneksi ke server lambat. Periksa Wi-Fi, lalu coba lagi.",
+  en: "The connection to the server is slow. Check the Wi-Fi, then try again.",
+};
+
+/** Rejects with `message` when `p` has not settled within `ms` (the call itself is not cancelled). */
+export function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(message)), ms);
+    p.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
 /** Jarak minimal antar titik kuis, agar peserta tidak ditanya beruntun. */
 export const CHECKPOINT_MIN_GAP_SECONDS = 15;
 export const MAX_CHECKPOINTS = 30;

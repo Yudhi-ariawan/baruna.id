@@ -50,5 +50,38 @@ c = fakeClient([ok]);
 r = await rpcWithNetworkRetry(c, "module_quiz_status", {});
 check(!r.error && c.calls.length === 1, "berhasil langsung: satu panggilan saja");
 
+// A call that hangs (uji kantor 11 Des): cut off by the time limit, then retried.
+function hangingThenOk() {
+  const calls = [];
+  return {
+    calls,
+    rpc(fn) {
+      calls.push(fn);
+      const n = calls.length;
+      let signal = null;
+      const builder = {
+        abortSignal(s) { signal = s; return builder; },
+        then(resolve) {
+          if (n > 1) return resolve(ok);
+          // First call never answers by itself; it ends only when the signal aborts.
+          signal?.addEventListener("abort", () => resolve({ data: null, error: { message: `AbortError: ${signal.reason?.message ?? "aborted"}` } }));
+        },
+      };
+      return builder;
+    },
+  };
+}
+c = hangingThenOk();
+const t0 = Date.now();
+r = await rpcWithNetworkRetry(c, "module_video_heartbeat", {}, 3, 200);
+check(!r.error && c.calls.length === 2 && Date.now() - t0 < 2000, `panggilan yang menggantung diputus setelah batas waktu lalu diulang dan berhasil (${Date.now() - t0} ms)`);
+c = hangingThenOk();
+const t1 = Date.now();
+let settled = false;
+const p1 = rpcWithNetworkRetry(c, "module_video_answer", {}, 1, 200).then(() => { settled = true; });
+await new Promise((res) => setTimeout(res, 500));
+check(!settled && c.calls.length === 1, "kirim jawaban (tidak diulang) tidak diberi batas waktu: tidak diputus di tengah jalan");
+void p1; void t1; // never settles on purpose; process.exit below ends the run
+
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

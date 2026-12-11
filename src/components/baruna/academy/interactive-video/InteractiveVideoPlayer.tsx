@@ -12,8 +12,13 @@ import {
 } from "@/lib/learning/interactive-video.functions";
 import {
   RESYNC_TOLERANCE_SECONDS,
+  VIDEO_ANSWER_TIMEOUT_MS,
+  VIDEO_BEAT_TIMEOUT_MS,
   VIDEO_ERROR_TEXT,
   VIDEO_HEARTBEAT_MS,
+  VIDEO_QUESTION_TIMEOUT_MS,
+  VIDEO_TIMEOUT_TEXT,
+  withTimeout,
   clampSeek,
   formatClock,
   isReloadVideoError,
@@ -23,7 +28,7 @@ import {
   watchedPercent,
   type VideoSessionState,
 } from "@/lib/learning/interactive-video";
-import { CheckpointQuestion, type CheckpointResult, type QuestionFeedback } from "./CheckpointQuestion";
+import { CheckpointQuestion, clearCheckpointDrafts, type CheckpointResult, type QuestionFeedback } from "./CheckpointQuestion";
 import { CheckpointCountdown, CheckpointList } from "./CheckpointList";
 import { VideoControls } from "./VideoControls";
 import { useVideoSubtitles } from "./useVideoSubtitles";
@@ -150,7 +155,12 @@ export function InteractiveVideoPlayer({
       if (!key) return beatChain.current;
       beatChain.current = beatChain.current.then(async () => {
         try {
-          const s = await beatFn({ data: { moduleId, videoKey: key, position: Math.max(0, position) } });
+          // Time-limited: a hanging report must not hold the next ones (CATATAN 2dx).
+          const s = await withTimeout(
+            beatFn({ data: { moduleId, videoKey: key, position: Math.max(0, position) } }),
+            VIDEO_BEAT_TIMEOUT_MS,
+            T(VIDEO_TIMEOUT_TEXT.id, VIDEO_TIMEOUT_TEXT.en),
+          );
           setOffline(false);
           applyState(s);
           const v = mediaRef.current;
@@ -226,7 +236,11 @@ export function InteractiveVideoPlayer({
     if (!key) return;
     setQuestionLoading(true);
     try {
-      const q = await questionFn({ data: { moduleId, videoKey: key, checkpointId } });
+      const q = await withTimeout(
+        questionFn({ data: { moduleId, videoKey: key, checkpointId } }),
+        VIDEO_QUESTION_TIMEOUT_MS,
+        T(VIDEO_TIMEOUT_TEXT.id, VIDEO_TIMEOUT_TEXT.en),
+      );
       if (q.passed) {
         // Answered on another device: refresh the state and continue.
         await sendBeat(mediaRef.current?.currentTime ?? q.at);
@@ -305,9 +319,11 @@ export function InteractiveVideoPlayer({
     if (!question || !key || submitting) return;
     setSubmitting(true);
     try {
-      const r = await answerFn({
-        data: { moduleId, videoKey: key, checkpointId: question.checkpointId, attempt: question.attempt, choices },
-      });
+      const r = await withTimeout(
+        answerFn({ data: { moduleId, videoKey: key, checkpointId: question.checkpointId, attempt: question.attempt, choices } }),
+        VIDEO_ANSWER_TIMEOUT_MS,
+        T(VIDEO_TIMEOUT_TEXT.id, VIDEO_TIMEOUT_TEXT.en),
+      );
       applyState(r.state);
       // How many were wrong, never which one (that would hand out the keys).
       const wrongText =
@@ -315,6 +331,7 @@ export function InteractiveVideoPlayer({
           ? T(`${r.wrongCount} dari ${r.total} jawaban belum tepat.`, `${r.wrongCount} of ${r.total} answers are not correct.`)
           : T("Jawaban belum tepat.", "Not quite.");
       if (r.correct) {
+        clearCheckpointDrafts(moduleId, question.checkpointId);
         setFeedback({
           kind: "correct",
           text: r.total > 1 ? T(`Semua ${r.total} jawaban benar! Video dilanjutkan.`, `All ${r.total} answers correct! The video continues.`) : T("Benar! Video dilanjutkan.", "Correct! The video continues."),
@@ -629,6 +646,7 @@ export function InteractiveVideoPlayer({
         )}
         {gateOpen && (
           <CheckpointQuestion
+            storageScope={moduleId}
             question={question}
             loading={questionLoading}
             submitting={submitting}
