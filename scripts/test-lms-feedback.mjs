@@ -10,9 +10,9 @@ let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
 
 const e0 = feedbackErrors(emptyFeedback());
-check(Boolean(e0.rating) && Boolean(e0.suggestion) && !e0.problem, "kosong: penilaian dan saran wajib, kendala boleh kosong");
-check(Object.keys(feedbackErrors({ ...emptyFeedback(), rating: 4, suggestion: "Video tersendat" })).length === 0, "penilaian + saran cukup untuk dikirim");
-check(Boolean(feedbackErrors({ ...emptyFeedback(), rating: 4, suggestion: "  ok " }).suggestion), "saran kurang dari 5 karakter (setelah dipangkas) ditolak");
+check(Boolean(e0.rating) && !e0.suggestion && !e0.problem, "kosong: hanya penilaian yang wajib untuk mengirim; saran dan kendala boleh kosong");
+check(Object.keys(feedbackErrors({ ...emptyFeedback(), rating: 4 })).length === 0, "hanya penilaian (tanpa saran) cukup untuk dikirim");
+check(Object.keys(feedbackErrors({ ...emptyFeedback(), rating: 4, suggestion: "ok" })).length === 0, "saran pendek pun diterima");
 check(Boolean(feedbackErrors({ ...emptyFeedback(), rating: 9, suggestion: "cukup panjang" }).rating), "penilaian di luar 1-5 ditolak");
 check(Boolean(feedbackErrors({ ...emptyFeedback(), rating: 3, suggestion: "x".repeat(2001) }).suggestion), "saran lebih dari 2000 karakter ditolak");
 

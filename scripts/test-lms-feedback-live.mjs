@@ -50,10 +50,15 @@ try {
   const { data: row } = await svc.from("lms_feedback").select("user_id, module_title, suggestion").eq("id", r.data).single();
   check(row?.user_id === peserta.id && (!mod || row.module_title === mod.title), "tersimpan atas akun yang login (bukan isian browser), judul modul ikut tercatat");
   check(/lms_feedback_rating_invalid/.test(err(await submit(peserta, { _rating: 6 }))), "penilaian 6 ditolak database");
-  check(/lms_feedback_suggestion_invalid/.test(err(await submit(peserta, { _suggestion: "  ok  " }))), "saran terlalu pendek ditolak database");
+  check(/lms_feedback_suggestion_invalid/.test(err(await submit(peserta, { _suggestion: "x".repeat(2001) }))), "saran lebih dari 2000 karakter ditolak database");
   check(/lms_feedback_choice_invalid/.test(err(await submit(peserta, { _problem_area: "hack" }))), "pilihan di luar daftar ditolak database");
-  await submit(peserta);
-  await submit(peserta);
+  // Migration 20261211020000: the suggestion is optional (rating only); blank is stored as NULL.
+  const onlyRating = await submit(peserta, { _problem_area: null, _problem: null, _suggestion: null, _device: null });
+  const blank = await submit(peserta, { _suggestion: "   " });
+  const { data: optRows } = await svc.from("lms_feedback").select("suggestion").in("id", [onlyRating.data, blank.data].filter(Boolean));
+  check(!onlyRating.error && !blank.error && optRows?.length === 2 && optRows.every((x) => x.suggestion === null),
+    `hanya penilaian tanpa saran diterima, saran spasi disimpan kosong (${err(onlyRating) || err(blank) || "ok"})`);
+  check(/lms_feedback_rating_invalid/.test(err(await submit(lain, { _rating: null, _suggestion: null }))), "tanpa penilaian tetap ditolak (tidak ada kiriman kosong)");
   check(/lms_feedback_limit/.test(err(await submit(peserta))), "kiriman ke-4 dalam 24 jam ditolak (batas 3)");
   const burst = await Promise.all([1, 2, 3, 4, 5].map(() => submit(lain)));
   const { count: lainCount } = await svc.from("lms_feedback").select("id", { count: "exact", head: true }).eq("user_id", lain.id);

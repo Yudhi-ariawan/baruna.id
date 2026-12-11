@@ -35,7 +35,6 @@ export const FEEDBACK_DEVICES = [
 export type FeedbackDevice = (typeof FEEDBACK_DEVICES)[number]["value"];
 
 export const FEEDBACK_TEXT_MAX = 2000;
-export const FEEDBACK_SUGGESTION_MIN = 5;
 
 export type FeedbackDraft = {
   rating: number | null;
@@ -46,13 +45,14 @@ export type FeedbackDraft = {
 };
 export const emptyFeedback = (): FeedbackDraft => ({ rating: null, problemArea: "", problem: "", suggestion: "", device: "" });
 
-/** Field → message; empty when the draft can be sent. Same rules as lms_feedback_submit. */
+/**
+ * Field → message; empty when the draft can be sent. Same rules as lms_feedback_submit
+ * (migration 20261211020000): only the rating is required, every text is optional.
+ */
 export function feedbackErrors(d: FeedbackDraft): Partial<Record<keyof FeedbackDraft, string>> {
   const e: Partial<Record<keyof FeedbackDraft, string>> = {};
-  if (d.rating === null || !FEEDBACK_RATINGS.some((r) => r.value === d.rating)) e.rating = "Pilih penilaian 1–5.";
-  const s = d.suggestion.trim();
-  if (s.length < FEEDBACK_SUGGESTION_MIN) e.suggestion = `Tulis saran minimal ${FEEDBACK_SUGGESTION_MIN} karakter.`;
-  else if (s.length > FEEDBACK_TEXT_MAX) e.suggestion = `Saran maksimal ${FEEDBACK_TEXT_MAX} karakter.`;
+  if (d.rating === null || !FEEDBACK_RATINGS.some((r) => r.value === d.rating)) e.rating = "Pilih penilaian 1–5 untuk mengirim.";
+  if (d.suggestion.trim().length > FEEDBACK_TEXT_MAX) e.suggestion = `Saran maksimal ${FEEDBACK_TEXT_MAX} karakter.`;
   if (d.problem.length > FEEDBACK_TEXT_MAX) e.problem = `Kendala maksimal ${FEEDBACK_TEXT_MAX} karakter.`;
   return e;
 }
@@ -61,7 +61,7 @@ const ERRORS: Array<[RegExp, string]> = [
   [/lms_feedback_closed/, "Pengumpulan saran sudah ditutup. Terima kasih."],
   [/lms_feedback_limit/, "Anda sudah mengirim 3 saran dalam 24 jam terakhir. Terima kasih atas masukannya!"],
   [/lms_feedback_rating_invalid/, "Pilih penilaian 1–5."],
-  [/lms_feedback_suggestion_invalid/, `Tulis saran ${FEEDBACK_SUGGESTION_MIN}–${FEEDBACK_TEXT_MAX} karakter.`],
+  [/lms_feedback_suggestion_invalid/, `Saran maksimal ${FEEDBACK_TEXT_MAX} karakter (sebelum migrasi 20261211020000: minimal 5 karakter).`],
   [/lms_feedback_problem_invalid/, `Kendala maksimal ${FEEDBACK_TEXT_MAX} karakter.`],
   [/lms_feedback_choice_invalid/, "Pilihan tidak dikenal. Muat ulang halaman lalu coba lagi."],
   [/authentication_required/, "Sesi login berakhir. Masuk lagi untuk mengirim saran."],
@@ -80,7 +80,7 @@ export type FeedbackItem = {
   rating: number;
   problemArea: FeedbackArea | null;
   problem: string | null;
-  suggestion: string;
+  suggestion: string | null;
   device: FeedbackDevice | null;
   moduleId: string | null;
   moduleTitle: string | null;
@@ -121,7 +121,7 @@ export function feedbackCsv(items: FeedbackItem[], generatedAt: string): string 
     ["No", "Waktu (WIB)", "Nama", "Email", "Modul", "Penilaian", "Bagian bermasalah", "Kendala", "Saran", "Perangkat"],
     ...items.map((f, i) => [
       i + 1, wibDateTime(f.createdAt), f.name ?? "", f.email ?? "", f.moduleTitle ?? "",
-      ratingLabel(f.rating), areaLabel(f.problemArea), f.problem ?? "", f.suggestion, deviceLabel(f.device),
+      ratingLabel(f.rating), areaLabel(f.problemArea), f.problem ?? "", f.suggestion ?? "", deviceLabel(f.device),
     ]),
   ]);
 }

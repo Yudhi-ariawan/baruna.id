@@ -29,7 +29,7 @@ export function LmsFeedbackForm({ moduleId, state, onSent }: { moduleId: string 
           rating: d.rating ?? 0,
           problemArea: d.problemArea || null,
           problem: d.problem.trim() ? d.problem : null,
-          suggestion: d.suggestion.trim(),
+          suggestion: d.suggestion.trim() ? d.suggestion.trim() : null,
           device: d.device || null,
         },
       }),
@@ -103,7 +103,7 @@ export function LmsFeedbackForm({ moduleId, state, onSent }: { moduleId: string 
       </label>
 
       <label className="block text-sm font-semibold text-navy" data-field="fb.suggestion">
-        Saran atau fitur yang perlu ditambah atau diperbaiki <span className="text-red-600">*</span>
+        Saran atau fitur yang perlu ditambah atau diperbaiki
         <textarea rows={3} maxLength={FEEDBACK_TEXT_MAX} value={d.suggestion} onChange={(e) => set("suggestion", e.target.value)}
           className={INPUT + fieldErrorCls(errors.suggestion)} />
         <FieldError msg={errors.suggestion} />
@@ -117,6 +117,9 @@ export function LmsFeedbackForm({ moduleId, state, onSent }: { moduleId: string 
         </select>
       </label>
 
+      <p className="text-xs text-muted-foreground">
+        Hanya penilaian yang wajib dipilih untuk mengirim; isian lain boleh dikosongkan. Tidak ingin mengisi? Tutup saja jendela ini.
+      </p>
       <button type="button" onClick={send} disabled={m.isPending}
         className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-sm font-semibold text-white hover:bg-navy disabled:opacity-50">
         {m.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Kirim saran

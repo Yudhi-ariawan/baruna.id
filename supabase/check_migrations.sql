@@ -521,7 +521,11 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM public.lms_feedback_settings WHERE id)
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_submit' AND prosrc LIKE '%lms_feedback_limit%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_list' AND prosrc LIKE '%auth.users%')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_set_popup'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_set_popup')),
+  (114, '20261211020000_lms_feedback_optional_suggestion',
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lms_feedback'
+                AND column_name = 'suggestion' AND is_nullable = 'YES')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_submit' AND prosrc LIKE '%Optional since 20261211020000%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

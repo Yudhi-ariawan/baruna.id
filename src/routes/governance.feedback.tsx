@@ -133,7 +133,8 @@ function FeedbackPage() {
                     {f.device ? <span className="rounded-full bg-muted px-2 py-0.5 text-navy">{deviceLabel(f.device)}</span> : null}
                   </div>
                   {f.problem ? <p className="mt-2 whitespace-pre-line text-sm text-foreground/90"><span className="font-semibold">Kendala:</span> {f.problem}</p> : null}
-                  <p className="mt-1 whitespace-pre-line text-sm text-foreground/90"><span className="font-semibold">Saran:</span> {f.suggestion}</p>
+                  {f.suggestion ? <p className="mt-1 whitespace-pre-line text-sm text-foreground/90"><span className="font-semibold">Saran:</span> {f.suggestion}</p> : null}
+                  {!f.problem && !f.suggestion ? <p className="mt-1 text-xs italic text-muted-foreground">Hanya memberi penilaian.</p> : null}
                 </li>
               ))}
             </ul>

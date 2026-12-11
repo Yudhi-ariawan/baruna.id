@@ -137,6 +137,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Popup saran saat menunggu sertifikat dan pencarian admin otomatis (11 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dw):**
   - Selama menunggu persetujuan sertifikat, peserta diajak memberi saran tentang LMS (website masih tahap pengembangan). Saran tersimpan atas nama dan email akun yang login, lalu dibaca dan diekspor CSV di Konsol Kurasi → Peserta → **Saran Uji Coba** (menu sementara).
   - Popup dinyalakan/dimatikan dari menu itu (Approver/Admin). Setelah uji internal selesai, cukup klik "Matikan popup".
+  - Mengisi saran tidak wajib: cukup pilih penilaian untuk mengirim, atau tutup popup. Butuh migrasi `20261211020000` (pengecek baris 114), **belum dijalankan**.
   - Pencarian di Portal Admin → Users berjalan otomatis saat mengetik.
   - Migrasi `20261211010000` (pengecek baris 113) sudah dijalankan 11 Des. Bukti: `test:lms-feedback` 17/17, `test:lms-feedback-live` **18/18**, uji Chrome 9/9 (popup "Dikirim sebagai" nama + email, menu Konsol, matikan popup); `tsc` dan `build` lulus.
   - **Belum diuji manual.**

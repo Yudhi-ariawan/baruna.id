@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
-  FEEDBACK_AREAS, FEEDBACK_DEVICES, FEEDBACK_SUGGESTION_MIN, FEEDBACK_TEXT_MAX,
+  FEEDBACK_AREAS, FEEDBACK_DEVICES, FEEDBACK_TEXT_MAX,
   feedbackErrorText, isFeedbackMigrationMissing,
   type FeedbackList, type FeedbackState,
 } from "./lms-feedback";
@@ -38,7 +38,8 @@ export const submitLmsFeedback = createServerFn({ method: "POST" })
       rating: z.number().int().min(1).max(5),
       problemArea: z.enum(areaValues).nullable(),
       problem: z.string().max(FEEDBACK_TEXT_MAX).nullable(),
-      suggestion: z.string().trim().min(FEEDBACK_SUGGESTION_MIN).max(FEEDBACK_TEXT_MAX),
+      // Optional (migration 20261211020000): only the rating is required.
+      suggestion: z.string().max(FEEDBACK_TEXT_MAX).nullable(),
       device: z.enum(deviceValues).nullable(),
     }).parse(d),
   )
@@ -48,7 +49,7 @@ export const submitLmsFeedback = createServerFn({ method: "POST" })
       _rating: data.rating,
       _problem_area: data.problemArea,
       _problem: data.problem?.trim() ? data.problem : null,
-      _suggestion: data.suggestion,
+      _suggestion: data.suggestion?.trim() ? data.suggestion.trim() : null,
       _device: data.device,
     });
     if (error) throw new Error(feedbackErrorText(String(error.message ?? "")));
