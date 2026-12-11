@@ -2065,6 +2065,50 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 
 ---
 
+## 2dw. Popup saran saat menunggu sertifikat (uji internal) dan pencarian admin otomatis (11 Des; permintaan pemilik proyek)
+
+**Latar:**
+- Untuk uji internal kantor, pemilik proyek ingin mengumpulkan saran peserta tentang LMS selama mereka menunggu persetujuan sertifikat. Website masih tahap pengembangan, dan fitur ini hanya sementara.
+- Di Portal Admin → Users, pencarian baru berjalan setelah tombol Cari ditekan.
+
+**Rancangan saran (tanpa migrasi):**
+- Saran disimpan memakai **formulir CMS** yang sudah ada (`cms_forms` / `cms_form_submissions`, migrasi 20261118010000): wajib login, batas kiriman per hari, divalidasi database, dan dibaca admin di **Konsol Kurasi → CMS → Formulir** (tombol **Ekspor CSV**).
+- Komponen baru `CertificateFeedbackPrompt` di tab Sertifikat:
+  - Selama status `pending_review`, muncul banner "BARUNA masih dalam tahap pengembangan … Beri saran", dan popup terbuka sendiri sekali, 1,5 detik setelah tab dibuka.
+  - Popup tidak muncul sendiri lagi setelah ditutup (ingatan per browser) atau setelah peserta pernah mengirim saran (`cms_form_my_status`). Tombol "Beri saran" tetap tersedia.
+  - Popup berada di posisi tetap di panel, sehingga sertifikat yang terbit saat peserta sedang mengetik (cek ulang 15 detik, 2dv) tidak menutup popup dan ketikan tidak hilang.
+  - Popup hanya ada selama formulir dengan alamat `saran-uji-coba-lms` terbuka. **Setelah uji selesai, admin cukup menutup formulir itu** (Konsol → CMS → Formulir → status Tutup), dan popup hilang tanpa mengubah kode.
+- `CmsFormView` mendapat kait `onSent` (tanpa perubahan perilaku lain).
+
+**Formulir yang harus dibuat admin di Konsol → CMS → Formulir** (aturan dua orang: dibuat satu admin, disetujui admin/approver lain):
+
+| Isian | Nilai |
+|---|---|
+| Menu | Tentang (about) |
+| Alamat (slug) | `saran-uji-coba-lms` (harus persis) |
+| Judul | Saran & Masukan Uji Coba BARUNA |
+| Deskripsi | Isi sesingkat atau sedetail yang Anda mau. Kolom bertanda * wajib diisi. |
+| Batas kiriman per orang per hari | 3 |
+| Kolom 1 | `penilaian`, Pilihan, wajib: "Secara keseluruhan, bagaimana pengalaman Anda belajar di BARUNA?" — 5 - Sangat baik / 4 - Baik / 3 - Cukup / 2 - Kurang / 1 - Sangat kurang |
+| Kolom 2 | `bagian_bermasalah`, Pilihan: "Bagian mana yang paling bermasalah atau membingungkan?" — Tidak ada masalah / Login atau daftar akun / Video pembelajaran / Kuis sela di video / Kuis akhir / Sertifikat / Tampilan dan navigasi / Kecepatan atau koneksi / Lainnya |
+| Kolom 3 | `kendala`, Teks panjang (maks. 2000): "Kendala atau keluhan yang Anda alami", bantuan: "Contoh: video tersendat, tombol tidak bisa ditekan, soal tidak muncul. Sebutkan juga perangkat yang dipakai bila ada." |
+| Kolom 4 | `saran`, Teks panjang (maks. 2000), wajib: "Saran atau fitur yang perlu ditambah atau diperbaiki" |
+| Kolom 5 | `perangkat`, Pilihan: "Perangkat yang Anda pakai" — Laptop / PC / HP Android / iPhone / iPad / Tablet |
+
+**Pencarian admin (`admin.users.tsx`):** daftar dicari otomatis 350 ms setelah berhenti mengetik. Enter dan tombol Cari tetap langsung mencari. Hasil lama tetap tampil selama hasil baru dimuat (`keepPreviousData`), jadi tabel tidak berkedip. Hanya halaman ini yang memakai tombol Cari.
+
+**Uji:**
+- **Ujung-ke-ujung di Chrome** (build produksi, data sementara, dihapus di akhir): **9/9**.
+  - Rancangan formulir di atas diterima aturan CMS. Pembuat tidak bisa menyetujui sendiri, dan admin kedua membukanya.
+  - Popup muncul sendiri saat menunggu persetujuan.
+  - Sertifikat terbit saat peserta mengetik: popup tetap terbuka dan ketikan utuh.
+  - Saran tersimpan di `cms_form_submissions` atas nama peserta dan terbaca lewat daftar kiriman admin.
+  - Setelah dikirim, popup tidak muncul sendiri lagi.
+  - Pencarian admin menyaring daftar saat mengetik tanpa menekan Cari.
+- `tsc` dan `build` lulus.
+
+---
+
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
 
 **Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.
