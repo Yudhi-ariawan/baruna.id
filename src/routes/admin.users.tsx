@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
@@ -120,6 +120,9 @@ function getRoleBadgeStyle(rawRole: unknown) {
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
+/** Pause after the last keystroke before the user list is searched (CATATAN 2dw). */
+const SEARCH_DEBOUNCE_MS = 350;
+
 function UsersPage() {
   const queryClient = useQueryClient();
   const usersFn = useServerFn(listUsers);
@@ -134,10 +137,19 @@ function UsersPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [notice, setNotice] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
+  // Search while typing: the list follows 350 ms after the last keystroke (Enter / Cari
+  // still search at once). The previous result stays on screen while the next loads.
+  useEffect(() => {
+    const next = input.trim();
+    if (next === search) return;
+    const t = window.setTimeout(() => setSearch(next), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(t);
+  }, [input, search]);
   const usersQuery = useQuery({
     queryKey: ["admin", "users", search],
     queryFn: () => usersFn({ data: { search } }),
     retry: false,
+    placeholderData: keepPreviousData,
   });
   const rolesQuery = useQuery({
     queryKey: ["admin", "roles"],

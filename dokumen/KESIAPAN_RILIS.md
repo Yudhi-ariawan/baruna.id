@@ -134,6 +134,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Popup saran saat menunggu sertifikat dan pencarian admin otomatis (11 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dw):**
+  - Selama menunggu persetujuan sertifikat, peserta diajak memberi saran tentang LMS (website masih tahap pengembangan). Saran tersimpan sebagai kiriman formulir CMS dan dibaca/diekspor admin di Konsol → CMS → Formulir.
+  - Sementara: popup hanya muncul selama formulir `saran-uji-coba-lms` terbuka. Formulir ini perlu dibuat admin dulu (isian di CATATAN 2dw), lalu ditutup setelah uji internal selesai.
+  - Pencarian di Portal Admin → Users berjalan otomatis saat mengetik.
+  - Tanpa migrasi. Bukti: uji Chrome 9/9; `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Status "menunggu keputusan" berubah sendiri tanpa refresh (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dv):**
   - Diaudit satu per satu: sertifikat modul, pembayaran, Request a Training, permintaan layanan expert, lamaran expert dan trainer, modul yang diajukan trainer, permintaan peran, kiriman Knowledge Hub, draf ke reviewer, serta pendaftaran (cadangan bila Realtime diblokir jaringan).
   - Halaman yang menampilkan status menunggu mengecek ulang tiap 15 detik dan berhenti sendiri setelah keputusan datang. Lonceng notifikasi juga memuat ulang status di halaman terbuka setiap ada notifikasi baru. Isi ruang belajar tidak ikut dimuat ulang.

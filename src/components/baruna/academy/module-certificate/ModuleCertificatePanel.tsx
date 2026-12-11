@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Award, Clock, Download, ExternalLink, Loader2, Pencil, ShieldCheck, UserCheck } from "lucide-react";
@@ -9,6 +9,7 @@ import { getMyModuleCertificate, submitModuleCertificate } from "@/lib/learning/
 import { IDENTITY_LABEL, type CertificateIdentity, type CertificateIdentityField } from "@/lib/learning/module-certificate";
 import { CertificatePreview } from "./CertificatePreview";
 import { IdentityCheckForm } from "./IdentityCheckForm";
+import { CertificateFeedbackPrompt } from "./CertificateFeedbackPrompt";
 
 const SUBMITTED_ORDER: CertificateIdentityField[] = ["nama", "nip", "pangkatGolongan", "tempatLahir", "tanggalLahir", "instansiUnitKerja", "jabatan"];
 
@@ -91,16 +92,27 @@ export function ModuleCertificatePanel({
     onError: (e) => barunaToast(e instanceof Error ? e.message : String(e)),
   });
 
+  // The feedback popup sits at the same place in every state, so a certificate approved
+  // while the participant is typing (the page re-checks every 15 s) does not close it
+  // and lose the text (CATATAN 2dw).
+  const waiting = q.data?.status === "pending_review" && !editing;
+  const withFeedback = (body: ReactNode) => (
+    <>
+      {body}
+      <CertificateFeedbackPrompt waiting={waiting} />
+    </>
+  );
+
   if (q.isLoading) {
-    return <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Memuat status sertifikat…</p>;
+    return withFeedback(<p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Memuat status sertifikat…</p>);
   }
   if (q.isError) {
-    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{q.error instanceof Error ? q.error.message : String(q.error)}</p>;
+    return withFeedback(<p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{q.error instanceof Error ? q.error.message : String(q.error)}</p>);
   }
   const c = q.data!;
 
   if (!c.passed) {
-    return (
+    return withFeedback(
       <div className="py-10 text-center">
         <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-muted text-muted-foreground"><Award className="h-7 w-7" /></div>
         <h2 className="font-display text-lg font-bold text-navy">Sertifikat belum tersedia</h2>
@@ -123,7 +135,7 @@ export function ModuleCertificatePanel({
     const issuedTitle = c.issuedModuleTitle ?? moduleTitle;
     const issuedHours = c.issuedHours ?? hours;
     const data = certificateData(id, issuedTitle, issuedHours, c.certificateNumber, c.issuedAt);
-    return (
+    return withFeedback(
       <div>
         <Steps at={3} />
         <div className="mb-5 text-center">
@@ -151,7 +163,7 @@ export function ModuleCertificatePanel({
     );
   }
 
-  return (
+  return withFeedback(
     <div>
       <Steps at={c.status === "pending_review" && !editing ? 2 : 1} />
       {showForm ? (
