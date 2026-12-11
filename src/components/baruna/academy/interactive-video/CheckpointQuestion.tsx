@@ -179,121 +179,79 @@ export function CheckpointQuestion({
     );
   }
 
-  const LETTERS = "ABCDEF";
-  const progressPct = total ? Math.round((answered / total) * 100) : 0;
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/80 p-2 backdrop-blur-[2px] sm:p-6">
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/85 p-2 sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkpoint-question-title"
-        className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-card text-left shadow-2xl ring-1 ring-white/10"
+        className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-card text-left shadow-2xl"
       >
-        {/* Header: what this is, where in the video, how many questions (redesign 11 Des). */}
-        <div className="bg-gradient-to-r from-navy via-marine to-sky-600 px-4 pb-2.5 pt-2.5 text-white sm:px-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25">
-                <HelpCircle className="h-[18px] w-[18px]" />
-              </span>
-              <div className="min-w-0">
-                <p id="checkpoint-question-title" className="text-sm font-extrabold tracking-wide sm:text-base">
-                  {T("Kuis Sela", "Checkpoint Quiz")}
-                </p>
-                <p className="text-[11px] text-white/80">
-                  {question ? T(`Menit ${formatClock(question.at)} · `, `At ${formatClock(question.at)} · `) : ""}
-                  {total > 1
-                    ? T(`${total} soal, semua harus benar untuk melanjutkan`, `${total} questions, all must be correct to continue`)
-                    : T("jawab benar untuk melanjutkan video", "answer correctly to continue the video")}
-                </p>
-              </div>
-            </div>
-            {total > 1 && (
-              <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/25">
-                {T(`Soal ${index + 1}/${total}`, `Q ${index + 1}/${total}`)}
-              </span>
-            )}
-          </div>
+        <div className="border-b border-border px-4 pb-2.5 pt-3 sm:px-5">
+          <p id="checkpoint-question-title" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-marine">
+            <HelpCircle className="h-4 w-4" />
+            {total > 1
+              ? T(`Kuis sela — ${total} soal, semua harus benar`, `Checkpoint — ${total} questions, all must be correct`)
+              : T("Kuis sela — jawab benar untuk melanjutkan", "Checkpoint quiz — answer correctly to continue")}
+          </p>
           {total > 1 && (
-            <div className="mt-2 flex items-center gap-1.5" aria-hidden>
-              {items.map((_, i) => {
-                const done = choices[i] !== undefined;
-                return (
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-xs font-bold text-navy">{T(`Soal ${index + 1} dari ${total}`, `Question ${index + 1} of ${total}`)}</span>
+              <div className="flex flex-1 gap-1" aria-hidden>
+                {items.map((_, i) => (
                   <button
                     key={i}
                     type="button"
                     tabIndex={-1}
                     onClick={() => setIndex(i)}
-                    className={`grid h-5 min-w-5 flex-1 place-items-center rounded-full text-[10px] font-bold transition ${
-                      i === index
-                        ? "bg-white text-navy shadow ring-2 ring-white/60"
-                        : done
-                          ? "bg-white/45 text-navy"
-                          : "bg-white/15 text-white/80 hover:bg-white/25"
+                    className={`h-1.5 flex-1 rounded-full ${
+                      i === index ? "bg-marine" : choices[i] !== undefined ? "bg-marine/40" : "bg-muted"
                     }`}
-                  >
-                    {done && i !== index ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}
-                  </button>
-                );
-              })}
+                  />
+                ))}
+              </div>
             </div>
           )}
         </div>
 
         <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5">
           {loading ? (
-            <div className="space-y-3" aria-live="polite">
-              <p className="flex items-center gap-2 text-sm font-semibold text-navy">
-                <Loader2 className="h-4 w-4 animate-spin text-marine" /> {T("Memuat soal...", "Loading questions...")}
-              </p>
-              <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
-              {[0, 1, 2, 3].map((k) => <div key={k} className="h-10 animate-pulse rounded-xl bg-muted/70" />)}
-            </div>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> {T("Memuat soal...", "Loading questions...")}
+            </p>
           ) : !current ? null : (
             <>
-              <p className="text-sm font-bold leading-snug text-navy sm:text-[15px]">{current.question}</p>
-              <div className="mt-2 space-y-1.5" role="radiogroup" aria-label={current.question}>
-                {current.options.map((opt, i) => {
-                  const picked = choices[index] === i;
-                  return (
-                    <label
-                      key={`${questionKey}-${index}-${i}`}
-                      className={`group flex cursor-pointer items-center gap-2.5 rounded-xl border-2 px-2.5 py-1.5 text-sm transition ${
-                        picked ? "border-marine bg-marine/10 shadow-sm" : "border-border bg-white hover:border-marine/40 hover:bg-marine/5"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`checkpoint-${questionKey}-${index}`}
-                        className="sr-only"
-                        checked={picked}
-                        disabled={submitting}
-                        onChange={() => setChoices((c) => ({ ...c, [index]: i }))}
-                      />
-                      <span
-                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold transition ${
-                          picked ? "bg-marine text-white" : "bg-muted text-navy group-hover:bg-marine/15"
-                        }`}
-                        aria-hidden
-                      >
-                        {LETTERS[i] ?? i + 1}
-                      </span>
-                      <span className={`flex-1 ${picked ? "font-semibold text-navy" : "text-foreground/90"}`}>{opt}</span>
-                      {picked && <CheckCircle2 className="h-4 w-4 shrink-0 text-marine" />}
-                    </label>
-                  );
-                })}
+              <p className="text-sm font-bold leading-relaxed text-navy sm:text-base">{current.question}</p>
+              <div className="mt-3 space-y-1.5" role="radiogroup" aria-label={current.question}>
+                {current.options.map((opt, i) => (
+                  <label
+                    key={`${questionKey}-${index}-${i}`}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-sm transition ${
+                      choices[index] === i ? "border-marine bg-marine/10" : "border-border hover:bg-muted/50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`checkpoint-${questionKey}-${index}`}
+                      className="mt-0.5 accent-marine"
+                      checked={choices[index] === i}
+                      disabled={submitting}
+                      onChange={() => setChoices((c) => ({ ...c, [index]: i }))}
+                    />
+                    <span className="text-foreground/90">{opt}</span>
+                  </label>
+                ))}
               </div>
             </>
           )}
           {feedback && (
             <p
               role="status"
-              className={`mt-3 flex items-start gap-1.5 rounded-xl p-2.5 text-xs font-semibold ${
+              className={`mt-3 flex items-start gap-1.5 rounded-lg p-2.5 text-xs font-medium ${
                 feedback.kind === "correct"
-                  ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                  ? "bg-emerald-50 text-emerald-800"
                   : feedback.kind === "wrong"
-                    ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+                    ? "bg-amber-50 text-amber-900"
                     : "bg-destructive/10 text-destructive"
               }`}
             >
@@ -303,24 +261,19 @@ export function CheckpointQuestion({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/30 px-4 py-2 sm:px-5">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-2.5 sm:px-5">
           {total > 1 && question && (
-            <div className="mr-auto flex min-w-[8rem] items-center gap-2">
-              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div className="h-full rounded-full bg-marine transition-all" style={{ width: `${progressPct}%` }} />
-              </div>
-              <span className="text-[11px] font-semibold text-muted-foreground">
-                {T(`${answered}/${total} dijawab`, `${answered}/${total} answered`)}
-              </span>
-            </div>
+            <span className="mr-auto text-[11px] text-muted-foreground">
+              {T(`${answered} dari ${total} dijawab`, `${answered} of ${total} answered`)}
+            </span>
           )}
           {!question && !loading && (
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-4 py-2 text-xs font-bold text-navy hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-xs font-bold text-navy hover:bg-muted"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> {T("Muat ulang soal", "Reload questions")}
+              {T("Muat ulang soal", "Reload questions")}
             </button>
           )}
           {question && total > 1 && index > 0 && (
@@ -328,7 +281,7 @@ export function CheckpointQuestion({
               type="button"
               disabled={submitting}
               onClick={() => setIndex((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-navy hover:bg-muted disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-navy hover:bg-muted disabled:opacity-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> {T("Sebelumnya", "Back")}
             </button>
@@ -338,7 +291,7 @@ export function CheckpointQuestion({
               type="button"
               disabled={!currentAnswered || submitting}
               onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-              className="inline-flex items-center gap-1 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-navy disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-50"
             >
               {T("Berikutnya", "Next")} <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -347,9 +300,9 @@ export function CheckpointQuestion({
               type="button"
               disabled={!complete || submitting || loading}
               onClick={() => complete && onSubmit(items.map((_, i) => choices[i]))}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:bg-marine/60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-marine px-4 py-2 text-xs font-bold text-white hover:bg-marine/90 disabled:opacity-50"
             >
-              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {total > 1 && !complete
                 ? T(`Jawab semua dulu (${answered}/${total})`, `Answer all first (${answered}/${total})`)
                 : T("Kirim Jawaban", "Submit Answers")}

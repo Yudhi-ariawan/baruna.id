@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MessageSquareHeart } from "lucide-react";
+import { MessageSquareHeart, UserRound } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getLmsFeedbackState } from "@/lib/learning/lms-feedback.functions";
 import { LmsFeedbackForm } from "./LmsFeedbackForm";
@@ -85,27 +85,35 @@ export function CertificateFeedbackPrompt({ waiting, moduleId }: { waiting: bool
       )}
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-display text-navy">
-              <MessageSquareHeart className="h-5 w-5 text-amber-600" /> Bantu kami menyempurnakan BARUNA
-            </DialogTitle>
-            <DialogDescription className="space-y-2 text-left text-sm leading-relaxed text-foreground/80">
-              <span className="block">
-                Sertifikat Anda sedang diperiksa oleh Approver/Admin. Sambil menunggu, kami ingin mendengar pengalaman Anda.
-              </span>
-              <span className="block">
-                Website BARUNA masih dalam <b>tahap pengembangan</b>, jadi setiap masukan sangat berarti: apa yang masih kurang, bagian
-                yang membingungkan, kendala atau keluhan selama mengikuti pelatihan di LMS ini, maupun fitur yang Anda harapkan.
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                Mengisi saran tidak memengaruhi nilai atau penerbitan sertifikat Anda.
-              </span>
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          // No automatic focus ring on the first face: it looked like "Sangat kurang" was already picked.
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="flex max-h-[92vh] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:rounded-2xl [&>button:last-child]:text-white [&>button:last-child]:opacity-90"
+        >
+          {/* Header (redesign 11 Des): why we ask, and who sends it. */}
+          <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-navy via-marine to-sky-600 px-5 pb-5 pt-6 text-white sm:px-6">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-12 right-16 h-28 w-28 rounded-full bg-white/5" aria-hidden />
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-navy">
+              Tahap pengembangan
+            </span>
+            <DialogHeader className="mt-2.5 space-y-1.5 text-left">
+              <DialogTitle className="flex items-center gap-2 font-display text-xl font-extrabold text-white">
+                <MessageSquareHeart className="h-6 w-6 shrink-0" /> Bantu kami menyempurnakan BARUNA
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed text-white/85">
+                Sertifikat Anda sedang diperiksa Approver/Admin. Sambil menunggu, ceritakan pengalaman Anda: apa yang masih kurang,
+                bagian yang membingungkan, atau kendala selama mengikuti pelatihan di LMS ini.
+              </DialogDescription>
+            </DialogHeader>
+            <p className="mt-3 inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-white/15 px-3 py-1 text-xs ring-1 ring-white/20">
+              <UserRound className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Dikirim sebagai <b>{state.name || "akun Anda"}</b>{state.email ? ` · ${state.email}` : ""}</span>
+            </p>
+          </div>
           <LmsFeedbackForm
             moduleId={moduleId}
-            state={state}
+            onClose={() => onOpenChange(false)}
             onSent={() => {
               rememberDismissed();
               void qc.invalidateQueries({ queryKey: STATE_KEY });

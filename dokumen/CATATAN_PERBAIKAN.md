@@ -2121,7 +2121,7 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 
 ---
 
-## 2dx. Temuan uji di beberapa laptop kantor: jawaban kuis sela hilang saat refresh, soal lama dimuat, tombol lanjut biodata, tampilan kuis sela (11 Des; pemilik proyek)
+## 2dx. Temuan uji di beberapa laptop kantor: jawaban kuis sela hilang saat refresh, soal lama dimuat, tombol lanjut biodata, tampilan popup saran (11 Des; pemilik proyek)
 
 **Temuan dan penyebab:**
 1. **Kuis sela 5 soal: sudah menjawab 3, lalu refresh, mulai lagi dari soal 1.** Pilihan hanya disimpan di memori halaman sampai semua dikirim bersama.
@@ -2131,7 +2131,7 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
    - Refresh melanjutkan dari posisi terakhir yang tercatat (1:56).
    - Jadi pemicunya koneksi, tetapi aplikasi tidak punya batas waktu sehingga gangguan sesaat menjadi macet berkepanjangan.
    - Catatan lain: modul tes memakai aturan salah "mundur". Data server menunjukkan peserta1 sempat salah sekali di titik kuis 1, sehingga video kembali ke 0:00 sesuai aturan. Bila tidak diinginkan, trainer bisa memilih aturan "coba lagi".
-4. **Tampilan kuis sela kurang menarik.**
+4. **Tampilan popup saran (2dw) kurang menarik.** Sempat disalahpahami sebagai tampilan kuis sela: kuis sela sempat didesain ulang, lalu tampilannya dikembalikan persis seperti semula atas koreksi pemilik proyek. Yang tetap hanya perbaikan fungsinya: jawaban pulih, dan setiap pindah soal kartu kembali ke atas.
 
 **Perbaikan (tanpa migrasi):**
 1. `CheckpointQuestion`: pilihan dan nomor soal terakhir disimpan di browser per modul, titik kuis, dan percobaan (`baruna.vq-draft:*`).
@@ -2141,17 +2141,18 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 3. Batas waktu:
    - **Browser:** laporan posisi 12 detik, ambil soal 15 detik, kirim jawaban 20 detik (`withTimeout`). Laporan yang lewat batas dilepas sehingga antrean tetap jalan; server tetap mengakui waktu tonton dari jam nyata. Soal yang gagal dimuat memunculkan tombol "Muat ulang soal" dan pesan "Koneksi ke server lambat…".
    - **Server:** `rpcWithNetworkRetry` memutus panggilan yang aman diulang setelah 6 detik per percobaan, lalu mengulang (AbortController + `abortSignal`). Kirim jawaban dan penilaian tidak diberi batas, agar tidak terputus di tengah.
-4. Tampilan kuis sela baru:
-   - kepala berwarna dengan judul "Kuis Sela", menit, dan jumlah soal;
-   - nomor soal berupa bulatan (yang sudah dijawab bertanda centang);
-   - pilihan berupa kartu berhuruf A–D;
-   - bilah progres "x/5 dijawab", kerangka saat memuat, dan tombol Kirim hijau;
-   - ringkas agar soal dan 4 pilihan muat di area video, dan setiap pindah soal kembali ke atas.
+4. Popup saran baru (`CertificateFeedbackPrompt`, `LmsFeedbackForm`):
+   - kepala biru bergradasi dengan label "Tahap pengembangan", ajakan singkat, dan "Dikirim sebagai nama · email";
+   - penilaian memakai 5 wajah emoji (yang dipilih berwarna, yang lain memudar);
+   - bagian bermasalah dan perangkat berupa tombol pilihan, bukan menu tarik-turun;
+   - kolom kendala dan saran dengan penghitung karakter;
+   - kaki tetap berisi "Nanti saja" (menutup tanpa mengirim) dan "Kirim saran", lalu layar terima kasih dengan tombol Tutup;
+   - tanpa fokus otomatis, karena bingkai fokus pada wajah pertama terlihat seperti "Sangat kurang" sudah dipilih.
 
 **Uji:**
 - `test:rpc-retry` **12/12**: panggilan menggantung diputus lalu diulang dan berhasil; kirim jawaban tidak diputus. Tes ini juga menemukan bahwa `AbortSignal.timeout` di Node tidak menahan proses, sehingga diganti pengatur waktu biasa.
-- **Ujung-ke-ujung di Chrome** (build produksi, video YouTube, kuis sela 3 soal, data sementara dihapus): **8/8**. Jawab 2 soal, refresh, putar lagi: 2/3 jawaban pulih dan kembali ke soal terakhir. Soal ketiga dijawab, lalu lulus tanpa salah dan simpanan di browser bersih.
-- Pemeriksaan ulang kuis sela YouTube lama: **9/9**. `test:interactive-video` 51/51. `tsc` dan `build` lulus.
+- **Ujung-ke-ujung di Chrome** (build produksi, video YouTube, kuis sela 3 soal, tampilan kuis semula, data sementara dihapus): **8/8**. Jawab 2 soal, refresh, putar lagi: 2/3 jawaban pulih dan kembali ke soal terakhir. Soal ketiga dijawab, lalu lulus tanpa salah dan simpanan di browser bersih.
+- Pemeriksaan ulang kuis sela YouTube lama: **9/9**. Popup saran baru di Chrome **9/9**: muncul sendiri, "Dikirim sebagai", kirim tanpa penilaian ditolak, tetap terbuka saat sertifikat terbit, tersimpan, tampil di Konsol, dan Matikan popup berfungsi. `test:interactive-video` 51/51. `tsc` dan `build` lulus.
 ---
 
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)

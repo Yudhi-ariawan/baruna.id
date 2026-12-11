@@ -138,7 +138,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Jawaban kuis sela yang sudah dipilih kini pulih setelah refresh (disimpan di browser sampai dikirim).
   - Satu permintaan yang menggantung tidak lagi menahan pemutar ("Memuat soal…" lama, posisi tercatat berhenti): browser dan server kini memakai batas waktu, dan panggilan yang aman diulang dicoba lagi.
   - Setelah biodata tersimpan, tombol "Lanjut ke Pelatihan" ada di samping tombol Simpan dan halaman bergulir ke pesan berhasil.
-  - Tampilan kuis sela diperbarui.
+  - Tampilan popup saran diperbarui (wajah emoji, tombol pilihan, "Nanti saja"); tampilan kuis sela tetap seperti semula.
   - Tanpa migrasi. Bukti: uji Chrome 8/8 (refresh di tengah kuis sela) + pemeriksaan ulang 9/9; `test:rpc-retry` 12/12; `test:interactive-video` 51/51; `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Popup saran saat menunggu sertifikat dan pencarian admin otomatis (11 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dw):**
