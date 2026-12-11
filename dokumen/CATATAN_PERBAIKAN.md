@@ -2143,11 +2143,12 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
    - **Server:** `rpcWithNetworkRetry` memutus panggilan yang aman diulang setelah 6 detik per percobaan, lalu mengulang (AbortController + `abortSignal`). Kirim jawaban dan penilaian tidak diberi batas, agar tidak terputus di tengah.
 4. Popup saran baru (`CertificateFeedbackPrompt`, `LmsFeedbackForm`):
    - kepala biru bergradasi dengan label "Tahap pengembangan", ajakan singkat, dan "Dikirim sebagai nama · email";
-   - penilaian memakai 5 wajah emoji (yang dipilih berwarna, yang lain memudar);
+   - penilaian memakai **skala formal 1–5** (angka besar dengan keterangan Sangat kurang … Sangat baik). Sempat memakai wajah emoji, lalu diganti atas koreksi pemilik proyek: BARUNA berada di bawah instansi pemerintah, jadi tampilannya harus formal. Ikon hati juga diganti ikon pesan biasa;
    - bagian bermasalah dan perangkat berupa tombol pilihan, bukan menu tarik-turun;
    - kolom kendala dan saran dengan penghitung karakter;
    - kaki tetap berisi "Nanti saja" (menutup tanpa mengirim) dan "Kirim saran", lalu layar terima kasih dengan tombol Tutup;
-   - tanpa fokus otomatis, karena bingkai fokus pada wajah pertama terlihat seperti "Sangat kurang" sudah dipilih.
+   - tanpa fokus otomatis, karena bingkai fokus pada pilihan pertama terlihat seperti "Sangat kurang" sudah dipilih;
+   - **Konsol Saran Uji Coba** ikut formal, tanpa bintang atau emoji: rata-rata "3,3 dari 5 · Kategori: Cukup", **Sebaran penilaian** per skala 5–1 (jumlah orang dan persen, bilah biru), dan setiap saran menampilkan "4 - Baik". CSV tetap berisi angka dan label.
 
 **Uji:**
 - `test:rpc-retry` **12/12**: panggilan menggantung diputus lalu diulang dan berhasil; kirim jawaban tidak diputus. Tes ini juga menemukan bahwa `AbortSignal.timeout` di Node tidak menahan proses, sehingga diganti pengatur waktu biasa.

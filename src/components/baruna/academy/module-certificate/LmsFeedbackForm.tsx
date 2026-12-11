@@ -7,17 +7,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Laptop, Loader2, Send, Smartphone, Tablet, TabletSmartphone } from "lucide-react";
 import { submitLmsFeedback } from "@/lib/learning/lms-feedback.functions";
 import {
-  FEEDBACK_AREAS, FEEDBACK_DEVICES, FEEDBACK_TEXT_MAX,
+  FEEDBACK_AREAS, FEEDBACK_DEVICES, FEEDBACK_RATINGS, FEEDBACK_TEXT_MAX,
   emptyFeedback, feedbackErrors, type FeedbackDraft,
 } from "@/lib/learning/lms-feedback";
 
-const FACES: Record<number, { emoji: string; label: string; ring: string; bg: string }> = {
-  1: { emoji: "😞", label: "Sangat kurang", ring: "ring-rose-400", bg: "bg-rose-50" },
-  2: { emoji: "🙁", label: "Kurang", ring: "ring-orange-400", bg: "bg-orange-50" },
-  3: { emoji: "😐", label: "Cukup", ring: "ring-amber-400", bg: "bg-amber-50" },
-  4: { emoji: "🙂", label: "Baik", ring: "ring-lime-500", bg: "bg-lime-50" },
-  5: { emoji: "🤩", label: "Sangat baik", ring: "ring-emerald-500", bg: "bg-emerald-50" },
-};
+/** Formal 1-5 scale (no emoji: government platform, pemilik proyek 11 Des). */
+const SCALE = [...FEEDBACK_RATINGS].sort((a, b) => a.value - b.value);
 const DEVICE_ICON = { laptop: Laptop, android: Smartphone, iphone: TabletSmartphone, tablet: Tablet } as const;
 
 const chip = (on: boolean) =>
@@ -83,38 +78,37 @@ export function LmsFeedbackForm({ moduleId, onSent, onClose }: { moduleId: strin
     }
     m.mutate();
   };
-  const face = d.rating ? FACES[d.rating] : null;
+  const picked = SCALE.find((r) => r.value === d.rating) ?? null;
 
   return (
     <>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-        <Section title="Bagaimana pengalaman Anda belajar di BARUNA?" hint="(wajib untuk mengirim)">
+        <Section title="Bagaimana penilaian Anda terhadap pengalaman belajar di BARUNA?" hint="(wajib untuk mengirim)">
           <div className="mt-2 grid grid-cols-5 gap-2" role="radiogroup" aria-label="Penilaian">
-            {[1, 2, 3, 4, 5].map((v) => {
-              const f = FACES[v];
-              const on = d.rating === v;
+            {SCALE.map((r) => {
+              const on = d.rating === r.value;
               return (
                 <button
-                  key={v}
+                  key={r.value}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  aria-label={`${v} - ${f.label}`}
-                  onClick={() => set("rating", v)}
-                  className={`flex flex-col items-center rounded-2xl border px-1 py-2.5 transition ${
-                    on ? `border-transparent ${f.bg} ring-2 ${f.ring} scale-[1.04] shadow-sm` : "border-border bg-white hover:-translate-y-0.5 hover:shadow-sm"
+                  aria-label={`${r.value} - ${r.label}`}
+                  onClick={() => set("rating", r.value)}
+                  className={`flex flex-col items-center rounded-xl border px-1 py-2.5 transition ${
+                    on ? "border-marine bg-marine text-white shadow-sm" : "border-border bg-white text-navy hover:border-marine/50 hover:bg-marine/5"
                   }`}
                 >
-                  <span className={`text-2xl leading-none transition sm:text-3xl ${on || !d.rating ? "" : "opacity-45 grayscale"}`} aria-hidden>{f.emoji}</span>
-                  <span className="mt-1.5 text-[10px] font-bold leading-tight text-navy sm:text-[11px]">{f.label}</span>
+                  <span className="text-xl font-extrabold leading-none sm:text-2xl">{r.value}</span>
+                  <span className={`mt-1.5 text-[10px] font-semibold leading-tight sm:text-[11px] ${on ? "text-white/90" : "text-muted-foreground"}`}>{r.label}</span>
                 </button>
               );
             })}
           </div>
           {errors.rating ? (
-            <p className="mt-1.5 text-xs font-semibold text-red-600">{errors.rating}</p>
-          ) : face ? (
-            <p className="mt-1.5 text-xs text-muted-foreground">Anda memilih <b className="text-navy">{d.rating} - {face.label}</b>.</p>
+            <p className="mt-1 text-xs font-semibold text-red-600">{errors.rating}</p>
+          ) : picked ? (
+            <p className="mt-1 text-xs text-muted-foreground">Penilaian Anda: <b className="text-navy">{picked.value} - {picked.label}</b>.</p>
           ) : null}
         </Section>
 

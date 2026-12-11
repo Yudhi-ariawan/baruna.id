@@ -20,7 +20,7 @@ import {
   LayoutTemplate,
   BarChart3,
   Receipt,
-  MessageSquareHeart,
+  MessageSquareText,
 } from "lucide-react";
 import {
   ConsoleAccessDenied,
@@ -94,7 +94,7 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
     // Slide 24 (PB-ACA-05): Review and Approval Completion before the certificate.
     menus.completions.read && { label: "Persetujuan Kelulusan", to: "/governance/completions", icon: Award, badge: badges.completions },
     // Temporary (uji internal kantor, CATATAN 2dw): feedback sent while waiting for a certificate.
-    menus.completions.read && { label: "Saran Uji Coba", to: "/governance/feedback", icon: MessageSquareHeart },
+    menus.completions.read && { label: "Saran Uji Coba", to: "/governance/feedback", icon: MessageSquareText },
   ]);
   const knowledgeHub = items([
     menus.publications.read && { label: "Verifikasi Publikasi", to: "/governance/publications", icon: FileText, badge: badges.publications },

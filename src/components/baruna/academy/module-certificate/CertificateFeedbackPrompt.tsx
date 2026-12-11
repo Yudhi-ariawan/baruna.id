@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MessageSquareHeart, UserRound } from "lucide-react";
+import { MessageSquareText, UserRound } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getLmsFeedbackState } from "@/lib/learning/lms-feedback.functions";
 import { LmsFeedbackForm } from "./LmsFeedbackForm";
@@ -79,7 +79,7 @@ export function CertificateFeedbackPrompt({ waiting, moduleId }: { waiting: bool
             onClick={() => setOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
           >
-            <MessageSquareHeart className="h-3.5 w-3.5" /> Beri saran
+            <MessageSquareText className="h-3.5 w-3.5" /> Beri saran
           </button>
         </div>
       )}
@@ -99,7 +99,7 @@ export function CertificateFeedbackPrompt({ waiting, moduleId }: { waiting: bool
             </span>
             <DialogHeader className="mt-2.5 space-y-1.5 text-left">
               <DialogTitle className="flex items-center gap-2 font-display text-xl font-extrabold text-white">
-                <MessageSquareHeart className="h-6 w-6 shrink-0" /> Bantu kami menyempurnakan BARUNA
+                <MessageSquareText className="h-6 w-6 shrink-0" /> Bantu kami menyempurnakan BARUNA
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-white/85">
                 Sertifikat Anda sedang diperiksa Approver/Admin. Sambil menunggu, ceritakan pengalaman Anda: apa yang masih kurang,

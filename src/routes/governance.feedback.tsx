@@ -4,14 +4,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, Loader2, MessageSquareHeart, RefreshCw, Star } from "lucide-react";
+import { Download, Loader2, MessageSquareText, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Pager } from "@/components/governance/Pager";
 import { usePagedList } from "@/lib/governance/usePagedList";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 import { downloadCsv } from "@/lib/reports/management-report";
 import { listLmsFeedback, setLmsFeedbackPopup } from "@/lib/learning/lms-feedback.functions";
-import { FEEDBACK_AREAS, areaLabel, averageRating, deviceLabel, feedbackCsv, ratingLabel } from "@/lib/learning/lms-feedback";
+import { FEEDBACK_AREAS, areaLabel, averageRating, deviceLabel, feedbackCsv, nearestRatingLabel, ratingDistribution, ratingLabel } from "@/lib/learning/lms-feedback";
 
 export const Route = createFileRoute("/governance/feedback")({
   head: () => ({ meta: [{ title: "Saran Uji Coba — Konsol Kurasi" }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -48,7 +48,7 @@ function FeedbackPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-navy">
-            <MessageSquareHeart className="h-6 w-6 text-marine" /> Saran Uji Coba
+            <MessageSquareText className="h-6 w-6 text-marine" /> Saran Uji Coba
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-800">Sementara</span>
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
@@ -96,12 +96,34 @@ function FeedbackPage() {
             </div>
             <div className="rounded-2xl border border-border bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Rata-rata penilaian</p>
-              <p className="mt-1 flex items-center gap-1 text-2xl font-bold text-navy">
-                {avg === null ? "-" : avg.toLocaleString("id-ID")} <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+              <p className="mt-1 flex items-baseline gap-1.5 text-2xl font-bold text-navy">
+                {avg === null ? "-" : avg.toLocaleString("id-ID")}
                 <span className="text-sm font-normal text-muted-foreground">dari 5</span>
               </p>
+              {avg !== null ? <p className="text-xs font-semibold text-marine">Kategori: {nearestRatingLabel(avg)}</p> : null}
             </div>
           </div>
+
+          {items.length ? (
+            // How many people chose each point of the 1-5 scale.
+            <div className="rounded-2xl border border-border bg-white p-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sebaran penilaian</p>
+              <ul className="space-y-1.5">
+                {ratingDistribution(items).map((r) => {
+                  const pct = Math.round((r.n / items.length) * 100);
+                  return (
+                    <li key={r.value} className="flex items-center gap-3 text-sm">
+                      <span className="w-32 shrink-0 text-xs font-semibold text-navy">{r.value} - {r.label}</span>
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                        <div className="h-full rounded-full bg-marine" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="w-28 shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground"><b className="text-navy">{r.n}</b> orang · {pct}%</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
 
           {areaCounts.length ? (
             <div className="flex flex-wrap gap-2 text-xs">

@@ -13,6 +13,26 @@ export const FEEDBACK_RATINGS = [
   { value: 1, label: "Sangat kurang" },
 ] as const;
 
+/**
+ * Formal 1-5 scale (Sangat kurang … Sangat baik) in the popup and the console. No
+ * emoji or stars: BARUNA is a government platform (pemilik proyek, 11 Des).
+ * Label of the nearest whole rating, e.g. an average of 4.3 → "Baik".
+ */
+export function nearestRatingLabel(rating: number | null): string {
+  if (rating === null) return "";
+  const v = Math.min(5, Math.max(1, Math.round(rating)));
+  return FEEDBACK_RATINGS.find((r) => r.value === v)?.label ?? "";
+}
+
+/** Count per rating 5..1 (for the console's distribution bars). */
+export function ratingDistribution(items: Array<{ rating: number }>): Array<{ value: number; label: string; n: number }> {
+  return [5, 4, 3, 2, 1].map((v) => ({
+    value: v,
+    label: FEEDBACK_RATINGS.find((r) => r.value === v)?.label ?? "",
+    n: items.filter((i) => i.rating === v).length,
+  }));
+}
+
 export const FEEDBACK_AREAS = [
   { value: "none", label: "Tidak ada masalah" },
   { value: "login", label: "Login atau daftar akun" },

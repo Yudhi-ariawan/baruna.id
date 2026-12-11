@@ -2,7 +2,7 @@
 // Run: npm run test:lms-feedback
 import {
   FEEDBACK_AREAS, FEEDBACK_DEVICES, averageRating, emptyFeedback, feedbackCsv, feedbackErrorText, feedbackErrors,
-  isFeedbackMigrationMissing, ratingLabel,
+  isFeedbackMigrationMissing, nearestRatingLabel, ratingDistribution, ratingLabel,
 } from "../src/lib/learning/lms-feedback.ts";
 import { readFileSync } from "node:fs";
 
@@ -26,6 +26,9 @@ check(/20261211010000/.test(feedbackErrorText("Could not find the function publi
 check(/tidak berwenang/.test(feedbackErrorText("forbidden")), "pesan bukan pembaca saran");
 
 check(ratingLabel(5) === "5 - Sangat baik" && ratingLabel(1) === "1 - Sangat kurang", "label penilaian");
+check(nearestRatingLabel(4.3) === "Baik" && nearestRatingLabel(2.6) === "Cukup" && nearestRatingLabel(5) === "Sangat baik" && nearestRatingLabel(null) === "", "kategori rata-rata: dibulatkan ke skala 1-5 terdekat");
+const dist = ratingDistribution([{ rating: 5 }, { rating: 4 }, { rating: 4 }, { rating: 1 }]);
+check(dist.map((d) => d.n).join(",") === "1,2,0,0,1" && dist[0].value === 5 && dist[4].label === "Sangat kurang", "sebaran penilaian per skala (5 ke 1)");
 check(averageRating([{ rating: 5 }, { rating: 4 }, { rating: 4 }]) === 4.3 && averageRating([]) === null, "rata-rata satu desimal");
 
 const csv = feedbackCsv([{
