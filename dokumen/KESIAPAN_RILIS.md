@@ -13,7 +13,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 
 Status pemeriksaan terakhir (10 Des, laptop):
 - semua migrasi sampai `20261210010000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
-- pengecek `check_migrations.sql` kini **112 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK. Pekerjaan 10 Des sesudahnya (2du, 2dv) tanpa migrasi baru;
+- pengecek `check_migrations.sql` kini **113 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK. Pekerjaan 10 Des sesudahnya (2du, 2dv) tanpa migrasi baru. Baris 113 (saran uji coba, 11 Des, 2dw) **belum dijalankan**;
 - `tsc`, `build`, dan uji yang terkait pekerjaan hari ini lulus: `test:interactive-video-live` 59/59, simulasi 30 penonton video interaktif 0 dari 2010 permintaan gagal, `test:rpc-retry` 10/10, `test:live-refresh` 20/20, uji Chrome sertifikat berubah sendiri 7/7; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–112 harus dijalankan di sana sebelum merge.
 
@@ -135,10 +135,10 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Popup saran saat menunggu sertifikat dan pencarian admin otomatis (11 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dw):**
-  - Selama menunggu persetujuan sertifikat, peserta diajak memberi saran tentang LMS (website masih tahap pengembangan). Saran tersimpan sebagai kiriman formulir CMS dan dibaca/diekspor admin di Konsol → CMS → Formulir.
-  - Sementara: popup hanya muncul selama formulir `saran-uji-coba-lms` terbuka. Formulir ini perlu dibuat admin dulu (isian di CATATAN 2dw), lalu ditutup setelah uji internal selesai.
+  - Selama menunggu persetujuan sertifikat, peserta diajak memberi saran tentang LMS (website masih tahap pengembangan). Saran tersimpan atas nama dan email akun yang login, lalu dibaca dan diekspor CSV di Konsol Kurasi → Peserta → **Saran Uji Coba** (menu sementara).
+  - Popup dinyalakan/dimatikan dari menu itu (Approver/Admin). Setelah uji internal selesai, cukup klik "Matikan popup".
   - Pencarian di Portal Admin → Users berjalan otomatis saat mengetik.
-  - Tanpa migrasi. Bukti: uji Chrome 9/9; `tsc` dan `build` lulus.
+  - Migrasi `20261211010000` (pengecek baris 113) **belum dijalankan**. Bukti sejauh ini: `test:lms-feedback` 17/17, `tsc` dan `build` lulus; `test:lms-feedback-live` dijalankan setelah migrasi.
   - **Belum diuji manual.**
 - **Status "menunggu keputusan" berubah sendiri tanpa refresh (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dv):**
   - Diaudit satu per satu: sertifikat modul, pembayaran, Request a Training, permintaan layanan expert, lamaran expert dan trainer, modul yang diajukan trainer, permintaan peran, kiriman Knowledge Hub, draf ke reviewer, serta pendaftaran (cadangan bila Realtime diblokir jaringan).

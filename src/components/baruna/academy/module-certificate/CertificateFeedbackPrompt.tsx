@@ -1,19 +1,18 @@
 // Saran dan masukan saat peserta menunggu persetujuan sertifikat (uji internal kantor,
-// CATATAN 2dw). Isinya formulir CMS biasa (`cms_forms`, slug FEEDBACK_FORM_SLUG), jadi
-// kiriman tersimpan di database dan dibaca admin di Konsol → CMS → Formulir (bisa
-// diekspor CSV). Sementara: popup hanya muncul selama formulir itu terbuka. Setelah uji
-// selesai, admin menutup formulirnya dan popup hilang sendiri, tanpa mengubah kode.
+// sementara; CATATAN 2dw, migrasi 20261211010000). Kiriman tersimpan di lms_feedback
+// atas akun yang login dan dibaca di Konsol Kurasi → "Saran Uji Coba" (nama, email,
+// ekspor CSV). Popup hanya ada selama "Tampilkan popup" di menu itu menyala; setelah
+// uji selesai, Approver/Admin mematikannya tanpa mengubah kode.
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageSquareHeart } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CmsFormView } from "@/components/cms/CmsFormView";
-import { getMyCmsFormStatus, getPublicCmsForms } from "@/lib/cms/cms-public.functions";
+import { getLmsFeedbackState } from "@/lib/learning/lms-feedback.functions";
+import { LmsFeedbackForm } from "./LmsFeedbackForm";
 
-/** Address of the CMS form that collects the feedback (created in Konsol → CMS → Formulir). */
-export const FEEDBACK_FORM_SLUG = "saran-uji-coba-lms";
-const DISMISSED_KEY = `baruna.feedback-prompt.${FEEDBACK_FORM_SLUG}`;
+const STATE_KEY = ["lms-feedback-state"] as const;
+const DISMISSED_KEY = "baruna.lms-feedback-prompt.dismissed";
 
 function wasDismissed(): boolean {
   try {
@@ -36,36 +35,29 @@ function rememberDismissed() {
  * dialog stays mounted when `waiting` turns false, so an approval arriving mid-typing
  * does not close it.
  */
-export function CertificateFeedbackPrompt({ waiting }: { waiting: boolean }) {
+export function CertificateFeedbackPrompt({ waiting, moduleId }: { waiting: boolean; moduleId: string }) {
   const qc = useQueryClient();
-  const formsFn = useServerFn(getPublicCmsForms);
-  const statusFn = useServerFn(getMyCmsFormStatus);
+  const stateFn = useServerFn(getLmsFeedbackState);
   const [open, setOpen] = useState(false);
-  const formQ = useQuery({
-    queryKey: ["cms-feedback-form", FEEDBACK_FORM_SLUG],
-    queryFn: () => formsFn({ data: { slugs: [FEEDBACK_FORM_SLUG] } }),
+  const stateQ = useQuery({
+    queryKey: STATE_KEY,
+    queryFn: () => stateFn(),
     enabled: waiting || open,
-    staleTime: 5 * 60_000,
-    gcTime: 30 * 60_000,
-  });
-  const form = formQ.data?.[0] ?? null;
-  const statusQ = useQuery({
-    queryKey: ["cms-feedback-status", FEEDBACK_FORM_SLUG],
-    queryFn: () => statusFn({ data: { slug: FEEDBACK_FORM_SLUG } }),
-    enabled: Boolean(form) && (waiting || open),
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
     retry: false,
   });
-  const alreadySent = Boolean(statusQ.data?.lastSentAt);
+  const state = stateQ.data;
+  const active = Boolean(state?.popupEnabled);
+  const alreadySent = (state?.sentCount ?? 0) > 0;
 
   useEffect(() => {
-    if (!waiting || !form || !statusQ.isSuccess || alreadySent || wasDismissed()) return;
+    if (!waiting || !active || alreadySent || wasDismissed()) return;
     // A short pause so the participant first sees that the certificate was submitted.
     const t = window.setTimeout(() => setOpen(true), 1500);
     return () => window.clearTimeout(t);
-  }, [waiting, form, statusQ.isSuccess, alreadySent]);
+  }, [waiting, active, alreadySent]);
 
-  if (!form) return null;
+  if (!state || (!active && !open)) return null;
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
@@ -74,21 +66,23 @@ export function CertificateFeedbackPrompt({ waiting }: { waiting: boolean }) {
 
   return (
     <>
-      {waiting && <div className="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="min-w-0 flex-1 text-xs">
-          <b>BARUNA masih dalam tahap pengembangan.</b>{" "}
-          {alreadySent
-            ? "Terima kasih atas saran Anda. Bila ada hal lain, Anda boleh mengirim lagi."
-            : "Sambil menunggu, bantu kami dengan saran dari pengalaman Anda mengikuti pelatihan ini."}
-        </p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
-        >
-          <MessageSquareHeart className="h-3.5 w-3.5" /> Beri saran
-        </button>
-      </div>}
+      {waiting && active && (
+        <div className="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="min-w-0 flex-1 text-xs">
+            <b>BARUNA masih dalam tahap pengembangan.</b>{" "}
+            {alreadySent
+              ? "Terima kasih atas saran Anda. Bila ada hal lain, Anda boleh mengirim lagi."
+              : "Sambil menunggu, bantu kami dengan saran dari pengalaman Anda mengikuti pelatihan ini."}
+          </p>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+          >
+            <MessageSquareHeart className="h-3.5 w-3.5" /> Beri saran
+          </button>
+        </div>
+      )}
 
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
@@ -109,11 +103,12 @@ export function CertificateFeedbackPrompt({ waiting }: { waiting: boolean }) {
               </span>
             </DialogDescription>
           </DialogHeader>
-          <CmsFormView
-            form={form}
+          <LmsFeedbackForm
+            moduleId={moduleId}
+            state={state}
             onSent={() => {
               rememberDismissed();
-              void qc.invalidateQueries({ queryKey: ["cms-feedback-status", FEEDBACK_FORM_SLUG] });
+              void qc.invalidateQueries({ queryKey: STATE_KEY });
             }}
           />
         </DialogContent>

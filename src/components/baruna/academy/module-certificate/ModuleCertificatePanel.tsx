@@ -99,7 +99,7 @@ export function ModuleCertificatePanel({
   const withFeedback = (body: ReactNode) => (
     <>
       {body}
-      <CertificateFeedbackPrompt waiting={waiting} />
+      <CertificateFeedbackPrompt waiting={waiting} moduleId={moduleId} />
     </>
   );
 

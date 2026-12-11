@@ -16,7 +16,7 @@ import { CmsFileInput } from "./CmsFileInput";
 
 const INPUT = "mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm";
 
-export function CmsFormView({ form, preview = false, onSent }: { form: CmsPublicForm; preview?: boolean; onSent?: () => void }) {
+export function CmsFormView({ form, preview = false }: { form: CmsPublicForm; preview?: boolean }) {
   const { language } = useLanguage();
   const t = (id?: string | null, en?: string | null) => cmsText(language, id, en);
   const location = useLocation();
@@ -31,7 +31,6 @@ export function CmsFormView({ form, preview = false, onSent }: { form: CmsPublic
   const errors = tried ? all : {};
   const m = useMutation({
     mutationFn: () => submit({ data: { slug: form.slug, data: values } }),
-    onSuccess: () => onSent?.(),
   });
   const send = () => {
     const keys = Object.keys(all);

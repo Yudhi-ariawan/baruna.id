@@ -515,7 +515,13 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'module_quiz_session_open'
                     AND prosrc LIKE '%quiz_not_open_yet%' AND prosrc NOT LIKE '%LEAST(%')),
   (112, '20261210010000_interactive_video_youtube',
-      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_assert_module_attachments' AND prosrc LIKE '%youtube:%'))
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = '_assert_module_attachments' AND prosrc LIKE '%youtube:%')),
+  (113, '20261211010000_lms_feedback',
+      to_regclass('public.lms_feedback') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM public.lms_feedback_settings WHERE id)
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_submit' AND prosrc LIKE '%lms_feedback_limit%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_list' AND prosrc LIKE '%auth.users%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_set_popup'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

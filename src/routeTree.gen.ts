@@ -98,6 +98,7 @@ import { Route as GovernanceEnrollmentsRouteImport } from './routes/governance.e
 import { Route as GovernanceExpertAssignmentsRouteImport } from './routes/governance.expert-assignments'
 import { Route as GovernanceExpertProfilesRouteImport } from './routes/governance.expert-profiles'
 import { Route as GovernanceExpertsRouteImport } from './routes/governance.experts'
+import { Route as GovernanceFeedbackRouteImport } from './routes/governance.feedback'
 import { Route as GovernanceLearningProgressRouteImport } from './routes/governance.learning-progress'
 import { Route as GovernanceMasterDataRouteImport } from './routes/governance.master-data'
 import { Route as GovernanceModulesRouteImport } from './routes/governance.modules'
@@ -608,6 +609,11 @@ const GovernanceExpertsRoute = GovernanceExpertsRouteImport.update({
   path: '/experts',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceFeedbackRoute = GovernanceFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => GovernanceRoute,
+} as any)
 const GovernanceLearningProgressRoute =
   GovernanceLearningProgressRouteImport.update({
     id: '/learning-progress',
@@ -1016,6 +1022,7 @@ export interface FileRoutesByFullPath {
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
   '/governance/expert-profiles': typeof GovernanceExpertProfilesRoute
   '/governance/experts': typeof GovernanceExpertsRoute
+  '/governance/feedback': typeof GovernanceFeedbackRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
   '/governance/modules': typeof GovernanceModulesRoute
@@ -1158,6 +1165,7 @@ export interface FileRoutesByTo {
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
   '/governance/expert-profiles': typeof GovernanceExpertProfilesRoute
   '/governance/experts': typeof GovernanceExpertsRoute
+  '/governance/feedback': typeof GovernanceFeedbackRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
   '/governance/modules': typeof GovernanceModulesRoute
@@ -1310,6 +1318,7 @@ export interface FileRoutesById {
   '/governance/expert-assignments': typeof GovernanceExpertAssignmentsRoute
   '/governance/expert-profiles': typeof GovernanceExpertProfilesRoute
   '/governance/experts': typeof GovernanceExpertsRoute
+  '/governance/feedback': typeof GovernanceFeedbackRoute
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
   '/governance/modules': typeof GovernanceModulesRoute
@@ -1463,6 +1472,7 @@ export interface FileRouteTypes {
     | '/governance/expert-assignments'
     | '/governance/expert-profiles'
     | '/governance/experts'
+    | '/governance/feedback'
     | '/governance/learning-progress'
     | '/governance/master-data'
     | '/governance/modules'
@@ -1605,6 +1615,7 @@ export interface FileRouteTypes {
     | '/governance/expert-assignments'
     | '/governance/expert-profiles'
     | '/governance/experts'
+    | '/governance/feedback'
     | '/governance/learning-progress'
     | '/governance/master-data'
     | '/governance/modules'
@@ -1756,6 +1767,7 @@ export interface FileRouteTypes {
     | '/governance/expert-assignments'
     | '/governance/expert-profiles'
     | '/governance/experts'
+    | '/governance/feedback'
     | '/governance/learning-progress'
     | '/governance/master-data'
     | '/governance/modules'
@@ -2483,6 +2495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernanceExpertsRouteImport
       parentRoute: typeof GovernanceRoute
     }
+    '/governance/feedback': {
+      id: '/governance/feedback'
+      path: '/feedback'
+      fullPath: '/governance/feedback'
+      preLoaderRoute: typeof GovernanceFeedbackRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
     '/governance/learning-progress': {
       id: '/governance/learning-progress'
       path: '/learning-progress'
@@ -3166,6 +3185,7 @@ interface GovernanceRouteChildren {
   GovernanceExpertAssignmentsRoute: typeof GovernanceExpertAssignmentsRoute
   GovernanceExpertProfilesRoute: typeof GovernanceExpertProfilesRoute
   GovernanceExpertsRoute: typeof GovernanceExpertsRoute
+  GovernanceFeedbackRoute: typeof GovernanceFeedbackRoute
   GovernanceLearningProgressRoute: typeof GovernanceLearningProgressRoute
   GovernanceMasterDataRoute: typeof GovernanceMasterDataRoute
   GovernanceModulesRoute: typeof GovernanceModulesRoute
@@ -3195,6 +3215,7 @@ const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernanceExpertAssignmentsRoute: GovernanceExpertAssignmentsRoute,
   GovernanceExpertProfilesRoute: GovernanceExpertProfilesRoute,
   GovernanceExpertsRoute: GovernanceExpertsRoute,
+  GovernanceFeedbackRoute: GovernanceFeedbackRoute,
   GovernanceLearningProgressRoute: GovernanceLearningProgressRoute,
   GovernanceMasterDataRoute: GovernanceMasterDataRoute,
   GovernanceModulesRoute: GovernanceModulesRoute,
