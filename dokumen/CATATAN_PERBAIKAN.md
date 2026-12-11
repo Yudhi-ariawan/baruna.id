@@ -2100,8 +2100,21 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 
 **Uji:**
 - `test:lms-feedback` **17/17**: validasi, pilihan sama dengan database, pesan galat, rata-rata, CSV (nama/email/modul, rumus dinetralkan, waktu WIB).
-- `test:lms-feedback-live` disiapkan untuk dijalankan setelah migrasi: pengirim dari akun login, batas 3 termasuk 5 kiriman bersamaan, penolakan isian salah, tabel tertutup dari browser, hak baca/ubah per peran, popup mati menolak kiriman, dan audit.
-- Rancangan pertama (formulir CMS) sempat lulus uji Chrome 9/9, termasuk popup tetap terbuka saat sertifikat terbit dan pencarian admin otomatis. Tampilan popup dan pencarian tetap sama pada rancangan baru.
+- Migrasi dijalankan pemilik proyek 11 Des (pengecek 113 OK). `test:lms-feedback-live` **18/18**:
+  - pengirim = akun login (nama + email di status popup);
+  - batas 3 per 24 jam, termasuk 5 kiriman bersamaan yang tepat 3 diterima;
+  - nilai, saran, dan pilihan salah ditolak database;
+  - tabel tidak bisa dibaca/ditulis langsung dari browser (pengirim tidak bisa dipalsukan);
+  - peserta tidak bisa membuka daftar; approver melihat nama + email; operator hanya membaca;
+  - popup mati menolak kiriman, dan perubahannya tercatat di audit.
+- **Ujung-ke-ujung di Chrome** (build produksi, data sementara, dihapus di akhir): **9/9**.
+  - Popup muncul sendiri dengan "Dikirim sebagai" nama + email akun.
+  - Kirim kosong ditandai dan tidak terkirim.
+  - Sertifikat terbit saat peserta mengetik: popup tetap terbuka dan ketikan utuh.
+  - Saran tersimpan atas akun peserta beserta judul modul.
+  - Menu "Saran Uji Coba" ada di sidebar Konsol dan menampilkan nama, email, nilai, serta bagian bermasalah; Ekspor CSV aktif.
+  - "Matikan popup" mematikan popup untuk peserta.
+  - Langkah pencarian admin di uji ini memakai akun approver yang tidak punya Portal Admin (keterbatasan skrip). Pencarian otomatis sudah lulus di uji sebelumnya dengan akun admin, dan kodenya tidak berubah.
 - `tsc` dan `build` lulus.
 
 ---
@@ -4465,7 +4478,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261209030000_module_quiz_schedule.sql` (jadwal buka–tutup kuis akhir dari Konsol: tabel `module_quiz_schedules`, mulai kuis ditolak di luar jadwal, tenggat efektif = paling awal antara batas waktu dan jam tutup, penilaian modul berjadwal wajib lewat sesi, `module_quiz_schedule_set`). Lihat bagian 2do. **Jalankan setelah `20261209020000`.** Pengecek: baris 110.
 - `20261209040000_module_quiz_extend.sql` (tambah waktu kuis saat gangguan di tengah tes. Jam tutup tidak lagi dikunci ke sesi saat Mulai, jadi memundurkannya berlaku bagi peserta yang sudah mulai. `module_quiz_extend` menambah menit ke semua sesi terbuka dan jam tutup sekaligus, dengan penjaga klik ganda. Sesi terbuka lama dinormalkan). Mengganti `module_quiz_session_open` dan menambah 1 fungsi, tanpa perubahan tabel. Lihat bagian 2dr. **Jalankan setelah `20261209030000`.** Pengecek: baris 111. **Sudah dijalankan di intern-update (9 Des).**
 - `20261210010000_interactive_video_youtube.sql` (kuis sela untuk video YouTube: pemeriksa lampiran menerima `video_path = 'youtube:<id>'` tanpa subtitle unggahan; aturan video interaktif lain tidak berubah). Mengganti `_assert_module_attachments`, tanpa perubahan tabel. Lihat bagian 2dt. **Jalankan setelah `20261202010000`.** Sebelum dijalankan, trainer tidak bisa mengirim modul dengan kuis sela YouTube (ditolak `attachment_not_owned`); modul lain tidak terpengaruh. Pengecek: baris 112. **Sudah dijalankan di intern-update (10 Des).**
-- `20261211010000_lms_feedback.sql` (saran uji coba LMS, sementara: tabel `lms_feedback` atas akun yang login, `lms_feedback_settings` untuk menyalakan/mematikan popup, fungsi `lms_feedback_state/submit/list/set_popup`; batas 3 kiriman per 24 jam; daftar berisi nama dan email akun untuk approver/admin/operator/reviewer). Lihat bagian 2dw. **Jalankan setelah `20261203020000`.** Sebelum dijalankan, popup saran tidak muncul dan menu Konsol "Saran Uji Coba" menampilkan pesan migrasi belum dijalankan. Pengecek: baris 113. **Belum dijalankan.**
+- `20261211010000_lms_feedback.sql` (saran uji coba LMS, sementara: tabel `lms_feedback` atas akun yang login, `lms_feedback_settings` untuk menyalakan/mematikan popup, fungsi `lms_feedback_state/submit/list/set_popup`; batas 3 kiriman per 24 jam; daftar berisi nama dan email akun untuk approver/admin/operator/reviewer). Lihat bagian 2dw. **Jalankan setelah `20261203020000`.** Sebelum dijalankan, popup saran tidak muncul dan menu Konsol "Saran Uji Coba" menampilkan pesan migrasi belum dijalankan. Pengecek: baris 113. **Dijalankan 11 Des** (baris 113 OK).
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

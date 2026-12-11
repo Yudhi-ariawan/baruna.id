@@ -13,7 +13,7 @@ Fondasinya jauh lebih kuat dari 17 Oktober: aturan penting kini dijaga di databa
 
 Status pemeriksaan terakhir (10 Des, laptop):
 - semua migrasi sampai `20261210010000` sudah dijalankan di intern-update, kecuali `20261008030000`/`040000` (email kontak expert, menunggu keputusan; CATATAN_PERBAIKAN 2ac);
-- pengecek `check_migrations.sql` kini **113 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK. Pekerjaan 10 Des sesudahnya (2du, 2dv) tanpa migrasi baru. Baris 113 (saran uji coba, 11 Des, 2dw) **belum dijalankan**;
+- pengecek `check_migrations.sql` kini **113 baris**. Baris 108–111 (sesi kuis, batas percobaan, jadwal buka-tutup, tambah waktu) dijalankan 9 Des, dan baris 112 (kuis sela YouTube) dijalankan 10 Des oleh pemilik proyek, semuanya OK. Pekerjaan 10 Des sesudahnya (2du, 2dv) tanpa migrasi baru. Baris 113 (saran uji coba, 2dw) dijalankan 11 Des, OK;
 - `tsc`, `build`, dan uji yang terkait pekerjaan hari ini lulus: `test:interactive-video-live` 59/59, simulasi 30 penonton video interaktif 0 dari 2010 permintaan gagal, `test:rpc-retry` 10/10, `test:live-refresh` 20/20, uji Chrome sertifikat berubah sendiri 7/7; 0 akun uji tertinggal;
 - database `main` belum dicek. Migrasi 92–112 harus dijalankan di sana sebelum merge.
 
@@ -138,7 +138,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Selama menunggu persetujuan sertifikat, peserta diajak memberi saran tentang LMS (website masih tahap pengembangan). Saran tersimpan atas nama dan email akun yang login, lalu dibaca dan diekspor CSV di Konsol Kurasi → Peserta → **Saran Uji Coba** (menu sementara).
   - Popup dinyalakan/dimatikan dari menu itu (Approver/Admin). Setelah uji internal selesai, cukup klik "Matikan popup".
   - Pencarian di Portal Admin → Users berjalan otomatis saat mengetik.
-  - Migrasi `20261211010000` (pengecek baris 113) **belum dijalankan**. Bukti sejauh ini: `test:lms-feedback` 17/17, `tsc` dan `build` lulus; `test:lms-feedback-live` dijalankan setelah migrasi.
+  - Migrasi `20261211010000` (pengecek baris 113) sudah dijalankan 11 Des. Bukti: `test:lms-feedback` 17/17, `test:lms-feedback-live` **18/18**, uji Chrome 9/9 (popup "Dikirim sebagai" nama + email, menu Konsol, matikan popup); `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Status "menunggu keputusan" berubah sendiri tanpa refresh (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dv):**
   - Diaudit satu per satu: sertifikat modul, pembayaran, Request a Training, permintaan layanan expert, lamaran expert dan trainer, modul yang diajukan trainer, permintaan peran, kiriman Knowledge Hub, draf ke reviewer, serta pendaftaran (cadangan bila Realtime diblokir jaringan).
