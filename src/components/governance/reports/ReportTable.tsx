@@ -3,7 +3,8 @@ import { DOMAIN_LABEL, monthLabel, type ManagementReport, type ReportDomain } fr
 
 /** One row per indicator, grouped by domain; total for the period, then one column per month. */
 export function ReportTable({ report }: { report: ManagementReport }) {
-  const domains = Object.keys(DOMAIN_LABEL) as ReportDomain[];
+  // A programme filter leaves only Academy rows: domains without rows are not shown.
+  const domains = (Object.keys(DOMAIN_LABEL) as ReportDomain[]).filter((d) => report.rows.some((r) => r.domain === d));
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-white">
       <table className="w-full min-w-[640px] text-sm">

@@ -134,6 +134,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Filter satu program di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dz):**
+  - Pilihan "Program" di samping periode menyaring indikator Academy, rincian program, dan pembayaran ke satu Course Offering.
+  - Bagian yang tidak terkait satu program disembunyikan, dengan keterangan dan tombol "Tampilkan semua program". CSV mencantumkan programnya.
+  - Tanpa migrasi. Bukti: `test:management-report` 25/25, `test:report-sections` 19/19, `test:report-payments` 18/18, uji Chrome dengan database asli 8/8; `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Indikator pembayaran di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dy):**
   - Konsol Kurasi → Laporan Manajemen kini punya bagian **Pembayaran**.
   - Dalam periode: tagihan terbit, bukti dikirim, diverifikasi, ditolak, dibatalkan, nominal, dan median waktu verifikasi.

@@ -21,9 +21,11 @@ export function ReportTrendChart({ report }: { report: ManagementReport }) {
     );
   }
   const byKey = new Map(report.rows.map((r) => [r.key, r]));
+  // With a programme filter only the Academy lines exist.
+  const series = SERIES.filter((s) => byKey.has(s.key));
   const data = report.months.map((m) => ({
     month: monthLabel(m),
-    ...Object.fromEntries(SERIES.map((s) => [s.key, byKey.get(s.key)?.byMonth[m] ?? 0])),
+    ...Object.fromEntries(series.map((s) => [s.key, byKey.get(s.key)?.byMonth[m] ?? 0])),
   }));
   const last = data.length - 1;
 
@@ -45,7 +47,7 @@ export function ReportTrendChart({ report }: { report: ManagementReport }) {
               labelStyle={{ fontWeight: 600, color: INK }}
             />
             <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: INK_2 }} />
-            {SERIES.map((s) => (
+            {series.map((s) => (
               <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2}
                 dot={{ r: 4, strokeWidth: 2, stroke: "#ffffff", fill: s.color }} activeDot={{ r: 5, stroke: "#ffffff", strokeWidth: 2 }}
                 isAnimationActive={false}>

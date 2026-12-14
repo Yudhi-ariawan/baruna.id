@@ -2187,6 +2187,39 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - Pemeriksaan ulang `test:report-sections` 19/19.
 - Uji Chrome dengan database asli dan akun admin sementara: **3/3**. Bagian Pembayaran tampil tanpa galat, termasuk rincian per pembayar dan per tujuan, dengan 2 tagihan dari uji manual "Uji Berbagi Biaya Angkatan 1".
 - `tsc` dan `build` lulus.
+
+---
+
+## 2dz. Filter satu program di Laporan Manajemen (14 Des; kurikulum 3.4 hari 3 "filter periode/program")
+
+**Latar:** Laporan Manajemen baru bisa disaring per periode. Kurikulum 3.4 meminta filter periode **dan program**, agar pengelola bisa melihat angka satu Course Offering saja.
+
+**Yang dibuat (tanpa migrasi, hanya membaca):**
+- **Pilihan "Program"** di kotak filter: "Semua program" atau satu Course Offering (daftar dari `getReportProgramOptions`, berisi judul course dan offering). Diterapkan bersama periode dengan tombol Tampilkan.
+- **Indikator yang disaring** (`getManagementReport` menerima `program` = kode offering):
+  - pendaftaran masuk dan keputusannya (log audit), dicocokkan dengan **kode atau judul** offering, karena pendaftaran sebelum 2as memakai judul (`offeringIdentifiers`);
+  - kelulusan disetujui/remedial dan sertifikat terbit, dicocokkan dengan **id** offering.
+- **Rincian per program** dan **Pembayaran** ikut disaring ke program itu.
+- **Bagian yang tidak terkait satu program** (Permintaan Pelatihan, Knowledge Hub dan Modul, Experts, kinerja layanan SLA, pemakaian Knowledge Hub):
+  - tidak dihitung (server melewatinya, jadi lebih ringan);
+  - disembunyikan, dengan keterangan biru "Menampilkan program …" dan tombol **Tampilkan semua program**.
+- Tabel indikator hanya menampilkan bidang yang punya baris; grafik tren hanya menampilkan garis Academy.
+- CSV ringkasan memuat baris "Program", dan nama berkas CSV (ringkasan, program, pembayaran) menyertakan kode program.
+- Program yang tidak ada menghasilkan pesan "Program tidak ditemukan".
+
+**Uji:**
+- `test:management-report` **25/25** (+7):
+  - satu program hanya menghasilkan indikator Academy;
+  - tanpa filter semua indikator tetap ada;
+  - kode dan judul dipakai untuk mencocokkan, dan judul bertanda kutip tidak dipakai;
+  - baris Program di CSV; urutan kepala CSV diperbarui.
+- `test:report-sections` 19/19, `test:report-payments` 18/18.
+- **Uji Chrome** dengan database asli dan akun admin sementara: **8/8**.
+  - Tanpa filter semua bagian tampil.
+  - Dengan program "Uji Berbagi Biaya Angkatan 1": keterangan tampil, SLA dan pemakaian KH tersembunyi, tabel hanya Academy, Pembayaran 2 tagihan (sama dengan database), rincian program 1 baris.
+  - Program lain tanpa tagihan menampilkan 0, jadi benar-benar tersaring.
+  - Tombol "Tampilkan semua program" mengembalikan semua bagian.
+- `tsc` dan `build` lulus.
 ---
 
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)

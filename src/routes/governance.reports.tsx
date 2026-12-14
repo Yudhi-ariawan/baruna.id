@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BarChart3, Download, Info } from "lucide-react";
+import { BarChart3, Download, Filter, Info } from "lucide-react";
 import { getManagementReport } from "@/lib/reports/management-report.functions";
+import { getReportProgramOptions } from "@/lib/reports/report-sections.functions";
 import { downloadCsv, reportCsv, reportPeriod } from "@/lib/reports/management-report";
 import { ReportTable } from "@/components/governance/reports/ReportTable";
 import { ReportTrendChart } from "@/components/governance/reports/ReportTrendChart";
@@ -40,7 +41,8 @@ function presets(today: string): Array<{ key: string; label: string; from: strin
 function ReportsPage() {
   const today = jakartaToday();
   const options = useMemo(() => presets(today), [today]);
-  const [draft, setDraft] = useState({ from: options[1].from, to: today });
+  // program: Course Offering code, "" = semua program (CATATAN 2dz).
+  const [draft, setDraft] = useState({ from: options[1].from, to: today, program: "" });
   const [period, setPeriod] = useState(draft);
   const check = reportPeriod(draft.from, draft.to);
   const draftError = "error" in check
@@ -48,15 +50,18 @@ function ReportsPage() {
     : null;
 
   const reportFn = useServerFn(getManagementReport);
+  const optionsFn = useServerFn(getReportProgramOptions);
+  const programs = useQuery({ queryKey: ["governance", "report-program-options"], queryFn: () => optionsFn(), staleTime: 5 * 60_000, gcTime: 30 * 60_000 });
+  const query = { from: period.from, to: period.to, program: period.program || undefined };
   const q = useQuery({
-    queryKey: ["governance", "management-report", period.from, period.to],
-    queryFn: () => reportFn({ data: period }),
+    queryKey: ["governance", "management-report", period.from, period.to, period.program],
+    queryFn: () => reportFn({ data: query }),
     staleTime: 60_000,
     gcTime: 10 * 60_000,
   });
 
   const download = () => {
-    if (q.data) downloadCsv(`laporan-baruna_${q.data.from}_${q.data.to}.csv`, reportCsv(q.data));
+    if (q.data) downloadCsv(`laporan-baruna_${q.data.from}_${q.data.to}${q.data.program ? `_${q.data.program.code}` : ""}.csv`, reportCsv(q.data));
   };
 
   return (
@@ -77,7 +82,7 @@ function ReportsPage() {
             <button
               key={p.key}
               type="button"
-              onClick={() => { setDraft({ from: p.from, to: p.to }); setPeriod({ from: p.from, to: p.to }); }}
+              onClick={() => { const next = { ...draft, from: p.from, to: p.to }; setDraft(next); setPeriod(next); }}
               className={`rounded-full border px-3 py-1 text-xs font-semibold ${period.from === p.from && period.to === p.to ? "border-marine bg-marine text-white" : "border-border hover:bg-muted"}`}
             >
               {p.label}
@@ -98,6 +103,16 @@ function ReportsPage() {
             <input type="date" value={draft.to} max={today} onChange={(e) => setDraft({ ...draft, to: e.target.value })}
               className="mt-1 block rounded-lg border border-border px-2 py-1.5 text-sm text-navy" />
           </label>
+          <label className="min-w-[220px] flex-1 text-xs font-medium text-muted-foreground sm:max-w-sm">
+            Program
+            <select value={draft.program} onChange={(e) => setDraft({ ...draft, program: e.target.value })}
+              className="mt-1 block w-full rounded-lg border border-border bg-white px-2 py-1.5 text-sm text-navy">
+              <option value="">Semua program</option>
+              {(programs.data ?? []).map((o) => (
+                <option key={o.code} value={o.code}>{o.title}{o.status && o.status !== "published" ? ` (${o.status})` : ""}</option>
+              ))}
+            </select>
+          </label>
           <button type="submit" disabled={Boolean(draftError)} className="rounded-lg bg-marine px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
             Tampilkan
           </button>
@@ -115,6 +130,20 @@ function ReportsPage() {
         <p className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{(q.error as Error).message}</p>
       ) : q.data ? (
         <>
+          {q.data.program ? (
+            <div className="flex flex-wrap items-start gap-2 rounded-xl border border-marine/30 bg-marine/5 p-3 text-xs text-navy">
+              <Filter className="mt-0.5 h-4 w-4 shrink-0 text-marine" />
+              <p className="min-w-0 flex-1">
+                Menampilkan program <b>{q.data.program.title}</b> <span className="font-mono">({q.data.program.code})</span>. Indikator Academy,
+                rincian program, dan pembayaran disaring ke program ini. Permintaan Pelatihan, Knowledge Hub, Experts, kinerja layanan (SLA),
+                dan pemakaian Knowledge Hub tidak terkait satu program, jadi disembunyikan.
+              </p>
+              <button type="button" onClick={() => { const next = { ...draft, program: "" }; setDraft(next); setPeriod(next); }}
+                className="rounded-lg border border-marine/40 bg-white px-2.5 py-1 font-semibold text-marine hover:bg-marine/10">
+                Tampilkan semua program
+              </button>
+            </div>
+          ) : null}
           <p className="text-xs text-muted-foreground">
             Periode {q.data.from} s.d. {q.data.to} (WIB). Diperbarui {new Date(q.data.generatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.
           </p>
@@ -136,10 +165,11 @@ function ReportsPage() {
         </>
       ) : null}
 
-      <ServicePerformanceSection period={period} />
-      <ProgramsSection period={period} />
-      <PaymentsSection period={period} />
-      <KnowledgeUsageSection />
+      {/* Not tied to one programme: hidden while a programme is chosen. */}
+      {period.program ? null : <ServicePerformanceSection period={period} />}
+      <ProgramsSection period={query} />
+      <PaymentsSection period={query} />
+      {period.program ? null : <KnowledgeUsageSection />}
     </div>
   );
 }

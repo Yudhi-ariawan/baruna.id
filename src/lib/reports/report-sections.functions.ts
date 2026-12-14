@@ -4,13 +4,34 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canReadReports } from "./management-report.functions";
+import { canReadReports, findReportProgram, reportInput } from "./management-report.functions";
 import { reportPeriod } from "./management-report";
 import { computeServicePerformance, type SlaRow } from "./report-sla";
 import { computeKnowledgeUsage, computeProgramRows, type KnowledgeUsage, type ProgramRow } from "./report-programs";
 import { computePaymentSummary, type PaymentRow, type PaymentSummary } from "./report-payments";
 
-const periodInput = (d: unknown) => z.object({ from: z.string().max(10), to: z.string().max(10) }).parse(d);
+// Period plus the optional programme (Course Offering code) of the report filter (CATATAN 2dz).
+const periodInput = reportInput;
+
+/** Course Offerings for the programme filter of the report. */
+export const getReportProgramOptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<Array<{ code: string; title: string; status: string | null }>> => {
+    if (!(await canReadReports(context))) throw new Error("Laporan manajemen hanya untuk Admin, Approver, dan Operator.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { fetchAllPages } = await import("@/lib/supabase/batch.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = supabaseAdmin as any;
+    type Off = { offering_code: string; offering_title: string; status: string | null; master_courses: { title: string } | { title: string }[] | null };
+    const rows = await fetchAllPages<Off>((lo, hi) =>
+      db.from("course_offerings").select("id, offering_code, offering_title, status, master_courses(title)").order("id").range(lo, hi));
+    return rows
+      .map((o) => {
+        const course = (Array.isArray(o.master_courses) ? o.master_courses[0] : o.master_courses)?.title ?? null;
+        return { code: o.offering_code, title: course && course !== o.offering_title ? `${course} — ${o.offering_title}` : o.offering_title, status: o.status };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title, "id"));
+  });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function guard(context: { supabase: any; userId: string }, from: string, to: string) {
@@ -52,6 +73,7 @@ export const getReportPrograms = createServerFn({ method: "GET" })
   .validator(periodInput)
   .handler(async ({ data, context }): Promise<ProgramRow[]> => {
     const { period, db, fetchAllPages } = await guard(context, data.from, data.to);
+    const program = data.program ? await findReportProgram(db, data.program) : null;
     const { resolveOfferingIds } = await import("@/lib/learning/offering-ids.server");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const all = <T,>(build: () => any) => fetchAllPages<T>((lo, hi) => build().order("id").range(lo, hi));
@@ -69,7 +91,7 @@ export const getReportPrograms = createServerFn({ method: "GET" })
     const codes = new Set(offerings.map((o) => o.offering_code));
     const resolved = await resolveOfferingIds(db, [...new Set(apps.map((a) => a.course_id))].filter((id) => !codes.has(id)));
     return computeProgramRows({
-      offerings: offerings.map((o) => ({ id: o.id, code: o.offering_code, title: o.offering_title, status: o.status,
+      offerings: offerings.filter((o) => !program || o.id === program.id).map((o) => ({ id: o.id, code: o.offering_code, title: o.offering_title, status: o.status,
         courseTitle: (Array.isArray(o.master_courses) ? o.master_courses[0] : o.master_courses)?.title ?? null })),
       applications: apps.map((a) => ({ offeringCode: codes.has(a.course_id) ? a.course_id : resolved.get(a.course_id) ?? "", status: a.status, created_at: a.created_at, decision_at: a.decision_at })),
       enrolments: enrolments.map((e) => ({ offeringId: e.course_offering_id, enrolment_status: e.enrolment_status, completion_status: e.completion_status })),
@@ -84,6 +106,7 @@ export const getReportPayments = createServerFn({ method: "GET" })
   .validator(periodInput)
   .handler(async ({ data, context }): Promise<PaymentSummary> => {
     const { period, db, fetchAllPages } = await guard(context, data.from, data.to);
+    const program = data.program ? await findReportProgram(db, data.program) : null;
     type Tx = {
       course_offering_id: string; status: PaymentRow["status"]; payer_type: PaymentRow["payerType"]; payment_for: PaymentRow["paymentFor"];
       amount: string | number | null; issued_at: string; paid_at: string | null; decided_at: string | null;
@@ -92,8 +115,11 @@ export const getReportPayments = createServerFn({ method: "GET" })
     const all = <T,>(build: () => any) => fetchAllPages<T>((lo, hi) => build().order("id").range(lo, hi));
     let rows: Tx[] = [];
     try {
-      rows = await all<Tx>(() => db.from("payment_transactions")
-        .select("id, course_offering_id, status, payer_type, payment_for, amount, issued_at, paid_at, decided_at"));
+      rows = await all<Tx>(() => {
+        const q = db.from("payment_transactions")
+          .select("id, course_offering_id, status, payer_type, payment_for, amount, issued_at, paid_at, decided_at");
+        return program ? q.eq("course_offering_id", program.id) : q;
+      });
     } catch (e) {
       // Before migration 20261207020000 there are no bills: report zeros.
       if (!/payment_transactions|does not exist|schema cache/i.test(String((e as Error)?.message ?? e))) throw e;

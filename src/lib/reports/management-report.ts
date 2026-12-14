@@ -69,21 +69,39 @@ export function jakartaMonth(iso: string): string {
 
 export type ReportRow = ReportMetricDef & { total: number; byMonth: Record<string, number> };
 
+/** A Course Offering chosen in the report's programme filter (kurikulum 3.4, CATATAN 2dz). */
+export type ReportProgram = { code: string; title: string };
+
 export type ManagementReport = {
   from: string;
   to: string;
   months: string[];
   rows: ReportRow[];
   generatedAt: string;
+  /** Set when the report is filtered to one programme: then only Academy rows are present. */
+  program?: ReportProgram | null;
 };
+
+/** Indicators that belong to one Course Offering; the others are not counted per programme. */
+export const PROGRAM_METRIC_DOMAINS: ReportDomain[] = ["academy"];
+
+/**
+ * Values that may name an offering in course_enrollment_applications.course_id and in the
+ * enrolment audit log: its code, and its title for applications made before 2as. Values
+ * with quotes or backslashes are left out (they cannot be passed safely in a list filter).
+ */
+export function offeringIdentifiers(program: ReportProgram): string[] {
+  return [...new Set([program.code, program.title])].filter((v) => v && !/["\\]/.test(v));
+}
 
 /** Totals and per-month counts. Timestamps outside the period are ignored (defensive). */
 export function summarize(
   series: Record<string, string[]>,
   period: { fromIso: string; toIso: string; months: string[] },
+  domains: ReportDomain[] | null = null,
 ): ReportRow[] {
   const lo = Date.parse(period.fromIso), hi = Date.parse(period.toIso);
-  return REPORT_METRICS.map((def) => {
+  return REPORT_METRICS.filter((def) => !domains || domains.includes(def.domain)).map((def) => {
     const byMonth: Record<string, number> = Object.fromEntries(period.months.map((m) => [m, 0]));
     let total = 0;
     for (const ts of series[def.key] ?? []) {
@@ -128,6 +146,7 @@ export function reportCsv(report: ManagementReport): string {
   const lines = [
     [`Laporan Manajemen BARUNA`],
     [`Periode`, `${report.from} s.d. ${report.to} (WIB)`],
+    [`Program`, report.program ? `${report.program.title} (${report.program.code})` : "Semua program"],
     [`Dibuat`, report.generatedAt],
     [],
     head,

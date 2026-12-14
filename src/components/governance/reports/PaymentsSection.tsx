@@ -19,13 +19,13 @@ function Tile({ label, value, hint, tone = "navy" }: { label: string; value: str
 }
 
 /** Slide 46 (payment status, reconciliation): bills, proofs, verification, per payer and programme. */
-export function PaymentsSection({ period }: { period: { from: string; to: string } }) {
+export function PaymentsSection({ period }: { period: { from: string; to: string; program?: string } }) {
   const fn = useServerFn(getReportPayments);
-  const q = useQuery({ queryKey: ["governance", "report-payments", period.from, period.to], queryFn: () => fn({ data: period }), staleTime: 60_000, gcTime: 10 * 60_000 });
+  const q = useQuery({ queryKey: ["governance", "report-payments", period.from, period.to, period.program ?? ""], queryFn: () => fn({ data: period }), staleTime: 60_000, gcTime: 10 * 60_000 });
   const s = q.data;
 
   const exportCsv = () => {
-    if (s) downloadCsv(`pembayaran_${period.from}_${period.to}.csv`, csvTable(paymentCsvLines(s, period)));
+    if (s) downloadCsv(`pembayaran_${period.from}_${period.to}${period.program ? `_${period.program}` : ""}.csv`, csvTable(paymentCsvLines(s, period)));
   };
 
   return (

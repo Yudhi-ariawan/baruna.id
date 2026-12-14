@@ -1,6 +1,6 @@
 // Unit test (no database): management report helpers (src/lib/reports/management-report.ts,
 // CATATAN_PERBAIKAN 2cq). Run: npm run test:management-report
-import { reportPeriod, summarize, reportCsv, jakartaMonth, REPORT_METRICS } from "../src/lib/reports/management-report.ts";
+import { reportPeriod, summarize, reportCsv, jakartaMonth, REPORT_METRICS, PROGRAM_METRIC_DOMAINS, offeringIdentifiers } from "../src/lib/reports/management-report.ts";
 
 let ok = 0, bad = 0;
 const check = (c, l, x = "") => { c ? ok++ : bad++; console.log(c ? "  ok  " : "  FAIL", l, c ? "" : x); };
@@ -34,13 +34,26 @@ console.log("\n== CSV");
 const csv = reportCsv({ from: "2026-10-15", to: "2026-12-01", months: p.months, rows, generatedAt: "2026-12-01T05:00:00Z" });
 const lines = csv.replace(/^﻿/, "").split("\r\n");
 check(csv.startsWith("﻿"), "diawali BOM agar Excel membaca UTF-8");
-check(lines[4] === "Bidang,Indikator,Total 2026-10-15 s.d. 2026-12-01,Okt 2026,Nov 2026,Des 2026,Keterangan", "judul kolom", lines[4]);
+// Header: judul, periode, program (2dz), dibuat, baris kosong; then the column titles.
+check(lines[2] === "Program,Semua program", "kepala CSV menyebut program (tanpa filter: Semua program)", lines[2]);
+check(lines[5] === "Bidang,Indikator,Total 2026-10-15 s.d. 2026-12-01,Okt 2026,Nov 2026,Des 2026,Keterangan", "judul kolom", lines[5]);
 check(lines.some((l) => l.startsWith("Academy,Pendaftaran peserta masuk,3,1,1,1,")), "baris pendaftaran berisi total dan per bulan");
-check(lines.length === 5 + REPORT_METRICS.length + 1, `satu baris per indikator (${lines.length})`);
+check(lines.length === 6 + REPORT_METRICS.length + 1, `satu baris per indikator (${lines.length})`);
 const evil = reportCsv({ from: "a", to: "b", months: [], generatedAt: "x",
   rows: [{ ...REPORT_METRICS[0], label: '=HYPERLINK("http://jahat")', note: "isi, dengan koma", total: 1, byMonth: {} }] });
 check(evil.includes(`"'=HYPERLINK(""http://jahat"")"`), "isi berawalan = tidak dijalankan Excel sebagai rumus", evil.split("\r\n")[5]);
 check(evil.includes('"isi, dengan koma"'), "koma di dalam isi diberi tanda kutip");
+
+console.log("\n== filter satu program (CATATAN 2dz)");
+const pp = reportPeriod("2026-12-01", "2026-12-31");
+const onlyAcademy = summarize({ enrol_applied: ["2026-12-03T02:00:00Z"], tn_submitted: ["2026-12-04T02:00:00Z"] }, pp, PROGRAM_METRIC_DOMAINS);
+check(onlyAcademy.length > 0 && onlyAcademy.every((r) => r.domain === "academy"), "satu program: hanya indikator Academy (yang lain tidak terkait program)");
+check(onlyAcademy.find((r) => r.key === "enrol_applied").total === 1 && !onlyAcademy.some((r) => r.key === "tn_submitted"), "permintaan pelatihan tidak ikut di laporan per program");
+check(summarize({}, pp).length === REPORT_METRICS.length, "tanpa filter program: semua indikator tetap ada");
+check(offeringIdentifiers({ code: "of-aza-open-2026", title: "AZA Open 2026" }).join("|") === "of-aza-open-2026|AZA Open 2026", "pendaftaran dicocokkan dengan kode dan judul program (pendaftaran lama memakai judul)");
+check(offeringIdentifiers({ code: "of-x", title: 'Judul "aneh"' }).join("|") === "of-x", "judul bertanda kutip tidak dipakai di filter daftar (aman)");
+const csvProg = reportCsv({ from: "2026-12-01", to: "2026-12-31", months: pp.months, rows: onlyAcademy, generatedAt: "2026-12-14T00:00:00Z", program: { code: "of-aza-open-2026", title: "AZA Open 2026" } });
+check(csvProg.includes("Program,AZA Open 2026 (of-aza-open-2026)"), "CSV mencantumkan program yang disaring");
 
 console.log(`\n${ok} lulus, ${bad} gagal`);
 process.exit(bad ? 1 : 0);
