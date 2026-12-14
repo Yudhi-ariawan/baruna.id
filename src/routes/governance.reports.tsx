@@ -51,13 +51,17 @@ function ReportsPage() {
 
   const reportFn = useServerFn(getManagementReport);
   const optionsFn = useServerFn(getReportProgramOptions);
-  const programs = useQuery({ queryKey: ["governance", "report-program-options"], queryFn: () => optionsFn(), staleTime: 5 * 60_000, gcTime: 30 * 60_000 });
+  const programs = useQuery({ queryKey: ["governance", "report-program-options"], queryFn: () => optionsFn(), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: false });
   const query = { from: period.from, to: period.to, program: period.program || undefined };
   const q = useQuery({
     queryKey: ["governance", "management-report", period.from, period.to, period.program],
     queryFn: () => reportFn({ data: query }),
     staleTime: 60_000,
     gcTime: 10 * 60_000,
+    // A report is read, not worked from: no 30-second Konsol refresh, which would re-read
+    // whole tables all day while the tab is open (CATATAN 2eb). Reopening the tab after a
+    // minute or changing the filter still loads fresh figures.
+    refetchInterval: false,
   });
 
   const download = () => {

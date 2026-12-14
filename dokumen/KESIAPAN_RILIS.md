@@ -139,6 +139,10 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - 6 antrean pekerjaan beserta umur dan tanda terlambat, sesi yang kehadirannya belum dicatat, serta peserta yang perlu ditindaklanjuti (remedial, belum mulai 3 hari, tidak aktif 7 hari; sama dengan pengingat belajar). Ada ekspor CSV.
   - Tanpa migrasi. Bukti: `test:operator-dashboard` 12/12, uji Chrome dengan database asli 9/9 (angka antrean sama dengan database, operator bisa membuka, peserta tidak); `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Audit bom waktu 2dv–2ea (14 Des, CATATAN_PERBAIKAN 2eb):**
+  - Laporan Manajemen tidak lagi memuat ulang seluruh tabel setiap 30 detik; Dashboard Operator memuat ulang tiap 2 menit dan hanya membaca progres peserta yang masih belajar; indikator pembayaran tidak gagal saat program bertagihan lebih dari 100.
+  - Terbuka: popup saran menyala otomatis saat migrasi dijalankan di `main` (dimatikan lewat migrasi baru setelah uji internal).
+  - Tanpa migrasi. Bukti: `test:operator-dashboard` 14/14, `test:report-payments` 18/18, uji Chrome Dashboard Operator 9/9; `tsc` dan `build` lulus.
 - **Filter satu program di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dz):**
   - Pilihan "Program" di samping periode menyaring indikator Academy, rincian program, dan pembayaran ke satu Course Offering.
   - Bagian yang tidak terkait satu program disembunyikan, dengan keterangan dan tombol "Tampilkan semua program". CSV mencantumkan programnya.

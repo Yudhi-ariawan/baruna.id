@@ -2263,6 +2263,25 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2eb. Audit bom waktu 2dv–2ea: beban baca yang tumbuh, batas alamat, dan uji yang membusuk (14 Des; permintaan pemilik proyek)
+
+Diperiksa: refresh otomatis (2dv), popup saran (2dw/2dx), indikator pembayaran (2dy), filter program (2dz), Dashboard Operator (2ea), serta uji-uji Bulan 3. Data sekarang masih kecil (7 pendaftaran, 8 catatan progres), jadi tidak ada yang rusak hari ini; temuan di bawah akan terasa saat data bertambah.
+
+**Diperbaiki:**
+- **Laporan Manajemen memuat ulang semua tabel setiap 30 detik.** Kunci query `["governance", …]` mewarisi refresh 30 detik Konsol, padahal bagian kinerja layanan, rincian program, dan pembayaran membaca seluruh tabel sumbernya. Tab yang dibiarkan terbuka seharian akan menghabiskan egress Supabase seiring data tumbuh. Sekarang laporan tidak di-refresh berkala (`refetchInterval: false`); angka baru tetap dimuat saat filter diubah atau tab dibuka lagi setelah 1 menit.
+- **Dashboard Operator membaca catatan progres semua pendaftaran, setiap 30 detik.** Sekarang catatan progres hanya dibaca untuk pendaftaran yang masih bisa perlu ditindaklanjuti (`mayNeedFollowUp`: belum selesai, tidak menunggu persetujuan, kelas belum ditutup, atau remedial), memakai aturan yang sama dengan daftar tindak lanjut. Selang refresh menjadi 2 menit.
+- **Indikator pembayaran gagal bila lebih dari ±100 program pernah punya tagihan.** Nama program diambil dengan satu `.in("id", …)` berisi semua id, yang akan melewati batas panjang alamat. Sekarang dipecah 100 id per permintaan (`fetchByIdChunks`).
+- **Uji `test:learning-reminders-live` membusuk seiring tanggal** (commit 6fb27cc): progres "9 hari lalu" sudah sesudah tanggal aktif pengingat (1 Des), sehingga tonggak memang diumumkan. Tanggal uji kini dihitung dari tanggal aktif fitur.
+
+**Diperiksa, aman:** `participant_biodata.user_id` unik (subquery nama di popup saran tidak bisa mengembalikan dua baris); `offering_code` unik (filter program memakai `maybeSingle`); batas 3 saran per 24 jam dijaga kunci; refresh otomatis 2dv hanya berjalan saat tab terlihat dan berhenti setelah keputusan datang; nomor tagihan dan sertifikat sudah memakai tahun WIB (pergantian ke 2027 aman, 2dj dan migrasi 20261203030000).
+
+**Terbuka (dicatat, belum diubah):**
+- **Popup saran menyala otomatis di `main`.** Migrasi `20261211010000` mengisi `popup_enabled = true`. Saat migrasi 92–114 dijalankan di `main`, popup langsung tampil bagi pengguna sungguhan. Rencana: setelah uji internal selesai, migrasi baru mematikan popup (dan bawaan `false`), supaya `main` menerimanya dalam keadaan mati.
+- **"Tidak aktif" hanya melihat modul yang selesai.** Pengingat belajar dan Dashboard Operator memakai `progress_records`, yang ditulis saat modul selesai. Peserta yang menonton video panjang berhari-hari tanpa menyelesaikan modul bisa terhitung "tidak aktif". Dampak kecil selama modul pendek; dicatat untuk Bulan 4.
+- **Dashboard Operator mengambil email satu per satu** dari Auth (maks. 300 orang, 20 sekaligus). Wajar dengan refresh 2 menit; perlu dipindah ke satu fungsi database bila daftar tindak lanjut sering penuh.
+
+**Bukti:** `test:operator-dashboard` 14/14 (2 cek baru), `test:report-payments` 18/18, `test:learning-reminders-live` 11/11, `tsc` dan `build` lulus, uji Chrome Dashboard Operator 9/9 terhadap database asli.
+
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
 
 **Latar:** untuk tes bahasa Inggris internal ada tiga kebutuhan. Peserta hanya boleh mengerjakan sekali. Peserta yang lulus lebih dulu tidak boleh melihat kunci jawaban, karena bisa membagikannya ke peserta lain yang masih mengerjakan. Admin perlu rekap nilai per modul untuk pengajar.

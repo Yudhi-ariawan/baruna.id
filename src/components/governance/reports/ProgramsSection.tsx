@@ -8,7 +8,7 @@ import { ErrorBox, SectionHead } from "./ServicePerformanceSection";
 /** Figures per Course Offering: in the period, and now / all time. */
 export function ProgramsSection({ period }: { period: { from: string; to: string; program?: string } }) {
   const fn = useServerFn(getReportPrograms);
-  const q = useQuery({ queryKey: ["governance", "report-programs", period.from, period.to, period.program ?? ""], queryFn: () => fn({ data: period }), staleTime: 60_000, gcTime: 10 * 60_000 });
+  const q = useQuery({ queryKey: ["governance", "report-programs", period.from, period.to, period.program ?? ""], queryFn: () => fn({ data: period }), staleTime: 60_000, gcTime: 10 * 60_000, refetchInterval: false });
 
   const exportCsv = () => {
     if (!q.data) return;

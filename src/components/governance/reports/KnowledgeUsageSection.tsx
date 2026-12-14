@@ -8,7 +8,7 @@ import { ErrorBox, SectionHead } from "./ServicePerformanceSection";
 /** Slide 29/34 usage & analytics (Feature Gap Matrix C12): cumulative views and downloads. */
 export function KnowledgeUsageSection() {
   const fn = useServerFn(getReportKnowledgeUsage);
-  const q = useQuery({ queryKey: ["governance", "report-knowledge-usage"], queryFn: () => fn(), staleTime: 60_000, gcTime: 10 * 60_000 });
+  const q = useQuery({ queryKey: ["governance", "report-knowledge-usage"], queryFn: () => fn(), staleTime: 60_000, gcTime: 10 * 60_000, refetchInterval: false });
 
   const exportCsv = () => {
     if (!q.data) return;

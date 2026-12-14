@@ -31,7 +31,9 @@ const REASON_TONE: Record<FollowUpReason, string> = {
 
 function OperatorDashboardPage() {
   const fn = useServerFn(getOperatorDashboard);
-  const q = useQuery({ queryKey: ["governance", "operator-dashboard"], queryFn: () => fn(), staleTime: 15_000 });
+  // Every 2 minutes instead of the Konsol default of 30 seconds: this page reads all open
+  // enrolments, so a tab left open all day must stay light on Supabase (CATATAN 2eb).
+  const q = useQuery({ queryKey: ["governance", "operator-dashboard"], queryFn: () => fn(), staleTime: 15_000, refetchInterval: 120_000 });
   const [reason, setReason] = useState<FollowUpReason | "all">("all");
   const d = q.data;
   const followUps = (d?.followUps ?? []).filter((f) => reason === "all" || f.reason === reason);

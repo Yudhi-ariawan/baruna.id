@@ -1,7 +1,7 @@
 // Unit test: src/lib/governance/operator-dashboard.ts (Dashboard Operator, kurikulum 3.4
 // hari 4, CATATAN 2ea). Run: npm run test:operator-dashboard
 import {
-  buildFollowUps, buildQueues, missingAttendance, operatorCsvLines, QUEUE_ORDER,
+  buildFollowUps, buildQueues, mayNeedFollowUp, missingAttendance, operatorCsvLines, QUEUE_ORDER,
 } from "../src/lib/governance/operator-dashboard.ts";
 
 let passed = 0, failed = 0;
@@ -49,6 +49,11 @@ const ids = f.map((x) => `${x.enrolmentId}:${x.reason}`).join(",");
 check(ids === "e8:remedial,e1:not_started,e3:inactive", `remedial dulu, lalu belum mulai, lalu tidak aktif (${ids})`);
 check(f[0].days === 4 && f[0].note === "Kehadiran kurang", "remedial tetap tampil walau kelas ditutup, dengan catatan dan umur keputusan");
 check(f.find((x) => x.enrolmentId === "e1").days === 5 && f.find((x) => x.enrolmentId === "e3").days === 10, "jumlah hari sejak terdaftar / aktivitas terakhir");
+// 2eb: the server reads learning activity only for enrolments that can still need a follow-up.
+const may = (o) => mayNeedFollowUp({ ...base, enrolmentId: "x", enrolledAt: ago(30), ...o }, NOW);
+check(may({}) && !may({ completionStatus: "completed" }) && !may({ reviewStatus: "pending_review" }) && !may({ closesOn: "2026-12-01" }),
+  "aktivitas hanya dibaca untuk peserta yang masih belajar (bukan selesai, menunggu persetujuan, atau kelas ditutup)");
+check(may({ completionStatus: "completed", reviewStatus: "remedial", closesOn: "2026-12-01" }), "remedial tetap dibaca walau pendaftaran selesai dan kelas ditutup");
 
 console.log("== CSV");
 const lines = operatorCsvLines({ queues: q, attendance: att, followUps: f.map((x) => ({ ...x, name: "Sari", email: "sari@example.test" })) }, "14/12/2026 09.00");

@@ -9,7 +9,7 @@ import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 /** Slide 13: how long each team step takes, against its SLA target where one is set. */
 export function ServicePerformanceSection({ period }: { period: { from: string; to: string } }) {
   const fn = useServerFn(getReportServicePerformance);
-  const q = useQuery({ queryKey: ["governance", "report-sla", period.from, period.to], queryFn: () => fn({ data: period }), staleTime: 60_000, gcTime: 10 * 60_000 });
+  const q = useQuery({ queryKey: ["governance", "report-sla", period.from, period.to], queryFn: () => fn({ data: period }), staleTime: 60_000, gcTime: 10 * 60_000, refetchInterval: false });
 
   const exportCsv = () => {
     if (!q.data) return;

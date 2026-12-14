@@ -6,7 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canReadReports } from "@/lib/reports/management-report.functions";
 import {
-  ATTENDANCE_LOOKBACK_DAYS, buildFollowUps, buildQueues, missingAttendance,
+  ATTENDANCE_LOOKBACK_DAYS, buildFollowUps, buildQueues, mayNeedFollowUp, missingAttendance,
   type EnrolmentInput, type FollowUp, type MissingAttendance, type QueueItem, type SessionInput,
 } from "./operator-dashboard";
 
@@ -77,14 +77,14 @@ export const getOperatorDashboard = createServerFn({ method: "GET" })
     // Enrolments per offering (attendance denominator) and the follow-up inputs.
     const activeByOffering = new Map<string, number>();
     for (const e of enrols) if (e.enrolment_status !== "withdrawn") activeByOffering.set(e.course_offering_id, (activeByOffering.get(e.course_offering_id) ?? 0) + 1);
+    // Completion decisions (one row per enrolment) for all: a remedial decision can follow
+    // an enrolment already marked completed. Learning activity (many rows per enrolment)
+    // is read below only for the enrolments that can still need a follow-up.
     const enrolIds = enrols.map((e) => e.id);
-    const [records, progress, reviews] = await Promise.all([
+    const [records, reviews] = await Promise.all([
       sessions.length
         ? safe(() => byIds<{ session_id: string }>(sessions.map((s) => s.id), "session_id", () => db.from("attendance_records").select("id, session_id")))
         : Promise.resolve([] as Array<{ session_id: string }>),
-      enrolIds.length
-        ? safe(() => byIds<{ enrolment_id: string; updated_at: string }>(enrolIds, "enrolment_id", () => db.from("progress_records").select("id, enrolment_id, updated_at")))
-        : Promise.resolve([] as Array<{ enrolment_id: string; updated_at: string }>),
       enrolIds.length
         ? safe(() => byIds<{ enrolment_id: string; status: string; decision_note: string | null; decided_at: string | null }>(enrolIds, "enrolment_id", () =>
             db.from("course_completions").select("id, enrolment_id, status, decision_note, decided_at")))
@@ -103,10 +103,8 @@ export const getOperatorDashboard = createServerFn({ method: "GET" })
       enrolled: activeByOffering.get(s.course_offering_id) ?? 0,
     }));
 
-    const lastActivity = new Map<string, string>();
-    for (const p of progress) if (!lastActivity.has(p.enrolment_id) || p.updated_at > lastActivity.get(p.enrolment_id)!) lastActivity.set(p.enrolment_id, p.updated_at);
     const review = new Map(reviews.map((r) => [r.enrolment_id, r]));
-    const inputs: EnrolmentInput[] = enrols
+    const candidates = enrols
       .map((e) => ({ e, o: one(e.course_offerings) }))
       // Inactivity needs progress records, which only the shared learning engine writes.
       .filter(({ o, e }) => o && (o.learning_engine_version === "shared_v1" || review.get(e.id)?.status === "remedial"))
@@ -116,10 +114,18 @@ export const getOperatorDashboard = createServerFn({ method: "GET" })
         const r = review.get(e.id);
         return {
           enrolmentId: e.id, userId: e.user_id, offeringCode: o!.offering_code, offeringTitle: o!.offering_title,
-          enrolledAt: e.enrolment_date, closesOn, lastActivityAt: lastActivity.get(e.id) ?? null,
+          enrolledAt: e.enrolment_date, closesOn,
           completionStatus: e.completion_status, reviewStatus: r?.status ?? null, reviewNote: r?.decision_note ?? null, reviewDecidedAt: r?.decided_at ?? null,
         };
-      });
+      })
+      .filter((c) => mayNeedFollowUp(c, now));
+    const progress = candidates.length
+      ? await safe(() => byIds<{ enrolment_id: string; updated_at: string }>(candidates.map((c) => c.enrolmentId), "enrolment_id", () =>
+          db.from("progress_records").select("id, enrolment_id, updated_at")))
+      : [];
+    const lastActivity = new Map<string, string>();
+    for (const p of progress) if (!lastActivity.has(p.enrolment_id) || p.updated_at > lastActivity.get(p.enrolment_id)!) lastActivity.set(p.enrolment_id, p.updated_at);
+    const inputs: EnrolmentInput[] = candidates.map((c) => ({ ...c, lastActivityAt: lastActivity.get(c.enrolmentId) ?? null }));
     const followUps = buildFollowUps(inputs, now).slice(0, 300);
 
     // Names (biodata, then profile) and account emails of the people to follow up.

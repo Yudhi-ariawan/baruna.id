@@ -114,6 +114,19 @@ const endOfDayJakarta = (ymd: string) => Date.parse(`${ymd}T23:59:59+07:00`);
  * completion approval, and closed classes are left out (except remedial, which always needs
  * a follow-up). Longest waiting first.
  */
+/**
+ * Can this enrolment appear in the follow-up list? Remedial always; otherwise only while
+ * the participant is still learning (not finished, not waiting for approval, class still
+ * open). The server reads learning activity only for these, so finished and old classes
+ * do not make the dashboard heavier as the years go by.
+ */
+export function mayNeedFollowUp(r: Omit<EnrolmentInput, "lastActivityAt">, now: number): boolean {
+  if (r.reviewStatus === "remedial") return true;
+  const finished = r.completionStatus === "completed" || r.reviewStatus === "pending_review" || r.reviewStatus === "approved";
+  const closed = r.closesOn ? endOfDayJakarta(r.closesOn) < now : false;
+  return !finished && !closed;
+}
+
 export function buildFollowUps(rows: EnrolmentInput[], now: number): FollowUp[] {
   const out: FollowUp[] = [];
   for (const r of rows) {
@@ -122,9 +135,7 @@ export function buildFollowUps(rows: EnrolmentInput[], now: number): FollowUp[] 
       out.push({ ...base, reason: "remedial", days: Math.floor((now - Date.parse(r.reviewDecidedAt ?? r.enrolledAt)) / DAY), note: r.reviewNote });
       continue;
     }
-    const finished = r.completionStatus === "completed" || r.reviewStatus === "pending_review" || r.reviewStatus === "approved";
-    const closed = r.closesOn ? endOfDayJakarta(r.closesOn) < now : false;
-    if (finished || closed) continue;
+    if (!mayNeedFollowUp(r, now)) continue;
     if (!r.lastActivityAt) {
       const days = Math.floor((now - Date.parse(r.enrolledAt)) / DAY);
       if (days >= REMINDER_RULES.notStartedDays) out.push({ ...base, reason: "not_started", days, note: null });

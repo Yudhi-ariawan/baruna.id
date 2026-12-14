@@ -124,10 +124,13 @@ export const getReportPayments = createServerFn({ method: "GET" })
       // Before migration 20261207020000 there are no bills: report zeros.
       if (!/payment_transactions|does not exist|schema cache/i.test(String((e as Error)?.message ?? e))) throw e;
     }
+    // Offering names, 100 ids per request: one `.in()` with every offering that ever had a
+    // bill would outgrow the URL limit and fail the whole section (CATATAN 2eb).
+    const { fetchByIdChunks } = await import("@/lib/supabase/batch.server");
     const ids = [...new Set(rows.map((r) => r.course_offering_id))];
     const offerings = ids.length
-      ? await all<{ id: string; offering_code: string; offering_title: string }>(
-          () => db.from("course_offerings").select("id, offering_code, offering_title").in("id", ids))
+      ? await fetchByIdChunks<{ id: string; offering_code: string; offering_title: string }>(ids, (part, lo, hi) =>
+          db.from("course_offerings").select("id, offering_code, offering_title").in("id", part).order("id").range(lo, hi))
       : [];
     return computePaymentSummary({
       rows: rows.map((r) => ({
