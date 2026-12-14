@@ -15,6 +15,11 @@ let courseId = null, offeringId = null, passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
 const DAY = 86_400_000;
 const ago = (d) => new Date(Date.now() - d * DAY).toISOString();
+// Must match REMINDER_RULES.since in src/lib/notifications/learning-reminders.ts. Progress
+// meant to predate the feature is placed relative to this date, not to "today", so the
+// check does not start failing as the calendar moves on (it did on 14 Dec).
+const REMINDERS_SINCE = Date.parse("2026-12-01T00:00:00+07:00");
+const beforeSince = Math.max(9, Math.ceil((Date.now() - REMINDERS_SINCE) / DAY) + 1);
 const jakartaDate = (ms) => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
 
 const NOTIFS = "/src/lib/notifications/notifications.functions.ts";
@@ -75,12 +80,12 @@ try {
   check(Boolean(dl) && dl.body.includes("Masih 4 dari 4 modul"), `kelas ditutup 5 hari lagi: diingatkan dengan sisa modul (${dl?.title ?? "TIDAK ADA"})`);
   check(!n.some((x) => x.id.startsWith("rem-idle-")), "belum mulai: bukan pengingat tidak aktif");
 
-  console.log("\n== tidak aktif (2 modul selesai 9 hari lalu)");
+  console.log(`\n== tidak aktif (2 modul selesai ${beforeSince} hari lalu, sebelum pengingat aktif)`);
   const b = await persona("b");
-  const eb = await enrol(b, 12);
-  const u1 = await progressAt(eb, "TR-01", 10);
-  await progressAt(eb, "TR-02", 9);
-  check(Math.abs(new Date(u1).getTime() - Date.now() + 10 * DAY) < 60_000, "waktu progres uji tersimpan apa adanya");
+  const eb = await enrol(b, beforeSince + 3);
+  const u1 = await progressAt(eb, "TR-01", beforeSince + 1);
+  await progressAt(eb, "TR-02", beforeSince);
+  check(Math.abs(new Date(u1).getTime() - Date.now() + (beforeSince + 1) * DAY) < 60_000, "waktu progres uji tersimpan apa adanya");
   n = await bell(b);
   const idle = n.find((x) => x.id.startsWith("rem-idle-"));
   check(Boolean(idle) && idle.body.includes("2 dari 4 modul"), `"Sudah 7 hari Anda tidak belajar" dengan progresnya (${idle?.body ?? "TIDAK ADA"})`);
