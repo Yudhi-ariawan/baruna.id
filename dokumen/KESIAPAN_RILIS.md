@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 11 Desember 2026, mencakup pekerjaan sampai 11 Desember)
+# Kesiapan Rilis BARUNA (diperbarui 14 Desember 2026, mencakup pekerjaan sampai 14 Desember)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -138,42 +138,43 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Menu Konsol → Dashboard Operator, untuk Operator, Approver, dan Admin.
   - 6 antrean pekerjaan beserta umur dan tanda terlambat, sesi yang kehadirannya belum dicatat, serta peserta yang perlu ditindaklanjuti (remedial, belum mulai 3 hari, tidak aktif 7 hari; sama dengan pengingat belajar). Ada ekspor CSV.
   - Tanpa migrasi. Bukti: `test:operator-dashboard` 12/12, uji Chrome dengan database asli 9/9 (angka antrean sama dengan database, operator bisa membuka, peserta tidak); `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** Dashboard Operator dibuka operator dengan keterangan "setiap 2 menit", 6 kartu cocok dengan menu tujuannya, kehadiran belum dicatat dan pilihan alasan tindak lanjut sesuai, CSV terunduh, dan peserta tidak bisa membuka.
 - **Audit bom waktu 2dv–2ea (14 Des, CATATAN_PERBAIKAN 2eb):**
   - Laporan Manajemen tidak lagi memuat ulang seluruh tabel setiap 30 detik; Dashboard Operator memuat ulang tiap 2 menit dan hanya membaca progres peserta yang masih belajar; indikator pembayaran tidak gagal saat program bertagihan lebih dari 100.
   - Terbuka: popup saran menyala otomatis saat migrasi dijalankan di `main` (dimatikan lewat migrasi baru setelah uji internal).
   - Tanpa migrasi. Bukti: `test:operator-dashboard` 14/14, `test:report-payments` 18/18, uji Chrome Dashboard Operator 9/9; `tsc` dan `build` lulus.
+  - **Sudah diuji manual oleh pemilik proyek (14 Des)** bersama 2dy, 2dz, dan 2ea: laporan tidak dimuat ulang sendiri, Dashboard Operator diperbarui tiap 2 menit.
 - **Filter satu program di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dz):**
   - Pilihan "Program" di samping periode menyaring indikator Academy, rincian program, dan pembayaran ke satu Course Offering.
   - Bagian yang tidak terkait satu program disembunyikan, dengan keterangan dan tombol "Tampilkan semua program". CSV mencantumkan programnya.
   - Tanpa migrasi. Bukti: `test:management-report` 25/25, `test:report-sections` 19/19, `test:report-payments` 18/18, uji Chrome dengan database asli 8/8; `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** program "Uji Berbagi Biaya Angkatan 1" menampilkan keterangan biru, bagian non-program tersembunyi, 2 tagihan dan 1 baris rincian program; program tanpa tagihan menunjukkan 0; CSV memuat baris Program; "Tampilkan semua program" mengembalikan semua bagian.
 - **Indikator pembayaran di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dy):**
   - Konsol Kurasi → Laporan Manajemen kini punya bagian **Pembayaran**.
   - Dalam periode: tagihan terbit, bukti dikirim, diverifikasi, ditolak, dibatalkan, nominal, dan median waktu verifikasi.
   - Saat ini: belum dibayar, menunggu verifikasi (termasuk yang lebih dari 2 hari), dan nominal belum lunas.
   - Rincian per pembayar, per tujuan, dan per program, plus CSV.
   - Tanpa migrasi. Bukti: `test:report-payments` 18/18, `test:report-sections` 19/19, uji Chrome dengan database asli 3/3; `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** bagian Pembayaran sama dengan Konsol → Tagihan → Rekonsiliasi pada periode yang sama, dan CSV terbuka rapi di Excel.
 - **Temuan uji beberapa laptop kantor (11 Des, CATATAN_PERBAIKAN 2dx):**
   - Jawaban kuis sela yang sudah dipilih kini pulih setelah refresh (disimpan di browser sampai dikirim).
   - Satu permintaan yang menggantung tidak lagi menahan pemutar ("Memuat soal…" lama, posisi tercatat berhenti): browser dan server kini memakai batas waktu, dan panggilan yang aman diulang dicoba lagi.
   - Setelah biodata tersimpan, tombol "Lanjut ke Pelatihan" ada di samping tombol Simpan dan halaman bergulir ke pesan berhasil.
   - Tampilan popup saran diperbarui secara formal (skala 1–5 berlabel, tombol pilihan, "Nanti saja"), dan Konsol menampilkan rata-rata, kategori, serta sebaran penilaian. Tampilan kuis sela tetap seperti semula.
   - Tanpa migrasi. Bukti: uji Chrome 8/8 (refresh di tengah kuis sela) + pemeriksaan ulang 9/9; `test:rpc-retry` 12/12; `test:interactive-video` 51/51; `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** jawaban kuis sela pulih setelah refresh dan tidak muncul lagi setelah lulus, tombol "Lanjut ke Pelatihan" ada di samping Simpan biodata, dan popup saran tampil formal (skala 1–5 berlabel, tanpa emoji).
 - **Popup saran saat menunggu sertifikat dan pencarian admin otomatis (11 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dw):**
   - Selama menunggu persetujuan sertifikat, peserta diajak memberi saran tentang LMS (website masih tahap pengembangan). Saran tersimpan atas nama dan email akun yang login, lalu dibaca dan diekspor CSV di Konsol Kurasi → Peserta → **Saran Uji Coba** (menu sementara).
   - Popup dinyalakan/dimatikan dari menu itu (Approver/Admin). Setelah uji internal selesai, cukup klik "Matikan popup".
   - Mengisi saran tidak wajib: cukup pilih penilaian untuk mengirim, atau tutup popup. Migrasi `20261211020000` (pengecek baris 114) sudah dijalankan 11 Des; `test:lms-feedback-live` 20/20.
   - Pencarian di Portal Admin → Users berjalan otomatis saat mengetik.
   - Migrasi `20261211010000` (pengecek baris 113) sudah dijalankan 11 Des. Bukti: `test:lms-feedback` 17/17, `test:lms-feedback-live` **18/18**, uji Chrome 9/9 (popup "Dikirim sebagai" nama + email, menu Konsol, matikan popup); `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** popup muncul sendiri dengan "Dikirim sebagai" nama dan email akun, kirim tanpa penilaian ditolak, "Nanti saja" menutup tanpa mengirim, popup tetap terbuka saat sertifikat terbit, saran tampil di Saran Uji Coba (rata-rata, sebaran, CSV), dan pencarian Portal Admin → Users menyaring sendiri saat mengetik.
 - **Status "menunggu keputusan" berubah sendiri tanpa refresh (10 Des, permintaan pemilik proyek, CATATAN_PERBAIKAN 2dv):**
   - Diaudit satu per satu: sertifikat modul, pembayaran, Request a Training, permintaan layanan expert, lamaran expert dan trainer, modul yang diajukan trainer, permintaan peran, kiriman Knowledge Hub, draf ke reviewer, serta pendaftaran (cadangan bila Realtime diblokir jaringan).
   - Halaman yang menampilkan status menunggu mengecek ulang tiap 15 detik dan berhenti sendiri setelah keputusan datang. Lonceng notifikasi juga memuat ulang status di halaman terbuka setiap ada notifikasi baru. Isi ruang belajar tidak ikut dimuat ulang.
   - Tanpa migrasi. Bukti: `test:live-refresh` 20/20; uji Chrome 7/7 (sertifikat muncul sendiri 15,7 detik setelah disetujui, tanpa muat ulang); `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** sertifikat modul dan permintaan peran berubah sendiri dalam ±15 detik setelah diputus akun lain, tanpa menekan refresh.
 - **Simulasi 30 penonton video interaktif serentak (10 Des, CATATAN_PERBAIKAN 2du):**
   - Salinan modul tes asli (video YouTube 5:41, 2 titik kuis × 5 soal, kuis akhir 10 soal) lewat build produksi di laptop: 30 peserta menonton sampai selesai, termasuk yang salah jawab, refresh, laptop tertutup 60 detik, dan laptop mati saat kuis akhir.
   - Percobaan pertama: hasil akhir benar, tetapi 5 dari 2012 permintaan gagal karena koneksi laptop ke Supabase sempat tersendat, dan 1 peserta ditarik mundur di titik kuis. Sudah diperbaiki: server mengulang otomatis panggilan yang aman diulang, dan pemutar menunggu sinkron di titik kuis.
