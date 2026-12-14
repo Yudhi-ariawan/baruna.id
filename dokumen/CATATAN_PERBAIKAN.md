@@ -2227,7 +2227,7 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 
 **Latar:** Beranda Konsol hanya menampilkan menu beserta jumlah antrean. Slide 22–24 dan 46 memberi operator tugas harian: cek kelengkapan pendaftaran, catat kehadiran, pantau progres, **tindak lanjut peserta bermasalah**, dan verifikasi bukti bayar. Kurikulum 3.4 hari 4 meminta dashboard operator beserta ekspor laporan.
 
-**Yang dibuat (tanpa migrasi, hanya membaca):** menu **Konsol Kurasi → Ringkasan → Dashboard Operator** (`/governance/operations`) untuk Operator, Approver, dan Admin (aturan peran sama dengan Laporan Manajemen). Diperbarui otomatis tiap 30 detik.
+**Yang dibuat (tanpa migrasi, hanya membaca):** menu **Konsol Kurasi → Ringkasan → Dashboard Operator** (`/governance/operations`) untuk Operator, Approver, dan Admin (aturan peran sama dengan Laporan Manajemen). Diperbarui otomatis tiap 30 detik (sejak 2eb: tiap 2 menit).
 
 1. **Antrean pekerjaan**, 6 kartu. Setiap kartu menunjukkan jumlah, siapa yang bertindak, umur yang terlama, jumlah yang terlambat, dan tautan ke menunya:
    - bukti bayar menunggu verifikasi;
@@ -2269,7 +2269,7 @@ Diperiksa: refresh otomatis (2dv), popup saran (2dw/2dx), indikator pembayaran (
 
 **Diperbaiki:**
 - **Laporan Manajemen memuat ulang semua tabel setiap 30 detik.** Kunci query `["governance", …]` mewarisi refresh 30 detik Konsol, padahal bagian kinerja layanan, rincian program, dan pembayaran membaca seluruh tabel sumbernya. Tab yang dibiarkan terbuka seharian akan menghabiskan egress Supabase seiring data tumbuh. Sekarang laporan tidak di-refresh berkala (`refetchInterval: false`); angka baru tetap dimuat saat filter diubah atau tab dibuka lagi setelah 1 menit.
-- **Dashboard Operator membaca catatan progres semua pendaftaran, setiap 30 detik.** Sekarang catatan progres hanya dibaca untuk pendaftaran yang masih bisa perlu ditindaklanjuti (`mayNeedFollowUp`: belum selesai, tidak menunggu persetujuan, kelas belum ditutup, atau remedial), memakai aturan yang sama dengan daftar tindak lanjut. Selang refresh menjadi 2 menit.
+- **Dashboard Operator membaca catatan progres semua pendaftaran, setiap 30 detik.** Sekarang catatan progres hanya dibaca untuk pendaftaran yang masih bisa perlu ditindaklanjuti (`mayNeedFollowUp`: belum selesai, tidak menunggu persetujuan, kelas belum ditutup, atau remedial), memakai aturan yang sama dengan daftar tindak lanjut. Selang refresh menjadi 2 menit, dan keterangan di halaman ikut diubah.
 - **Indikator pembayaran gagal bila lebih dari ±100 program pernah punya tagihan.** Nama program diambil dengan satu `.in("id", …)` berisi semua id, yang akan melewati batas panjang alamat. Sekarang dipecah 100 id per permintaan (`fetchByIdChunks`).
 - **Uji `test:learning-reminders-live` membusuk seiring tanggal** (commit 6fb27cc): progres "9 hari lalu" sudah sesudah tanggal aktif pengingat (1 Des), sehingga tonggak memang diumumkan. Tanggal uji kini dihitung dari tanggal aktif fitur.
 

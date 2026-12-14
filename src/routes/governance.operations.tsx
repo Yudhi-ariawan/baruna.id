@@ -54,7 +54,7 @@ function OperatorDashboardPage() {
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Pekerjaan yang menunggu hari ini, sesi yang kehadirannya belum dicatat, dan peserta yang perlu ditindaklanjuti
-            (Slide 22–24 dan 46, lajur Admin Console / Operator). Angka diperbarui otomatis setiap 30 detik.
+            (Slide 22–24 dan 46, lajur Admin Console / Operator). Angka diperbarui otomatis setiap 2 menit.
           </p>
         </div>
         <div className="flex gap-2">
