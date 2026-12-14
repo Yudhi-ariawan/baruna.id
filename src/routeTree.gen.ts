@@ -102,6 +102,7 @@ import { Route as GovernanceFeedbackRouteImport } from './routes/governance.feed
 import { Route as GovernanceLearningProgressRouteImport } from './routes/governance.learning-progress'
 import { Route as GovernanceMasterDataRouteImport } from './routes/governance.master-data'
 import { Route as GovernanceModulesRouteImport } from './routes/governance.modules'
+import { Route as GovernanceOperationsRouteImport } from './routes/governance.operations'
 import { Route as GovernancePublicationsRouteImport } from './routes/governance.publications'
 import { Route as GovernancePublishingRouteImport } from './routes/governance.publishing'
 import { Route as GovernanceQueueRouteImport } from './routes/governance.queue'
@@ -630,6 +631,11 @@ const GovernanceModulesRoute = GovernanceModulesRouteImport.update({
   path: '/modules',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceOperationsRoute = GovernanceOperationsRouteImport.update({
+  id: '/operations',
+  path: '/operations',
+  getParentRoute: () => GovernanceRoute,
+} as any)
 const GovernancePublicationsRoute = GovernancePublicationsRouteImport.update({
   id: '/publications',
   path: '/publications',
@@ -1026,6 +1032,7 @@ export interface FileRoutesByFullPath {
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
   '/governance/modules': typeof GovernanceModulesRoute
+  '/governance/operations': typeof GovernanceOperationsRoute
   '/governance/publications': typeof GovernancePublicationsRoute
   '/governance/publishing': typeof GovernancePublishingRoute
   '/governance/queue': typeof GovernanceQueueRoute
@@ -1169,6 +1176,7 @@ export interface FileRoutesByTo {
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
   '/governance/modules': typeof GovernanceModulesRoute
+  '/governance/operations': typeof GovernanceOperationsRoute
   '/governance/publications': typeof GovernancePublicationsRoute
   '/governance/publishing': typeof GovernancePublishingRoute
   '/governance/queue': typeof GovernanceQueueRoute
@@ -1322,6 +1330,7 @@ export interface FileRoutesById {
   '/governance/learning-progress': typeof GovernanceLearningProgressRoute
   '/governance/master-data': typeof GovernanceMasterDataRoute
   '/governance/modules': typeof GovernanceModulesRoute
+  '/governance/operations': typeof GovernanceOperationsRoute
   '/governance/publications': typeof GovernancePublicationsRoute
   '/governance/publishing': typeof GovernancePublishingRoute
   '/governance/queue': typeof GovernanceQueueRoute
@@ -1476,6 +1485,7 @@ export interface FileRouteTypes {
     | '/governance/learning-progress'
     | '/governance/master-data'
     | '/governance/modules'
+    | '/governance/operations'
     | '/governance/publications'
     | '/governance/publishing'
     | '/governance/queue'
@@ -1619,6 +1629,7 @@ export interface FileRouteTypes {
     | '/governance/learning-progress'
     | '/governance/master-data'
     | '/governance/modules'
+    | '/governance/operations'
     | '/governance/publications'
     | '/governance/publishing'
     | '/governance/queue'
@@ -1771,6 +1782,7 @@ export interface FileRouteTypes {
     | '/governance/learning-progress'
     | '/governance/master-data'
     | '/governance/modules'
+    | '/governance/operations'
     | '/governance/publications'
     | '/governance/publishing'
     | '/governance/queue'
@@ -2523,6 +2535,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernanceModulesRouteImport
       parentRoute: typeof GovernanceRoute
     }
+    '/governance/operations': {
+      id: '/governance/operations'
+      path: '/operations'
+      fullPath: '/governance/operations'
+      preLoaderRoute: typeof GovernanceOperationsRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
     '/governance/publications': {
       id: '/governance/publications'
       path: '/publications'
@@ -3189,6 +3208,7 @@ interface GovernanceRouteChildren {
   GovernanceLearningProgressRoute: typeof GovernanceLearningProgressRoute
   GovernanceMasterDataRoute: typeof GovernanceMasterDataRoute
   GovernanceModulesRoute: typeof GovernanceModulesRoute
+  GovernanceOperationsRoute: typeof GovernanceOperationsRoute
   GovernancePublicationsRoute: typeof GovernancePublicationsRoute
   GovernancePublishingRoute: typeof GovernancePublishingRoute
   GovernanceQueueRoute: typeof GovernanceQueueRoute
@@ -3219,6 +3239,7 @@ const GovernanceRouteChildren: GovernanceRouteChildren = {
   GovernanceLearningProgressRoute: GovernanceLearningProgressRoute,
   GovernanceMasterDataRoute: GovernanceMasterDataRoute,
   GovernanceModulesRoute: GovernanceModulesRoute,
+  GovernanceOperationsRoute: GovernanceOperationsRoute,
   GovernancePublicationsRoute: GovernancePublicationsRoute,
   GovernancePublishingRoute: GovernancePublishingRoute,
   GovernanceQueueRoute: GovernanceQueueRoute,

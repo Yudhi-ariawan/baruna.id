@@ -134,6 +134,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Dashboard Operator (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2ea):**
+  - Menu Konsol → Dashboard Operator, untuk Operator, Approver, dan Admin.
+  - 6 antrean pekerjaan beserta umur dan tanda terlambat, sesi yang kehadirannya belum dicatat, serta peserta yang perlu ditindaklanjuti (remedial, belum mulai 3 hari, tidak aktif 7 hari; sama dengan pengingat belajar). Ada ekspor CSV.
+  - Tanpa migrasi. Bukti: `test:operator-dashboard` 12/12, uji Chrome dengan database asli 9/9 (angka antrean sama dengan database, operator bisa membuka, peserta tidak); `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Filter satu program di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dz):**
   - Pilihan "Program" di samping periode menyaring indikator Academy, rincian program, dan pembayaran ke satu Course Offering.
   - Bagian yang tidak terkait satu program disembunyikan, dengan keterangan dan tombol "Tampilkan semua program". CSV mencantumkan programnya.

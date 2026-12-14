@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import {
   BookOpen,
+  ClipboardCheck,
   ClipboardList,
   Database,
   FileText,
@@ -110,6 +111,8 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
     { group: "Ringkasan", items: items([
       { label: "Beranda Konsol", to: "/governance", icon: LayoutDashboard, exact: true },
       // Slide 8/14 and kurikulum 3.4: period report with export (Feature Gap Matrix A11).
+      // Kurikulum 3.4 hari 4 (CATATAN 2ea): today's queues and participants to follow up.
+      menus.reports?.read && { label: "Dashboard Operator", to: "/governance/operations", icon: ClipboardCheck },
       menus.reports?.read && { label: "Laporan Manajemen", to: "/governance/reports", icon: BarChart3 },
     ]) },
     { group: "Expert", items: experts },

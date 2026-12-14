@@ -92,6 +92,7 @@
     "test:live-refresh": "node scripts/test-live-refresh.mjs",
     "test:lms-feedback": "node scripts/test-lms-feedback.mjs",
     "test:report-payments": "node scripts/test-report-payments.mjs",
+    "test:operator-dashboard": "node scripts/test-operator-dashboard.mjs",
     "test:lms-feedback-live": "node --env-file-if-exists=.env scripts/test-lms-feedback-live.mjs",
     "test:quiz-scores-csv": "node scripts/test-quiz-scores-csv.mjs",
     "test:quiz-session-live": "node --env-file-if-exists=.env scripts/test-quiz-session-live.mjs",

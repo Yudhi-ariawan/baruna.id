@@ -2220,6 +2220,47 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
   - Program lain tanpa tagihan menampilkan 0, jadi benar-benar tersaring.
   - Tombol "Tampilkan semua program" mengembalikan semua bagian.
 - `tsc` dan `build` lulus.
+
+---
+
+## 2ea. Dashboard Operator (14 Des; kurikulum 3.4 hari 4, Slide 22–24 dan 46 lajur "Admin Console / Operator")
+
+**Latar:** Beranda Konsol hanya menampilkan menu beserta jumlah antrean. Slide 22–24 dan 46 memberi operator tugas harian: cek kelengkapan pendaftaran, catat kehadiran, pantau progres, **tindak lanjut peserta bermasalah**, dan verifikasi bukti bayar. Kurikulum 3.4 hari 4 meminta dashboard operator beserta ekspor laporan.
+
+**Yang dibuat (tanpa migrasi, hanya membaca):** menu **Konsol Kurasi → Ringkasan → Dashboard Operator** (`/governance/operations`) untuk Operator, Approver, dan Admin (aturan peran sama dengan Laporan Manajemen). Diperbarui otomatis tiap 30 detik.
+
+1. **Antrean pekerjaan**, 6 kartu. Setiap kartu menunjukkan jumlah, siapa yang bertindak, umur yang terlama, jumlah yang terlambat, dan tautan ke menunya:
+   - bukti bayar menunggu verifikasi;
+   - permintaan pelatihan menunggu cek kelengkapan;
+   - pendaftaran menunggu keputusan;
+   - kelulusan Course Offering menunggu persetujuan;
+   - sertifikat modul mandiri menunggu persetujuan;
+   - pendaftaran diminta perbaikan tetapi belum dikirim ulang peserta.
+
+   Terlambat berarti menunggu lebih dari 2 hari, kecuali perbaikan pendaftaran yang dihitung terlambat setelah 7 hari.
+2. **Kehadiran belum dicatat:** sesi 30 hari terakhir yang sudah lewat, punya peserta, dan jumlah catatan kehadirannya masih kurang dari jumlah peserta. Ada tautan "Catat" ke menu Kehadiran.
+3. **Peserta perlu ditindaklanjuti** (Slide 23), dengan pilihan alasan:
+   - **Diminta remedial:** selalu tampil, beserta catatannya.
+   - **Belum mulai belajar:** belum ada aktivitas 3 hari sejak terdaftar.
+   - **Tidak aktif:** tidak ada aktivitas 7 hari.
+
+   Ambang 3 dan 7 hari sama dengan pengingat belajar di lonceng (`REMINDER_RULES`), jadi peserta yang mendapat pengingat juga muncul di sini. Yang sudah selesai, sedang menunggu atau sudah mendapat persetujuan kelulusan, dan kelas yang sudah ditutup tidak ditampilkan. Nama diambil dari biodata lalu profil, dan email dari akun.
+4. **Unduh CSV** berisi antrean, sesi yang belum dicatat, dan daftar tindak lanjut.
+
+**Berkas:**
+- `src/lib/governance/operator-dashboard.ts`: fungsi murni `buildQueues`, `missingAttendance`, `buildFollowUps`, dan `operatorCsvLines`.
+- `operator-dashboard.functions.ts`: membaca daftar id per 100 (`fetchByIdChunks`), mengambil email 20 akun per gelombang, dan menganggap tabel yang belum dimigrasi sebagai antrean kosong.
+- `governance.operations.tsx`.
+
+**Batasan:** tindak lanjut baru untuk Course Offering yang memakai mesin belajar bersama (yang menulis `progress_records`). Modul mandiri dan Full Training belum termasuk.
+
+**Uji:**
+- `test:operator-dashboard` **12/12**: urutan dan umur antrean, ambang terlambat 2 dan 7 hari, siapa yang bertindak, aturan sesi kehadiran, aturan tindak lanjut (remedial tetap tampil walau kelas ditutup; selesai, menunggu persetujuan, dan kelas tutup dilewati), urutan daftar, dan CSV.
+- **Uji Chrome** dengan database asli dan akun sementara: **9/9**.
+  - Admin membuka halaman, dan menunya ada di sidebar. 6 kartu tampil.
+  - Angka pendaftaran menunggu (1), bukti bayar menunggu (0), dan sertifikat modul menunggu (0) sama dengan database.
+  - Operator bisa membuka; peserta biasa tidak.
+- `tsc` dan `build` lulus.
 ---
 
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)
