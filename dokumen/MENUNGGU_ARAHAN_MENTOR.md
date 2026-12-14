@@ -90,6 +90,8 @@ Kondisi di bawah diperiksa langsung ke kode dan database intern-update (16 Nov).
 3. Pembayaran lewat **SIMPONI** langsung, atau bukti bayar diunggah lalu diverifikasi manual oleh operator?
 4. Bolehkah sertifikat terbit sebelum lunas? Slide 22 dan 24 menyebut pembayaran "tidak menentukan kelulusan", sedangkan aturan database sekarang menahan sertifikat.
 5. (Dicatat 7 Des, CATATAN_PERBAIKAN 2dj) Saat tarif ditetapkan: apakah tagihan yang sudah lunas tanpa nominal perlu diisi nominalnya kemudian (sekarang dikunci setelah lunas)? Apakah nomor tagihan wajib berurutan tanpa celah, atau cukup kode billing SIMPONI?
+6. (Dicatat 14 Des, dokumen Kesiapan Integrasi PNBP, kurikulum 3.3 hari 5) **Kode satker dan akun penerimaan PNBP** untuk jasa pelatihan BPPSDM KP, serta **identitas wajib bayar** yang disyaratkan SIMPONI (NIK, NPWP, nama instansi), terutama bila pembayarnya institusi atau sponsor.
+7. (Dicatat 14 Des) Mode integrasi yang dituju: cukup **semi-manual** (operator membuat kode billing di SIMPONI, BARUNA mencatat kode billing dan NTPN; perkiraan 1 migrasi), atau **otomatis lewat API SIMPONI** (butuh pengajuan akses ke Kemenkeu)? Dan apakah program gratis perlu **persetujuan tarif nol** resmi (kosakata `zero_tariff_approved` sudah ada di database tetapi belum dipakai)?
 
 **Ukuran:** versi tanpa SIMPONI (tarif, tagihan, unggah bukti, verifikasi operator) kira-kira 3–4 migrasi dan 4–5 halaman; integrasi SIMPONI terpisah dan butuh kredensial Kemenkeu. Terkait butir 12(c) dan Daftar kerja no. 2 (Pembayaran).
 
