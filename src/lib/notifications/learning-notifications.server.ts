@@ -8,6 +8,7 @@
 import type { InAppNotification } from "./notifications.functions";
 import { enrollmentKind, enrollmentLearnUrl, enrollmentPageUrl } from "@/lib/learning/enrollment-target";
 import { resolveFullTrainingIds, resolveOfferingIds } from "@/lib/learning/offering-ids.server";
+import { enrollmentReceipt, PROPOSAL_NOTICES_SINCE } from "./proposal-notifications";
 
 type RawNotif = InAppNotification & { subjectId: string };
 
@@ -17,6 +18,8 @@ const ENROLLMENT_EVENTS = {
   course_enrollment_approved: "approved",
   course_enrollment_rejected: "rejected",
   course_enrollment_revision_requested: "revision_requested",
+  // Receipt of the application or its corrected version (gap G4, CATATAN 2ec).
+  course_enrollment_requested: "received",
 } as const;
 
 /**
@@ -38,7 +41,13 @@ export async function buildEnrollmentDecisionNotifications(userId: string): Prom
     .limit(100);
   if (error) throw new Error(error.message);
   type Row = { id: string; event_type: keyof typeof ENROLLMENT_EVENTS; entity_id: string | null; after_data: Record<string, unknown> | null; created_at: string };
-  const rows = ((data ?? []) as Row[]).filter((r) => r.entity_id);
+  // Receipts only from when they went live, so older applications do not show up as unread.
+  const receiptsSince = new Date(PROPOSAL_NOTICES_SINCE).getTime();
+  const all = ((data ?? []) as Row[]).filter((r) => r.entity_id);
+  const rows = all.filter((r) => r.event_type !== "course_enrollment_requested" || new Date(r.created_at).getTime() >= receiptsSince);
+  /** An earlier application for the same course = this one is a corrected resubmission. */
+  const isResubmission = (r: Row) =>
+    all.some((o) => o.event_type === "course_enrollment_requested" && o.entity_id === r.entity_id && o.created_at < r.created_at);
 
   // Offering code, or (older applications) offering title -> its code.
   const ids = rows.map((r) => r.entity_id as string);
@@ -54,6 +63,21 @@ export async function buildEnrollmentDecisionNotifications(userId: string): Prom
     const title = String(r.after_data?.course_title ?? "").trim() || "Pelatihan BARUNA";
     const note = String(r.after_data?.decision_notes ?? "").trim();
     const what = kind === "offering" ? "course" : kind === "program" ? "program" : "modul";
+    if (status === "received") {
+      const receipt = enrollmentReceipt(title, isResubmission(r));
+      return {
+        id: `enrollment-${r.id}`,
+        subjectId: `enrollment-${courseId}`,
+        type: "info" as const,
+        title: receipt.title,
+        body: receipt.body,
+        subjectKind: kind === "module" ? ("module" as const) : ("other" as const),
+        subjectTitle: title,
+        targetUrl: enrollmentPageUrl(target, kind),
+        createdAt: r.created_at,
+        actorName: "BARUNA Academy",
+      };
+    }
     const content =
       status === "approved"
         ? {

@@ -29,7 +29,10 @@ async function bell(p) {
 const row = async (id) => (await svc.from("expert_service_requests").select("updated_at").eq("id", id).single()).data;
 const act = async (a, id, action, extra = {}) => a.c.rpc("admin_service_request_transition", { _request_id: id, _action: action, _expected_updated_at: (await row(id)).updated_at, _message: extra.message ?? null, _expert_id: extra.expertId ?? null, _completion: null });
 // #4b (migration 20261123040000): proposal by one person, approval by another.
-const propose = async (a, id, expertId) => a.c.rpc("service_request_propose_candidates", { _request_id: id, _candidates: [{ expertId, reason: "Keahlian sesuai topik seminar" }], _starts_on: "2026-12-10", _ends_on: "2026-12-10", _expected_updated_at: (await row(id)).updated_at, _note: null });
+// Activity date 30 days ahead (WIB), not a fixed date: the RPC rejects past dates, and the
+// fixed "2026-12-10" made this test fail from 11 Dec on (CATATAN 2ec).
+const ACTIVITY_ON = new Date(Date.now() + 30 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+const propose = async (a, id, expertId) => a.c.rpc("service_request_propose_candidates", { _request_id: id, _candidates: [{ expertId, reason: "Keahlian sesuai topik seminar" }], _starts_on: ACTIVITY_ON, _ends_on: ACTIVITY_ON, _expected_updated_at: (await row(id)).updated_at, _note: null });
 const decide = async (a, id, decision, note = null) => {
   const { data: req } = await svc.from("expert_service_requests").select("updated_at, assignment_round").eq("id", id).single();
   const { data: c } = await svc.from("expert_assignment_candidates").select("id").eq("request_id", id).eq("round", req.assignment_round).limit(1).single();

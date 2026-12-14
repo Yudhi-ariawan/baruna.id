@@ -2263,6 +2263,42 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ec. Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran: celah G2–G4 ditutup (14 Des; kurikulum 3.2 "Trigger Rules", Slide 13)
+
+**Latar:** inventaris pemicu 3.2 (RANCANGAN_NOTIFIKASI bagian 3) menyisakan tiga celah yang tidak menunggu keputusan siapa pun:
+- **G2:** penyusun draf Program Academy (Master Course, Course Offering) tidak diberi tahu keputusan atas drafnya; hanya penyetuju yang mendapat lencana.
+- **G3:** pengusul draf CMS (halaman, formulir, menu navigasi) dan usulan perubahan Data Master juga tidak diberi tahu.
+- **G4:** peserta tidak mendapat tanda terima saat mengirim pendaftaran, padahal permintaan expert sudah punya.
+
+Slide 13: setiap perubahan status memberi notifikasi kepada yang mengajukan.
+
+**Yang dibuat (tanpa migrasi, hanya membaca):**
+- `src/lib/notifications/proposal-notifications.ts` (fungsi murni) dan `proposal-notifications.server.ts` (pemuat), dipasang di `listMyNotifications`.
+- **G2 dan G3, draf:** keputusan dibaca dari `governance_audit_log` (`program_draft_*` dan `cms_draft_*`: disetujui, diminta perbaikan, ditolak) untuk draf yang dibuat atau dikirim pengguna itu. Karena dibaca dari log, setiap keputusan tetap di riwayat: permintaan perbaikan masih tampil setelah draf dikirim ulang dan diputus lagi.
+  - Isinya: judul draf, catatan penyetuju, dan tautan ke draf di Konsol (`/governance/programs/<id>`, `/governance/cms/<id>`).
+  - Hanya pembuat/pengirim draf yang menerima; penyetuju tidak.
+- **G3, Data Master:** usulan operator yang disetujui atau ditolak (`master_data_change_requests`), beserta alasannya, dengan tautan ke Data Master.
+- **G4:** notifikasi pendaftaran kini juga membaca `course_enrollment_requested`, yang sudah ditulis `course_enrollment_apply` setiap kali pendaftaran atau perbaikannya dikirim.
+  - Pertama kali: "Pendaftaran diterima …". Kiriman berikutnya untuk course yang sama: "Perbaikan pendaftaran diterima …".
+  - Keduanya menunggu keputusan admin, dengan tautan ke halaman course.
+- **Batas waktu mulai** `PROPOSAL_NOTICES_SINCE` = 14 Des 2026. Keputusan dan pendaftaran lama tidak diumumkan, sehingga pengguna tidak mendapati puluhan notifikasi lama belum dibaca (di database ada 59 keputusan program dan 207 keputusan CMS dari uji sebelumnya).
+- Bahasa formal, tanpa emoji. Satu sumber yang gagal tidak menyembunyikan sumber lain di lonceng.
+
+**Perbaikan uji yang ditemukan sekalian:**
+- `test:service-request-notifications`: tanggal kegiatan ditulis mati "2026-12-10" sehingga ditolak sebagai tanggal lampau sejak 11 Des (bom waktu di uji). Kini 30 hari dari hari ini (WIB).
+- `test:participant-dashboard`: menghitung keputusan dan tanda terima terpisah (+1 cek), dan memuat modul berkas dokumen lebih dulu supaya lulus juga di server dev yang baru dinyalakan (sebelumnya `<!doctype html>`).
+
+**Uji:**
+- `test:proposal-notifications` **18/18**: isi tiap keputusan, riwayat revisi lalu persetujuan, judul (Master Course, Course Offering, halaman, menu tanpa judul, formulir tanpa judul, judul panjang), tautan, batas waktu mulai, tanggal rusak, tanda terima pertama dan perbaikan, bahasa formal.
+- `test:proposal-notifications-live` **18/18** lewat lonceng dengan RPC asli (semua keputusan berupa tolak atau minta perbaikan, jadi tidak ada yang tayang atau diterapkan; data uji tersisa 0):
+  - Master Course diminta perbaikan, dikirim ulang, lalu ditolak menghasilkan dua notifikasi yang terbaru di atas, dan penyetuju tidak menerima;
+  - halaman CMS ditolak; usulan Data Master ditolak;
+  - tanda terima lalu tanda terima perbaikan, hanya untuk pendaftarnya.
+- Regresi lonceng: `test:participant-dashboard` 31/31, `test:service-request-notifications` 18/18, `test:live-notifications` 14/14, `test:role-requests` 31/31, `test:module-certificate-live` 33/33, `test:payment-proof-live` 44/44, `test:learning-reminders-live` 11/11, `test:notification-outcome` 14/14.
+- `tsc` dan `build` lulus.
+
+---
+
 ## 2eb. Audit bom waktu 2dv–2ea: beban baca yang tumbuh, batas alamat, dan uji yang membusuk (14 Des; permintaan pemilik proyek)
 
 Diperiksa: refresh otomatis (2dv), popup saran (2dw/2dx), indikator pembayaran (2dy), filter program (2dz), Dashboard Operator (2ea), serta uji-uji Bulan 3. Data sekarang masih kecil (7 pendaftaran, 8 catatan progres), jadi tidak ada yang rusak hari ini; temuan di bawah akan terasa saat data bertambah.

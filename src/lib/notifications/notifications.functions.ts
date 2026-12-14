@@ -20,6 +20,7 @@ import { buildRoleRequestNotifications } from "./access-notifications.server";
 import { buildPaymentNotifications, buildPaymentStaffNotifications } from "./payment-notifications.server";
 import { buildTrainingRequestOutcomeNotifications } from "./training-request-outcome-notifications.server";
 import { buildLearningReminderNotifications } from "./learning-reminder-notifications.server";
+import { buildProposalNotifications } from "./proposal-notifications.server";
 import { buildServiceRequestAdminNotifications, type ServiceLaneRoles } from "./service-request-admin-notifications.server";
 
 export type InAppNotification = {
@@ -497,7 +498,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
     };
 
     // A failure in one source must not hide the others.
-    const [review, services, trainerApps, statusSteps, assignments, staff, moduleUpdates, completions, enrollments, roleRequests, serviceAdmin, requestOutcomes, reminders, payments, reads] = await Promise.all([
+    const [review, services, trainerApps, statusSteps, assignments, staff, moduleUpdates, completions, enrollments, roleRequests, serviceAdmin, requestOutcomes, reminders, payments, proposals, reads] = await Promise.all([
       buildReviewNotifications(context.userId).catch(() => ({ raw: [] as RawNotif[], legacyReadIds: [] as string[] })),
       buildServiceRequestNotifications(context.userId).catch(() => [] as RawNotif[]),
       buildTrainerApplicationNotifications(context.userId).catch(() => [] as RawNotif[]),
@@ -522,6 +523,8 @@ export const listMyNotifications = createServerFn({ method: "GET" })
         buildPaymentNotifications(context.userId).catch(() => [] as RawNotif[]),
         buildPaymentStaffNotifications(context.userId).catch(() => [] as RawNotif[]),
       ]).then(([own, staffWork]) => [...own, ...staffWork]),
+      // Decisions on the user's Program Academy / CMS drafts and Data Master requests (G2, G3; CATATAN 2ec).
+      buildProposalNotifications(context.userId).catch(() => [] as RawNotif[]),
       supabaseAdmin
         .from("notification_reads")
         .select("notification_id")
@@ -549,6 +552,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       ...requestOutcomes,
       ...reminders,
       ...payments,
+      ...proposals,
     ];
     rawNotifications.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),

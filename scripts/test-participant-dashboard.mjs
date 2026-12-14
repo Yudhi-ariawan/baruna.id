@@ -119,6 +119,8 @@ const decide = (admin, u, d, n) => admin.c.rpc("admin_course_enrollment_decide",
 await fetch(APP + OVERVIEW); // dev mode registers the server functions once the module is loaded
 await fetch(APP + NOTIFS);
 await fetch(APP + APPLY_FILE);
+// Also needed on a freshly started dev server (it failed with <!doctype html> on 14 Dec).
+await fetch(APP + DOCS_FILE);
 try {
   const tpl = (await svc.from("learning_templates").select("id").eq("code", "knowledge_course").single()).data.id;
   courseId = (await svc.from("master_courses").insert({ course_code: COURSE, title: "TDD Dashboard", language: "en", learning_template_id: tpl, status: "active", version: 1 }).select("id").single()).data.id;
@@ -174,7 +176,12 @@ try {
   n = await enrollNotifs(peserta);
   const ok = n.data?.find((x) => x.type === "approved");
   check(Boolean(ok) && ok.targetUrl === `/academy/course/${OFF}`, `notifikasi disetujui, tautan ke halaman course (${ok?.targetUrl ?? "TIDAK ADA"})`);
-  check(n.data?.length === 2, `riwayat lengkap: minta perbaikan tetap ada setelah disetujui (${n.data?.length})`);
+  // Decisions and, since CATATAN 2ec (G4), a receipt for each sending of the application.
+  const decisions = (n.data ?? []).filter((x) => x.type !== "info");
+  const receipts = (n.data ?? []).filter((x) => x.type === "info");
+  check(decisions.length === 2, `riwayat lengkap: minta perbaikan tetap ada setelah disetujui (${decisions.length})`);
+  check(receipts.length === 2 && receipts.some((x) => x.title.startsWith("Perbaikan pendaftaran diterima")),
+    `tanda terima pendaftaran dan kiriman perbaikannya (${receipts.map((x) => x.title.split(":")[0]).join(" / ")})`);
 
   console.log("4. Progres modul");
   const enr = (await svc.from("enrolments").select("id").eq("user_id", peserta.id).eq("course_offering_id", o.data.id).single()).data;
@@ -195,7 +202,7 @@ try {
   check(ovl.data?.applications?.find((a) => a.courseId === OFF)?.status === "rejected" && (ovl.data?.courses ?? []).length === 0,
     "dashboard peserta lain: ditolak, tanpa data belajar peserta pertama");
   n = await enrollNotifs(peserta);
-  check(n.data?.length === 2 && !n.data.some((x) => x.type === "rejected"), "notifikasi peserta pertama tidak berisi keputusan orang lain");
+  check((n.data ?? []).filter((x) => x.type !== "info").length === 2 && !n.data.some((x) => x.type === "rejected"), "notifikasi peserta pertama tidak berisi keputusan orang lain");
 
   console.log("6. Full Training: minta perbaikan lalu kirim ulang (tidak macet)");
   const ftDecide = (admin, d, n) => admin.c.rpc("admin_course_enrollment_decide", { _user_id: peserta.id, _course_id: FT, _decision: d, _notes: n });

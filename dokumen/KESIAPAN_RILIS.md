@@ -134,6 +134,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran (14 Des, kurikulum 3.2, CATATAN_PERBAIKAN 2ec):**
+  - Penyusun draf Program Academy (Master Course, Course Offering) dan draf CMS (halaman, formulir, menu) menerima keputusan atas drafnya di lonceng: disetujui, perlu diperbaiki (dengan catatan), atau ditolak. Riwayat perbaikan tetap ada setelah draf dikirim ulang.
+  - Operator yang mengusulkan perubahan Data Master menerima keputusan dan alasannya.
+  - Peserta menerima tanda terima saat mengirim pendaftaran, dan "Perbaikan pendaftaran diterima" saat mengirim ulang.
+  - Hanya kejadian sejak 14 Des yang diumumkan, jadi tidak ada tumpukan notifikasi lama.
+  - Tanpa migrasi. Bukti: `test:proposal-notifications` 18/18, `test:proposal-notifications-live` 18/18 (RPC asli lewat lonceng), regresi lonceng 8 uji lulus; `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Dashboard Operator (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2ea):**
   - Menu Konsol → Dashboard Operator, untuk Operator, Approver, dan Admin.
   - 6 antrean pekerjaan beserta umur dan tanda terlambat, sesi yang kehadirannya belum dicatat, serta peserta yang perlu ditindaklanjuti (remedial, belum mulai 3 hari, tidak aktif 7 hari; sama dengan pengingat belajar). Ada ekspor CSV.

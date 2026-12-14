@@ -93,6 +93,7 @@
     "test:lms-feedback": "node scripts/test-lms-feedback.mjs",
     "test:report-payments": "node scripts/test-report-payments.mjs",
     "test:operator-dashboard": "node scripts/test-operator-dashboard.mjs",
+    "test:proposal-notifications": "node scripts/test-proposal-notifications.mjs",
     "test:lms-feedback-live": "node --env-file-if-exists=.env scripts/test-lms-feedback-live.mjs",
     "test:quiz-scores-csv": "node scripts/test-quiz-scores-csv.mjs",
     "test:quiz-session-live": "node --env-file-if-exists=.env scripts/test-quiz-session-live.mjs",
@@ -108,7 +109,8 @@
     "test:contact-validation": "node scripts/test-contact-validation.mjs",
     "uat:sheet": "python scripts/uat/build_uat_workbook.py",
     "test:management-report-live": "node --env-file-if-exists=.env scripts/test-management-report-live.mjs",
-    "test:notification-log": "node --env-file-if-exists=.env scripts/test-notification-log.mjs"
+    "test:notification-log": "node --env-file-if-exists=.env scripts/test-notification-log.mjs",
+    "test:proposal-notifications-live": "node --env-file-if-exists=.env scripts/test-proposal-notifications-live.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
