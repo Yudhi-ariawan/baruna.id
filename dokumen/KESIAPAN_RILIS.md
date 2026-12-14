@@ -140,7 +140,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Peserta menerima tanda terima saat mengirim pendaftaran, dan "Perbaikan pendaftaran diterima" saat mengirim ulang.
   - Hanya kejadian sejak 14 Des yang diumumkan, jadi tidak ada tumpukan notifikasi lama.
   - Tanpa migrasi. Bukti: `test:proposal-notifications` 18/18, `test:proposal-notifications-live` 18/18 (RPC asli lewat lonceng), regresi lonceng 8 uji lulus; `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - **Sudah diuji manual oleh pemilik proyek (14 Des):** tanda terima pendaftaran dan "Perbaikan pendaftaran diterima" setelah kirim ulang; draf Master Course diminta perbaikan (catatan tampil, tautan membuka draf), lalu dikirim ulang dan ditolak (dua notifikasi, "ditolak" di atas).
 - **Dashboard Operator (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2ea):**
   - Menu Konsol → Dashboard Operator, untuk Operator, Approver, dan Admin.
   - 6 antrean pekerjaan beserta umur dan tanda terlambat, sesi yang kehadirannya belum dicatat, serta peserta yang perlu ditindaklanjuti (remedial, belum mulai 3 hari, tidak aktif 7 hari; sama dengan pengingat belajar). Ada ekspor CSV.
