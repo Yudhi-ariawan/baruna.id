@@ -8,6 +8,7 @@ import { canReadReports } from "./management-report.functions";
 import { reportPeriod } from "./management-report";
 import { computeServicePerformance, type SlaRow } from "./report-sla";
 import { computeKnowledgeUsage, computeProgramRows, type KnowledgeUsage, type ProgramRow } from "./report-programs";
+import { computePaymentSummary, type PaymentRow, type PaymentSummary } from "./report-payments";
 
 const periodInput = (d: unknown) => z.object({ from: z.string().max(10), to: z.string().max(10) }).parse(d);
 
@@ -74,6 +75,42 @@ export const getReportPrograms = createServerFn({ method: "GET" })
       enrolments: enrolments.map((e) => ({ offeringId: e.course_offering_id, enrolment_status: e.enrolment_status, completion_status: e.completion_status })),
       completions: completions.map((c) => ({ offeringId: c.course_offering_id, status: c.status, decided_at: c.decided_at })),
       fromIso: period.fromIso, toIso: period.toIso,
+    });
+  });
+
+/** Payment indicators (kurikulum 3.4, Slide 46; CATATAN_PERBAIKAN 2dy). */
+export const getReportPayments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator(periodInput)
+  .handler(async ({ data, context }): Promise<PaymentSummary> => {
+    const { period, db, fetchAllPages } = await guard(context, data.from, data.to);
+    type Tx = {
+      course_offering_id: string; status: PaymentRow["status"]; payer_type: PaymentRow["payerType"]; payment_for: PaymentRow["paymentFor"];
+      amount: string | number | null; issued_at: string; paid_at: string | null; decided_at: string | null;
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const all = <T,>(build: () => any) => fetchAllPages<T>((lo, hi) => build().order("id").range(lo, hi));
+    let rows: Tx[] = [];
+    try {
+      rows = await all<Tx>(() => db.from("payment_transactions")
+        .select("id, course_offering_id, status, payer_type, payment_for, amount, issued_at, paid_at, decided_at"));
+    } catch (e) {
+      // Before migration 20261207020000 there are no bills: report zeros.
+      if (!/payment_transactions|does not exist|schema cache/i.test(String((e as Error)?.message ?? e))) throw e;
+    }
+    const ids = [...new Set(rows.map((r) => r.course_offering_id))];
+    const offerings = ids.length
+      ? await all<{ id: string; offering_code: string; offering_title: string }>(
+          () => db.from("course_offerings").select("id, offering_code, offering_title").in("id", ids))
+      : [];
+    return computePaymentSummary({
+      rows: rows.map((r) => ({
+        offeringId: r.course_offering_id, status: r.status, payerType: r.payer_type, paymentFor: r.payment_for,
+        amount: r.amount === null || r.amount === undefined ? null : Number(r.amount),
+        issuedAt: r.issued_at, paidAt: r.paid_at, decidedAt: r.decided_at,
+      })),
+      offerings: offerings.map((o) => ({ id: o.id, code: o.offering_code, title: o.offering_title })),
+      fromIso: period.fromIso, toIso: period.toIso, now: Date.now(),
     });
   });
 

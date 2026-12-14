@@ -10,6 +10,7 @@ import { ReportTrendChart } from "@/components/governance/reports/ReportTrendCha
 import { ServicePerformanceSection } from "@/components/governance/reports/ServicePerformanceSection";
 import { ProgramsSection } from "@/components/governance/reports/ProgramsSection";
 import { KnowledgeUsageSection } from "@/components/governance/reports/KnowledgeUsageSection";
+import { PaymentsSection } from "@/components/governance/reports/PaymentsSection";
 import { LoadingSkeleton } from "@/components/baruna/console/LoadingSkeleton";
 
 // Slide 8 and 14 (pelaporan dan analytics), kurikulum 3.4, Feature Gap Matrix A11:
@@ -65,7 +66,7 @@ function ReportsPage() {
           <BarChart3 className="h-6 w-6 text-marine" /> Laporan Manajemen
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Jumlah kegiatan Academy, Permintaan Pelatihan, Knowledge Hub, dan Experts dalam periode yang dipilih,
+          Jumlah kegiatan Academy, Permintaan Pelatihan, Pembayaran, Knowledge Hub, dan Experts dalam periode yang dipilih,
           dihitung langsung dari database. Bisa diunduh sebagai CSV untuk Excel.
         </p>
       </div>
@@ -137,6 +138,7 @@ function ReportsPage() {
 
       <ServicePerformanceSection period={period} />
       <ProgramsSection period={period} />
+      <PaymentsSection period={period} />
       <KnowledgeUsageSection />
     </div>
   );

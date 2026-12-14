@@ -2154,6 +2154,39 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `test:rpc-retry` **12/12**: panggilan menggantung diputus lalu diulang dan berhasil; kirim jawaban tidak diputus. Tes ini juga menemukan bahwa `AbortSignal.timeout` di Node tidak menahan proses, sehingga diganti pengatur waktu biasa.
 - **Ujung-ke-ujung di Chrome** (build produksi, video YouTube, kuis sela 3 soal, tampilan kuis semula, data sementara dihapus): **8/8**. Jawab 2 soal, refresh, putar lagi: 2/3 jawaban pulih dan kembali ke soal terakhir. Soal ketiga dijawab, lalu lulus tanpa salah dan simpanan di browser bersih.
 - Pemeriksaan ulang kuis sela YouTube lama: **9/9**. Popup saran baru di Chrome **9/9**: muncul sendiri, "Dikirim sebagai", kirim tanpa penilaian ditolak, tetap terbuka saat sertifikat terbit, tersimpan, tampil di Konsol, dan Matikan popup berfungsi. `test:interactive-video` 51/51. `tsc` dan `build` lulus.
+
+---
+
+## 2dy. Indikator pembayaran di Laporan Manajemen (14 Des; kurikulum 3.4, Slide 46 "Payment Status" dan "Rekonsiliasi")
+
+**Latar:** Laporan Manajemen (Konsol Kurasi → Laporan Manajemen, 2cq/2cr) sudah memuat 19 indikator, kinerja SLA, rincian per program, dan pemakaian Knowledge Hub. Indikator pembayaran (kurikulum 3.4 hari 1, daftar "pembayaran") belum ada, padahal alur pembayaran 3.3 sudah lengkap.
+
+**Yang dibuat (tanpa migrasi, hanya membaca):**
+- `src/lib/reports/report-payments.ts`: fungsi murni `computePaymentSummary` atas baris `payment_transactions`.
+  - **Dalam periode** (menurut tanggal kejadian):
+    - tagihan terbit (`issued_at`);
+    - bukti bayar dikirim (`paid_at`);
+    - diverifikasi lunas, ditolak, dan dibatalkan (`decided_at`);
+    - nominal diverifikasi, ditambah jumlah tagihan lunas tanpa nominal (tarif belum ditetapkan);
+    - median waktu dari bukti dikirim sampai diverifikasi.
+  - **Saat ini:**
+    - belum dibayar (termasuk yang buktinya ditolak);
+    - menunggu verifikasi;
+    - menunggu lebih dari 2 hari (perlu segera diverifikasi operator);
+    - nominal belum lunas.
+  - Rincian **per pembayar** (peserta, institusi, sponsor) dan **per tujuan** (biaya pelatihan, biaya sertifikat).
+  - **Per program**: hanya Course Offering yang punya kegiatan atau tunggakan, urut dari yang paling banyak menunggu verifikasi.
+  - Isi CSV (`paymentCsvLines`).
+- `getReportPayments` (report-sections.functions.ts): pemeriksaan peran sama dengan bagian laporan lain (Admin, Approver, Operator). Sebelum migrasi pembayaran dijalankan, hasilnya nol, bukan galat.
+- `PaymentsSection`: bagian **Pembayaran** di halaman laporan, berisi kartu angka (yang menunggu ditandai kuning atau merah), dua tabel rincian, tabel per program, dan tombol CSV.
+
+**Batasan:** bukti yang dikirim ulang setelah ditolak mengosongkan `decided_at`, sehingga penolakan hanya terhitung selama tagihan masih berstatus ditolak. Nominal kebanyakan masih kosong sampai tarif PNBP ditetapkan, jadi jumlah tagihan adalah patokan utama.
+
+**Uji:**
+- `test:report-payments` **18/18**: periode menurut tanggal kejadian, yang di luar periode tidak ikut, nominal kosong dihitung terpisah, median, verifikasi beberapa menit tidak tampil "0 jam", tunggakan lebih dari 2 hari, urutan program, data kosong, dan CSV.
+- Pemeriksaan ulang `test:report-sections` 19/19.
+- Uji Chrome dengan database asli dan akun admin sementara: **3/3**. Bagian Pembayaran tampil tanpa galat, termasuk rincian per pembayar dan per tujuan, dengan 2 tagihan dari uji manual "Uji Berbagi Biaya Angkatan 1".
+- `tsc` dan `build` lulus.
 ---
 
 ## 2dn. Batas percobaan kuis, pembahasan yang bisa disembunyikan, dan unduh nilai CSV (9 Des; permintaan pemilik proyek)

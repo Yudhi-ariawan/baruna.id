@@ -134,6 +134,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Indikator pembayaran di Laporan Manajemen (14 Des, kurikulum 3.4, CATATAN_PERBAIKAN 2dy):**
+  - Konsol Kurasi → Laporan Manajemen kini punya bagian **Pembayaran**.
+  - Dalam periode: tagihan terbit, bukti dikirim, diverifikasi, ditolak, dibatalkan, nominal, dan median waktu verifikasi.
+  - Saat ini: belum dibayar, menunggu verifikasi (termasuk yang lebih dari 2 hari), dan nominal belum lunas.
+  - Rincian per pembayar, per tujuan, dan per program, plus CSV.
+  - Tanpa migrasi. Bukti: `test:report-payments` 18/18, `test:report-sections` 19/19, uji Chrome dengan database asli 3/3; `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Temuan uji beberapa laptop kantor (11 Des, CATATAN_PERBAIKAN 2dx):**
   - Jawaban kuis sela yang sudah dipilih kini pulih setelah refresh (disimpan di browser sampai dikirim).
   - Satu permintaan yang menggantung tidak lagi menahan pemutar ("Memuat soal…" lama, posisi tercatat berhenti): browser dan server kini memakai batas waktu, dan panggilan yang aman diulang dicoba lagi.
