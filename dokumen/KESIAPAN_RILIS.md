@@ -134,6 +134,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Chat Asisten BARUNA melayang (15 Des, CATATAN_PERBAIKAN 2ee):**
+  - Tombol "Asisten BARUNA" di kanan bawah setiap halaman publik membuka jendela chat seperti chatbot SiLaras, dengan mesin, jatah, dan log yang sama dengan `/assistant`.
+  - Percakapan tetap ada saat pindah halaman (per tab dan per akun).
+  - Disembunyikan di Konsol, Portal Admin, halaman masuk, serta halaman belajar dan kuis.
+  - Tanpa migrasi. Bukti: `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Asisten BARUNA (15 Des, kurikulum 4.1 AI Assistant, CATATAN_PERBAIKAN 2ed):**
   - Halaman `/assistant` (tautan di Pencarian) untuk akun yang login. Pertanyaan dijawab hanya dari konten BARUNA yang sudah terbit (Knowledge Hub, program pelatihan, modul mandiri, expert, halaman situs), dengan sumber bernomor yang bisa diklik.
   - Tanpa kunci layanan AI di server, asisten berjalan dalam mode tanpa AI: sumber dan kutipan yang paling relevan. Saat AI gagal atau kuota habis, asisten otomatis kembali ke mode ini.

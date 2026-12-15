@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import favicon from "@/assets/baruna-icon.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PresentationMode } from "@/components/baruna/PresentationMode";
+import { AssistantWidget } from "@/components/baruna/assistant/AssistantWidget";
 import { HomeExperienceProvider } from "@/components/baruna/HomeExperienceProvider";
 import { LanguageProvider } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
@@ -152,6 +153,8 @@ function RootComponent() {
           <Outlet />
           {/* Global single-flag Presentation / Demo Mode control + banner. */}
           <PresentationMode />
+          {/* Kurikulum 4.1 (CATATAN 2ee): floating Asisten BARUNA chat on public pages. */}
+          <AssistantWidget />
           <Toaster position="top-right" richColors />
         </HomeExperienceProvider>
       </LanguageProvider>

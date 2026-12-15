@@ -2263,6 +2263,34 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ee. Chat Asisten BARUNA melayang di halaman publik (15 Des; permintaan pemilik proyek, mencontoh chatbot SiLaras; kurikulum 4.1)
+
+**Latar:** pemilik proyek meminta chatbot seperti di si-laras.co.id. Chatbot SiLaras berupa jendela chat di pojok layar yang memanggil `api_chat.php`; live chat petugasnya memakai layanan pihak ketiga Crisp. Tahap ini hanya chatbot AI. Chat dengan petugas dirancang terpisah dan belum dibangun.
+
+**Yang dibuat (tanpa migrasi; memakai mesin 2ed):**
+- **`AssistantWidget`** dipasang di `__root.tsx`: tombol "Asisten BARUNA" di kanan bawah, di atas tombol Presentation Mode, dan jendela chat 380×560 px yang menyesuaikan layar HP. Escape menutup jendela.
+- **Isi jendela:**
+  - salam pembuka formal tanpa emoji;
+  - tiga contoh pertanyaan;
+  - gelembung pertanyaan dan jawaban (`AssistantChatReply`): jawaban AI dengan nomor sumber, atau keterangan mode tanpa AI dengan kutipan;
+  - sumber bernomor yang membuka halamannya;
+  - sisa jatah hari ini, tautan "Halaman penuh" ke `/assistant`, dan tombol hapus percakapan.
+- **Aturannya sama dengan `/assistant`:** server function `askAssistant`, login wajib, jatah harian, penyamaran data pribadi, dan log di Konsol → Asisten AI.
+  - Pengunjung tanpa login melihat tombol Masuk yang kembali ke halaman yang sama.
+  - Saat asisten nonaktif, belum dipasang, atau jatah habis, keterangannya tampil sebagai pengganti kotak tulis.
+- **Percakapan disimpan per tab dan per akun** (sessionStorage, 20 tanya-jawab terakhir), sehingga tidak hilang saat pindah halaman dan tidak terlihat oleh akun lain di browser yang sama.
+- **Disembunyikan di:**
+  - Konsol (`/governance`), Portal Admin (`/admin`), `/auth`, dan `/assistant`;
+  - **halaman belajar dan kuis** (`/academy/learn`, `/academy/self-paced/<modul>`), supaya asisten tidak dipakai saat mengerjakan tes;
+  - `/kesiapanrilis` dan `/document-viewer`.
+
+**Uji:**
+- `tsc` dan `build` lulus.
+- Aset browser diperiksa: tidak ada kode penyedia AI.
+- Mesin jawabnya sama dengan 2ed (`test:ai-assistant` 31/31, `test:ai-assistant-live` 30/30).
+
+---
+
 ## 2ed. Asisten BARUNA: tanya-jawab dari konten terbit dengan sitasi, saklar penyedia AI, jatah harian, dan log (15 Des; kurikulum 4.1 AI Assistant, keputusan pemilik proyek)
 
 **Latar:** kurikulum 4.1 meminta lima hal:
