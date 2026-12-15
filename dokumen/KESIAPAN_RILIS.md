@@ -139,13 +139,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
   - Pertanyaan di luar BARUNA dijawab dengan keterangan bahwa informasinya tidak tersedia, tanpa daftar sumber yang tidak berkaitan. Halaman Tentang BARUNA dan FAQ Bantuan (diperbarui, tanpa Mode Presentasi) ikut menjadi sumber. Pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris.
   - Tanpa migrasi. Bukti: `test:ai-assistant` 38/38, uji pertanyaan nyata dengan Gemini, regresi `test:tna` 77/77, `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (15 Des 2026).
 - **Chat Asisten BARUNA melayang (15 Des, CATATAN_PERBAIKAN 2ee):**
   - Tombol Asisten BARUNA (lingkaran ikon sejak 2ef) di kanan bawah setiap halaman publik membuka jendela chat seperti chatbot SiLaras, dengan mesin, jatah, dan log yang sama dengan `/assistant`.
   - Percakapan tetap ada saat pindah halaman (per tab dan per akun).
   - Disembunyikan di Konsol, Portal Admin, halaman masuk, serta halaman belajar dan kuis.
   - Tanpa migrasi. Bukti: `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (15 Des 2026).
 - **Asisten BARUNA (15 Des, kurikulum 4.1 AI Assistant, CATATAN_PERBAIKAN 2ed):**
   - Halaman `/assistant` (tautan di Pencarian) untuk akun yang login. Pertanyaan dijawab hanya dari konten BARUNA yang sudah terbit (Knowledge Hub, program pelatihan, modul mandiri, expert, halaman situs), dengan sumber bernomor yang bisa diklik.
   - Tanpa kunci layanan AI di server, asisten berjalan dalam mode tanpa AI: sumber dan kutipan yang paling relevan. Saat AI gagal atau kuota habis, asisten otomatis kembali ke mode ini.
@@ -154,7 +154,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Migrasi `20261215010000` (pengecek baris 115) sudah dijalankan 15 Des.
   - Bukti: `test:ai-assistant` **31/31**; `test:ai-assistant-live` **30/30** (jatah, kiriman paralel, log hanya oleh server, akses Konsol, nonaktif, jawaban bersumber, penyamaran email); `tsc` dan `build` lulus.
   - Mode AI (Gemini `gemini-3.5-flash-lite`, kunci pribadi hanya di `.env` lokal) diuji 15 Des: `test:ai-assistant-live` 30/30 dengan jawaban AI bersitasi; pertanyaan di luar BARUNA ditolak; galat sementara Google (503) dicoba ulang sekali. Akun resmi untuk server bersama menunggu butir 16 MENUNGGU_ARAHAN_MENTOR.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (15 Des 2026).
 - **Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran (14 Des, kurikulum 3.2, CATATAN_PERBAIKAN 2ec):**
   - Penyusun draf Program Academy (Master Course, Course Offering) dan draf CMS (halaman, formulir, menu) menerima keputusan atas drafnya di lonceng: disetujui, perlu diperbaiki (dengan catatan), atau ditolak. Riwayat perbaikan tetap ada setelah draf dikirim ulang.
   - Operator yang mengusulkan perubahan Data Master menerima keputusan dan alasannya.
