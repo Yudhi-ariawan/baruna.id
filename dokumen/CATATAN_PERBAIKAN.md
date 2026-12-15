@@ -2263,6 +2263,30 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2eg. Panduan Layanan BARUNA sesuai alur bisnis, menjadi sumber Asisten (15 Des; permintaan pemilik proyek)
+
+**Latar:** pemilik proyek meminta asisten bisa menjawab "semua seputar BARUNA terkait alur bisnis". Konten database (publikasi, program, expert) tidak menjelaskan cara memakai layanan, sehingga pertanyaan seperti "bagaimana alur Request a Training" atau "apakah saya tetap lulus kalau belum bayar" tidak punya sumber.
+
+**Yang dibuat (tanpa migrasi):**
+- **Panduan Layanan BARUNA**, 19 topik dalam bahasa Indonesia (`src/data/helpGuide.id.ts`) dan Inggris (`helpGuide.en.ts`, id dan urutan sama).
+  - Kelompok Akun: akun dan lupa kata sandi; peran dan Permintaan Peran; prinsip tata kelola.
+  - Kelompok Academy: Academy; pendaftaran; biaya dan tagihan; belajar, kuis, kehadiran; kelulusan dan sertifikat; Request a Training dan TNA.
+  - Knowledge Hub: jenis konten; kontribusi.
+  - Experts: direktori; menjadi expert dan klaim profil; trainer; meminta expert.
+  - Lainnya: notifikasi; menu lain; data pribadi; Asisten.
+  - Isinya diturunkan dari alur bisnis (Slide 13, 16, 20–25, 30–31, 36–38, 42, 46), Business Rules, dan KESIAPAN bagian A. Isinya hanya alur yang **sudah berjalan** di aplikasi: tidak ada nominal tarif (menunggu PNBP), SLA tanpa angka, dan label tombol mengikuti halaman (mis. Join as an Expert, Request an Expert, My Training Requests).
+- **Halaman publik** `/help/panduan/<topik>` (`help_.panduan.$topic.tsx`), dengan sidebar per kelompok dan tombol ke halaman layanan terkait; topik yang tidak ada → 404. Halaman `/help` mendapat bagian "Panduan layanan" berisi semua topik.
+- **Asisten:** `platform-docs.ts` memakai Tentang BARUNA dan 19 topik panduan sebagai sumber, dengan teks Indonesia dan judul/kata kunci Inggris sebagai tag, sehingga pertanyaan berbahasa Inggris menemukan topik yang sama. Sitasi menuju `/help/panduan/<topik>`. FAQ singkat tetap di `/help` tetapi tidak lagi dibaca asisten (isinya tercakup panduan).
+
+**Uji:**
+- `test:ai-assistant` **52/52**: 13 pertanyaan alur (daftar, alur Request a Training, TNA, bayar tagihan, bukti bayar, lupa kata sandi, meminta narasumber, syarat lulus, verifikasi sertifikat, kirim publikasi, menjadi trainer, meminta peran) menemukan topik yang tepat di 2 sumber teratas; panduan ID/EN sama topik dan jumlah paragraf; id topik aman; setiap topik menjadi sumber.
+- Uji pertanyaan nyata dengan Gemini: alur Request a Training, apa itu TNA, cara membayar, "tetap lulus kalau belum bayar?", meminta narasumber, "How do I become a trainer?" (bahasa Inggris), meminta peran Approver dijawab dari panduan dengan sitasi; "Siapa presiden Indonesia?" tetap ditolak.
+- `/help`, `/help/panduan/request-training` 200; `/help/panduan/tidak-ada` 404.
+
+**Perawatan:** bila sebuah alur berubah, ubah topik panduannya di kedua bahasa (uji menolak bila jumlah topik/paragraf ID dan EN berbeda).
+
+---
+
 ## 2ef. Presentation Mode dan Demo dihapus, tombol Asisten berbentuk lingkaran, jawaban di luar BARUNA tanpa sumber acak (15 Des; uji manual pemilik proyek)
 
 **Latar (uji manual pemilik proyek 15 Des, dengan kunci Gemini):**

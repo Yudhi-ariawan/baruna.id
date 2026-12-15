@@ -134,6 +134,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Panduan Layanan BARUNA dan Asisten yang memahami alur bisnis (15 Des, CATATAN_PERBAIKAN 2eg):**
+  - 19 topik panduan (Indonesia dan Inggris) di `/help/panduan/<topik>`, juga terdaftar di halaman Bantuan: akun dan peran, tata kelola, Academy, pendaftaran, biaya dan tagihan, belajar dan kehadiran, kelulusan dan sertifikat, Request a Training dan TNA, Knowledge Hub dan kontribusi, Experts, trainer, meminta expert, notifikasi, menu lain, data pribadi, dan Asisten.
+  - Isinya hanya alur yang sudah berjalan, tanpa nominal tarif atau angka SLA yang belum resmi.
+  - Asisten BARUNA menjawab pertanyaan alur (misalnya "bagaimana alur Request a Training", "apakah tetap lulus kalau belum bayar") dari panduan ini dengan sitasi ke halaman panduannya.
+  - Tanpa migrasi. Bukti: `test:ai-assistant` 52/52, uji pertanyaan nyata dengan Gemini, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.

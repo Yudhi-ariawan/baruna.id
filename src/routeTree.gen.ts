@@ -159,6 +159,7 @@ import { Route as GovernanceProgramsDraftIdRouteImport } from './routes/governan
 import { Route as GovernanceSubjectIdRouteImport } from './routes/governance.subject.$id'
 import { Route as GovernanceSubjectsIdRouteImport } from './routes/governance.subjects.$id'
 import { Route as GovernanceTnaIdRouteImport } from './routes/governance.tna.$id'
+import { Route as HelpPanduanTopicRouteImport } from './routes/help_.panduan.$topic'
 import { Route as KnowledgeHubResourceIdRouteImport } from './routes/knowledge-hub_.resource.$id'
 import { Route as GovernanceCmsFormsFormIdRouteImport } from './routes/governance.cms.forms.$formId'
 
@@ -937,6 +938,11 @@ const GovernanceTnaIdRoute = GovernanceTnaIdRouteImport.update({
   path: '/tna/$id',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const HelpPanduanTopicRoute = HelpPanduanTopicRouteImport.update({
+  id: '/help_/panduan/$topic',
+  path: '/help/panduan/$topic',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KnowledgeHubResourceIdRoute = KnowledgeHubResourceIdRouteImport.update({
   id: '/knowledge-hub_/resource/$id',
   path: '/knowledge-hub/resource/$id',
@@ -1089,6 +1095,7 @@ export interface FileRoutesByFullPath {
   '/governance/subject/$id': typeof GovernanceSubjectIdRoute
   '/governance/subjects/$id': typeof GovernanceSubjectsIdRoute
   '/governance/tna/$id': typeof GovernanceTnaIdRoute
+  '/help/panduan/$topic': typeof HelpPanduanTopicRoute
   '/knowledge-hub/resource/$id': typeof KnowledgeHubResourceIdRoute
   '/academy/alumni/': typeof AcademyAlumniIndexRoute
   '/academy/applications/': typeof AcademyApplicationsIndexRoute
@@ -1234,6 +1241,7 @@ export interface FileRoutesByTo {
   '/governance/subject/$id': typeof GovernanceSubjectIdRoute
   '/governance/subjects/$id': typeof GovernanceSubjectsIdRoute
   '/governance/tna/$id': typeof GovernanceTnaIdRoute
+  '/help/panduan/$topic': typeof HelpPanduanTopicRoute
   '/knowledge-hub/resource/$id': typeof KnowledgeHubResourceIdRoute
   '/academy/alumni': typeof AcademyAlumniIndexRoute
   '/academy/applications': typeof AcademyApplicationsIndexRoute
@@ -1389,6 +1397,7 @@ export interface FileRoutesById {
   '/governance/subject/$id': typeof GovernanceSubjectIdRoute
   '/governance/subjects/$id': typeof GovernanceSubjectsIdRoute
   '/governance/tna/$id': typeof GovernanceTnaIdRoute
+  '/help_/panduan/$topic': typeof HelpPanduanTopicRoute
   '/knowledge-hub_/resource/$id': typeof KnowledgeHubResourceIdRoute
   '/academy/alumni/': typeof AcademyAlumniIndexRoute
   '/academy/applications/': typeof AcademyApplicationsIndexRoute
@@ -1545,6 +1554,7 @@ export interface FileRouteTypes {
     | '/governance/subject/$id'
     | '/governance/subjects/$id'
     | '/governance/tna/$id'
+    | '/help/panduan/$topic'
     | '/knowledge-hub/resource/$id'
     | '/academy/alumni/'
     | '/academy/applications/'
@@ -1690,6 +1700,7 @@ export interface FileRouteTypes {
     | '/governance/subject/$id'
     | '/governance/subjects/$id'
     | '/governance/tna/$id'
+    | '/help/panduan/$topic'
     | '/knowledge-hub/resource/$id'
     | '/academy/alumni'
     | '/academy/applications'
@@ -1844,6 +1855,7 @@ export interface FileRouteTypes {
     | '/governance/subject/$id'
     | '/governance/subjects/$id'
     | '/governance/tna/$id'
+    | '/help_/panduan/$topic'
     | '/knowledge-hub_/resource/$id'
     | '/academy/alumni/'
     | '/academy/applications/'
@@ -1891,6 +1903,7 @@ export interface RootRouteChildren {
   KnowledgeHubMyContributionsRoute: typeof KnowledgeHubMyContributionsRoute
   KnowledgeHubSubmitResourceRoute: typeof KnowledgeHubSubmitResourceRoute
   PSlugRoute: typeof PSlugRoute
+  HelpPanduanTopicRoute: typeof HelpPanduanTopicRoute
   KnowledgeHubResourceIdRoute: typeof KnowledgeHubResourceIdRoute
 }
 
@@ -2946,6 +2959,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernanceTnaIdRouteImport
       parentRoute: typeof GovernanceRoute
     }
+    '/help_/panduan/$topic': {
+      id: '/help_/panduan/$topic'
+      path: '/help/panduan/$topic'
+      fullPath: '/help/panduan/$topic'
+      preLoaderRoute: typeof HelpPanduanTopicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/knowledge-hub_/resource/$id': {
       id: '/knowledge-hub_/resource/$id'
       path: '/knowledge-hub/resource/$id'
@@ -3331,6 +3351,7 @@ const rootRouteChildren: RootRouteChildren = {
   KnowledgeHubMyContributionsRoute: KnowledgeHubMyContributionsRoute,
   KnowledgeHubSubmitResourceRoute: KnowledgeHubSubmitResourceRoute,
   PSlugRoute: PSlugRoute,
+  HelpPanduanTopicRoute: HelpPanduanTopicRoute,
   KnowledgeHubResourceIdRoute: KnowledgeHubResourceIdRoute,
 }
 export const routeTree = rootRouteImport

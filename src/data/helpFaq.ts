@@ -1,26 +1,22 @@
-// FAQ of the Help page (/help). Also read by Asisten BARUNA as a source (CATATAN 2ef),
-// so every answer here must describe how BARUNA actually works today.
-export type Faq = { q: string; a: string; keywords?: string[] };
+// FAQ of the Help page (/help). Every answer must describe how BARUNA actually works today;
+// the longer Panduan Layanan (helpGuide.*.ts) is what Asisten BARUNA reads (CATATAN 2eg).
+export type Faq = { q: string; a: string };
 
 export const HELP_FAQS_ID: Faq[] = [
   {
     q: "Bagaimana cara mendaftar program pelatihan atau modul mandiri?",
-    keywords: ["daftar", "pendaftaran", "registrasi", "register", "enroll", "enrollment", "kursus", "course", "training"],
     a: "Buka Academy, pilih program pelatihan atau modul mandiri, lalu klik Daftar Pelatihan. Akun yang belum berstatus peserta diminta melengkapi Formulir Biodata Peserta (NIP, instansi, jabatan, dan golongan) terlebih dahulu. Pendaftaran ditinjau oleh pengelola, dan keputusannya muncul di notifikasi.",
   },
   {
     q: "Bagaimana cara menjadi Trainer BARUNA?",
-    keywords: ["trainer", "pengajar", "narasumber", "instruktur", "pakar", "expert"],
     a: "Lengkapi formulir pendaftaran Menjadi Trainer di menu Pakar. Persetujuan dilakukan secara manual oleh tim kurator.",
   },
   {
     q: "Bagaimana sertifikat saya diverifikasi?",
-    keywords: ["sertifikat", "certificate", "verifikasi", "verify", "keaslian", "QR"],
     a: "Setiap sertifikat memiliki nomor dan kode QR. Keasliannya dapat diperiksa di halaman Academy, bagian Sertifikasi, dengan memasukkan nomor sertifikat.",
   },
   {
     q: "Apa itu Asisten BARUNA?",
-    keywords: ["asisten", "assistant", "chatbot", "AI"],
     a: "Asisten BARUNA menjawab pertanyaan hanya dari konten BARUNA yang sudah terbit dan selalu menyebutkan sumbernya. Jawaban otomatis dapat keliru, jadi periksa sumbernya, dan jangan menulis data pribadi di pertanyaan.",
   },
 ];

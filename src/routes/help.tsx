@@ -3,6 +3,9 @@ import { HelpCircle, MessageSquare, BookOpen, Mail } from "lucide-react";
 import { PageShell } from "@/components/baruna/page/PageShell";
 import { useLanguage } from "@/lib/i18n";
 import { HELP_FAQS_EN, HELP_FAQS_ID } from "@/data/helpFaq";
+import { GUIDE_EN } from "@/data/helpGuide.en";
+import { GUIDE_ID } from "@/data/helpGuide.id";
+import { guideSections } from "@/components/baruna/help/guide-sections";
 
 export const Route = createFileRoute("/help")({
   head: () => ({ meta: [{ title: "Help & Support — BARUNA" }, { name: "description", content: "Get help using BARUNA — FAQ, contact, and guides." }] }),
@@ -13,6 +16,7 @@ function HelpPage() {
   const { language } = useLanguage();
   const isId = language === "id";
   const faqs = isId ? HELP_FAQS_ID : HELP_FAQS_EN;
+  const guide = isId ? GUIDE_ID : GUIDE_EN;
 
   return (
     <PageShell
@@ -48,6 +52,29 @@ function HelpPage() {
           <p className="mt-2 font-bold text-navy">{isId ? "Hubungi dukungan" : "Contact support"}</p>
           <p className="text-xs text-muted-foreground">hello@example.com — {isId ? "alamat email resmi" : "synthetic demo address"}.</p>
         </a>
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-soft">
+        <h2 className="font-display text-lg font-bold text-navy">
+          {isId ? "Panduan layanan" : "Service guide"}
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {isId ? "Cara memakai setiap layanan BARUNA sesuai alur resminya." : "How to use each BARUNA service, following its official flow."}
+        </p>
+        <div className="mt-4 space-y-4">
+          {guideSections(guide).map((g) => (
+            <div key={g.label}>
+              <p className="text-xs font-bold uppercase tracking-wide text-marine">{g.label}</p>
+              <ul className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {g.items.map((it) => (
+                  <li key={it.to}>
+                    <Link to={it.to!} className="block rounded-lg border border-border px-3 py-2 text-sm text-navy hover:border-marine/50 hover:bg-muted/40">{it.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-soft">

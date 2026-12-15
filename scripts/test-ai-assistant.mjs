@@ -3,6 +3,8 @@
 // Run: npm run test:ai-assistant
 import { bestExcerpt, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
 import { PLATFORM_DOCS } from "../src/lib/assistant/platform-docs.ts";
+import { GUIDE_ID } from "../src/data/helpGuide.id.ts";
+import { GUIDE_EN } from "../src/data/helpGuide.en.ts";
 import { buildUserPrompt, checkAnswer, maskPersonalData, reasonText, splitCitations, SYSTEM_PROMPT } from "../src/lib/assistant/answer.ts";
 
 let passed = 0, failed = 0;
@@ -83,8 +85,31 @@ check(reasonText(null) === null && /tanpa AI/.test(reasonText("not_configured"))
 const withPlatform = [...PLATFORM_DOCS, ...docs];
 check(rankSources(withPlatform, "Apa itu BARUNA?")[0]?.key === "platform-about", `"Apa itu BARUNA?" -> Tentang BARUNA (${rankSources(withPlatform, "Apa itu BARUNA?")[0]?.key})`);
 check(rankSources(withPlatform, "What is BARUNA?").slice(0, 2).some((s) => s.key === "platform-about"), "\"What is BARUNA?\" -> Tentang BARUNA di 2 sumber teratas");
-check(rankSources(withPlatform, "Bagaimana cara mendaftar pelatihan?")[0]?.key === "platform-faq-0", `cara mendaftar -> FAQ pendaftaran (${rankSources(withPlatform, "Bagaimana cara mendaftar pelatihan?")[0]?.key})`);
-check(rankSources(withPlatform, "How do I register for a training?")[0]?.key === "platform-faq-0", "\"How do I register for a training?\" -> FAQ pendaftaran");
+// CATATAN 2eg: Panduan Layanan BARUNA (business process) as fixed sources.
+const top = (q, n = 1) => rankSources(withPlatform, q).slice(0, n).map((s) => s.key);
+const expectTop = [
+  ["Bagaimana cara mendaftar pelatihan?", "guide-pendaftaran"],
+  ["How do I register for a training?", "guide-pendaftaran"],
+  ["Bagaimana alur Request a Training?", "guide-request-training"],
+  ["Apa itu TNA?", "guide-request-training"],
+  ["Bagaimana cara membayar tagihan pelatihan?", "guide-biaya"],
+  ["How do I upload proof of payment?", "guide-biaya"],
+  ["Saya lupa kata sandi", "guide-akun"],
+  ["Bagaimana cara meminta narasumber expert?", "guide-meminta-expert"],
+  ["Bagaimana syarat kelulusan dan sertifikat?", "guide-kelulusan"],
+  ["How can I verify a certificate?", "guide-kelulusan"],
+  ["Bagaimana cara mengirim publikasi ke Knowledge Hub?", "guide-kontribusi"],
+  ["Bagaimana cara menjadi trainer?", "guide-trainer"],
+  ["Bagaimana cara meminta peran approver?", "guide-peran"],
+];
+for (const [q, key] of expectTop) {
+  const got = top(q, 2);
+  check(got.includes(key), `"${q}" -> ${key} di 2 sumber teratas (${got.join(", ")})`);
+}
+check(GUIDE_ID.length === GUIDE_EN.length && GUIDE_ID.every((t, i) => t.id === GUIDE_EN[i].id && t.paragraphs.length === GUIDE_EN[i].paragraphs.length),
+  `panduan ID dan EN sama topik dan jumlah paragrafnya (${GUIDE_ID.length} topik)`);
+check(new Set(GUIDE_ID.map((t) => t.id)).size === GUIDE_ID.length && GUIDE_ID.every((t) => /^[a-z-]+$/.test(t.id)), "id topik unik dan aman untuk alamat");
+check(PLATFORM_DOCS.filter((d) => d.key.startsWith("guide-")).length === GUIDE_ID.length && PLATFORM_DOCS.every((d) => d.url.startsWith("/")), "setiap topik panduan menjadi sumber dengan tautan");
 check(PLATFORM_DOCS.every((d) => d.body.length <= 1500 && !/Presentation Mode|Mode Presentasi/.test(d.body + d.title)), "sumber platform ringkas dan tanpa Presentation Mode");
 check(/tidak tersedia di konten BARUNA/.test(reasonText("not_found")) && /not available in BARUNA/.test(reasonText("not_found", false)), "pesan pertanyaan di luar BARUNA (ID/EN)");
 check(/membahas topik yang ditanyakan tetapi tidak menjawabnya/.test(SYSTEM_PROMPT), "aturan: sumber terkait dirangkum dengan sitasi");
