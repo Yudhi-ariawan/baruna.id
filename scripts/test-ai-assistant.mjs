@@ -2,6 +2,7 @@
 // personal-data masking, prompt and the citation check of AI replies.
 // Run: npm run test:ai-assistant
 import { bestExcerpt, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
+import { PLATFORM_DOCS } from "../src/lib/assistant/platform-docs.ts";
 import { buildUserPrompt, checkAnswer, maskPersonalData, reasonText, splitCitations, SYSTEM_PROMPT } from "../src/lib/assistant/answer.ts";
 
 let passed = 0, failed = 0;
@@ -77,6 +78,16 @@ console.log("== Tampilan");
 const parts = splitCitations("Satu [1]. Dua [2][3].");
 check(parts.length === 6 && parts[1].cite === 1 && parts[3].cite === 2 && parts[4].cite === 3, "teks dan nomor sumber dipisah untuk ditampilkan aman");
 check(reasonText(null) === null && /tanpa AI/.test(reasonText("not_configured")) && /No-AI/.test(reasonText("not_configured", false)), "pesan alasan mode sumber saja (ID/EN)");
+
+// CATATAN 2ef: About and Help pages as fixed sources; "not found" lists no unrelated sources.
+const withPlatform = [...PLATFORM_DOCS, ...docs];
+check(rankSources(withPlatform, "Apa itu BARUNA?")[0]?.key === "platform-about", `"Apa itu BARUNA?" -> Tentang BARUNA (${rankSources(withPlatform, "Apa itu BARUNA?")[0]?.key})`);
+check(rankSources(withPlatform, "What is BARUNA?").slice(0, 2).some((s) => s.key === "platform-about"), "\"What is BARUNA?\" -> Tentang BARUNA di 2 sumber teratas");
+check(rankSources(withPlatform, "Bagaimana cara mendaftar pelatihan?")[0]?.key === "platform-faq-0", `cara mendaftar -> FAQ pendaftaran (${rankSources(withPlatform, "Bagaimana cara mendaftar pelatihan?")[0]?.key})`);
+check(rankSources(withPlatform, "How do I register for a training?")[0]?.key === "platform-faq-0", "\"How do I register for a training?\" -> FAQ pendaftaran");
+check(PLATFORM_DOCS.every((d) => d.body.length <= 1500 && !/Presentation Mode|Mode Presentasi/.test(d.body + d.title)), "sumber platform ringkas dan tanpa Presentation Mode");
+check(/tidak tersedia di konten BARUNA/.test(reasonText("not_found")) && /not available in BARUNA/.test(reasonText("not_found", false)), "pesan pertanyaan di luar BARUNA (ID/EN)");
+check(/membahas topik yang ditanyakan tetapi tidak menjawabnya/.test(SYSTEM_PROMPT), "aturan: sumber terkait dirangkum dengan sitasi");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

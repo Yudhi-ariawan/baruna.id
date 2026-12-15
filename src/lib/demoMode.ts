@@ -12,45 +12,40 @@
 // OFF restores every original rule exactly.
 // ============================================================================
 
-import { useEffect, useState } from "react";
+// RETIRED 15 Des 2026 (CATATAN_PERBAIKAN 2ef, keputusan pemilik proyek): the Presentation
+// Mode button, the Demo Mode switch and the /demo page are removed. The flag is now
+// always OFF. A browser that still holds the old "on" value would otherwise keep
+// skipping real saves (expert requests, Request a Training, trainer modules) with no
+// button left to turn it off, so the stored value is cleared on first read.
+// The exports stay so existing call-sites keep compiling; their demo branches are dead.
 
 const STORE_KEY = "baruna:demo-mode";
-const EVENT = "baruna:demo-mode";
+
+let cleared = false;
+function clearStoredFlag() {
+  if (cleared || typeof window === "undefined") return;
+  cleared = true;
+  try {
+    localStorage.removeItem(STORE_KEY);
+  } catch {
+    /* storage blocked */
+  }
+}
 
 export function isDemoMode(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return localStorage.getItem(STORE_KEY) === "on";
-  } catch {
-    return false;
-  }
+  clearStoredFlag();
+  return false;
 }
 
-export function setDemoMode(on: boolean) {
-  if (typeof window === "undefined") return;
-  try {
-    if (on) localStorage.setItem(STORE_KEY, "on");
-    else localStorage.removeItem(STORE_KEY);
-  } catch {
-    /* ignore */
-  }
-  window.dispatchEvent(new CustomEvent(EVENT));
+/** No-op: the flag can no longer be switched on. */
+export function setDemoMode(_on: boolean) {
+  clearStoredFlag();
 }
 
-/** Reactive Demo Mode flag, synced across tabs and components. */
+/** Always [false, no-op]. */
 export function useDemoMode(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState<boolean>(() => isDemoMode());
-  useEffect(() => {
-    const refresh = () => setOn(isDemoMode());
-    refresh();
-    window.addEventListener(EVENT, refresh);
-    window.addEventListener("storage", refresh);
-    return () => {
-      window.removeEventListener(EVENT, refresh);
-      window.removeEventListener("storage", refresh);
-    };
-  }, []);
-  return [on, setDemoMode];
+  clearStoredFlag();
+  return [false, setDemoMode];
 }
 
 // ============================================================================

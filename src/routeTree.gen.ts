@@ -19,7 +19,6 @@ import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DocumentViewerRouteImport } from './routes/document-viewer'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as ExpertsRouteImport } from './routes/experts'
@@ -211,11 +210,6 @@ const CommunityRoute = CommunityRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DemoRoute = DemoRouteImport.update({
-  id: '/demo',
-  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentViewerRoute = DocumentViewerRouteImport.update({
@@ -966,7 +960,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
-  '/demo': typeof DemoRoute
   '/document-viewer': typeof DocumentViewerRoute
   '/events': typeof EventsRouteWithChildren
   '/experts': typeof ExpertsRouteWithChildren
@@ -1119,7 +1112,6 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
-  '/demo': typeof DemoRoute
   '/document-viewer': typeof DocumentViewerRoute
   '/fellowship': typeof FellowshipRoute
   '/help': typeof HelpRoute
@@ -1268,7 +1260,6 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
-  '/demo': typeof DemoRoute
   '/document-viewer': typeof DocumentViewerRoute
   '/events': typeof EventsRouteWithChildren
   '/experts': typeof ExpertsRouteWithChildren
@@ -1425,7 +1416,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/community'
     | '/dashboard'
-    | '/demo'
     | '/document-viewer'
     | '/events'
     | '/experts'
@@ -1578,7 +1568,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/community'
     | '/dashboard'
-    | '/demo'
     | '/document-viewer'
     | '/fellowship'
     | '/help'
@@ -1726,7 +1715,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/community'
     | '/dashboard'
-    | '/demo'
     | '/document-viewer'
     | '/events'
     | '/experts'
@@ -1882,7 +1870,6 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CommunityRoute: typeof CommunityRoute
   DashboardRoute: typeof DashboardRoute
-  DemoRoute: typeof DemoRoute
   DocumentViewerRoute: typeof DocumentViewerRoute
   EventsRoute: typeof EventsRouteWithChildren
   ExpertsRoute: typeof ExpertsRouteWithChildren
@@ -1977,13 +1964,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/demo': {
-      id: '/demo'
-      path: '/demo'
-      fullPath: '/demo'
-      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/document-viewer': {
@@ -3330,7 +3310,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CommunityRoute: CommunityRoute,
   DashboardRoute: DashboardRoute,
-  DemoRoute: DemoRoute,
   DocumentViewerRoute: DocumentViewerRoute,
   EventsRoute: EventsRouteWithChildren,
   ExpertsRoute: ExpertsRouteWithChildren,

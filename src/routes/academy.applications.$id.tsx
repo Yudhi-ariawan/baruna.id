@@ -38,8 +38,6 @@ import { Toaster } from "@/components/baruna/Toaster";
 
 import { TravelVisaPrep } from "@/components/baruna/academy/TravelVisaPrep";
 import { InPersonTraining } from "@/components/baruna/academy/InPersonTraining";
-import { DemoModeBar } from "@/components/baruna/academy/DemoModeBar";
-import { useDemoMode } from "@/lib/demoMode";
 import { downloadPdf, barunaToast } from "@/lib/downloads";
 import { trainingBySlug } from "@/data/training";
 import { refreshWhileWaiting } from "@/lib/live/refresh-while-waiting";
@@ -111,7 +109,6 @@ function ApplicationDetail() {
   const { id } = Route.useLoaderData() as { id: string };
   const app = useApplication(id);
   const [tab, setTab] = useState<Tab>("Status");
-  const [demo] = useDemoMode();
 
   // Selection decision comes from the administrator on the server (PB-ACA-03).
   const [userId, setUserId] = useState<string | null>(null);
@@ -167,8 +164,7 @@ function ApplicationDetail() {
   };
   // Real participant state — used for accurate status display.
   const confirmedReal = app.participationConfirmed;
-  // Demo Mode relaxes navigation locks only; it never changes stored progress.
-  const confirmed = confirmedReal || demo;
+  const confirmed = confirmedReal;
   const learnDone = Object.values(app.learning).filter(Boolean).length;
   const learnTotal = LEARNING_SECTIONS.length;
   const learningComplete = learnDone === learnTotal;
@@ -178,12 +174,11 @@ function ApplicationDetail() {
     (knowledgeSharingSubmitted(app) ? 1 : 0);
   const postTotal = 3;
   const postComplete = postDone === postTotal;
-  const certificateUnlocked = isCourseComplete(app) || demo;
-  const eLearningDone = eLearningComplete(app) || demo;
-  const inPersonDone = inPersonComplete(app) || demo;
+  const certificateUnlocked = isCourseComplete(app);
+  const eLearningDone = eLearningComplete(app);
+  const inPersonDone = inPersonComplete(app);
 
   const tabLocked = (t: Tab): boolean => {
-    if (demo) return false; // Demo Mode: all phases accessible for presentation
     if (t === "Status") return false;
     if (t === "Certificate") return !certificateUnlocked;
     if (t === "In-Person Training") return !eLearningDone;
@@ -257,7 +252,6 @@ function ApplicationDetail() {
     <AcademyShell active="my-applications">
       <Toaster />
       <div className="space-y-6">
-        <DemoModeBar />
         <nav
           className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
           aria-label="Breadcrumb"

@@ -5,6 +5,7 @@
 // process; a newly published item appears within 5 minutes.
 import { cmsBlocksText } from "@/lib/cms/cms-search";
 import { cmsPagePath, type CmsBlock, type CmsDomain } from "@/lib/cms/cms-types";
+import { PLATFORM_DOCS } from "./platform-docs";
 import type { SourceDoc } from "./retrieval";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -108,7 +109,7 @@ async function loadAll(): Promise<SourceDoc[]> {
   // One source failing should not take the assistant down; all failing is an error.
   if (failed.length === parts.length) throw new Error("Sumber BARUNA tidak dapat dibaca.");
   for (const f of failed) console.error("assistant corpus:", (f as PromiseRejectedResult).reason);
-  return parts.flatMap((p) => (p.status === "fulfilled" ? p.value : [])).filter((d) => d.title.trim());
+  return [...PLATFORM_DOCS, ...parts.flatMap((p) => (p.status === "fulfilled" ? p.value : []))].filter((d) => d.title.trim());
 }
 
 /** Published sources (cached 5 minutes; concurrent callers share one load). */

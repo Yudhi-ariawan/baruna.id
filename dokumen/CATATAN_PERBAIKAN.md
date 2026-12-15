@@ -2263,6 +2263,34 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ef. Presentation Mode dan Demo dihapus, tombol Asisten berbentuk lingkaran, jawaban di luar BARUNA tanpa sumber acak (15 Des; uji manual pemilik proyek)
+
+**Latar (uji manual pemilik proyek 15 Des, dengan kunci Gemini):**
+- "Siapa presiden Indonesia?" dijawab "sumber tidak memuat jawaban langsung" disertai daftar sumber yang tidak berkaitan (Sasi Laut, modul aplikasi web), sehingga terlihat seperti jawaban salah.
+- "What is BARUNA?" hanya menunjuk "Halaman Uji CMS", karena halaman Tentang BARUNA dan Bantuan bukan konten database.
+- Tombol Asisten berupa pil bertulisan, sedangkan pemilik proyek meminta lingkaran seperti chatbot SiLaras.
+- Tombol Presentation Mode dan fitur Demo dinilai tidak berguna dan diminta dihapus.
+
+**Yang diubah (tanpa migrasi):**
+- **Presentation/Demo Mode dihapus:** `PresentationMode.tsx` (tombol melayang dan banner), `DemoModeBar.tsx` (di halaman aplikasi pelatihan), dan halaman `/demo` (Demo Hub).
+  - `src/lib/demoMode.ts`: flag selalu mati, dan nilai lama `baruna:demo-mode` di localStorage dihapus saat pertama kali dibaca.
+  - Alasannya: selama flag menyala, pengajuan expert, Request a Training, dan modul trainer tidak disimpan sungguhan. Tanpa tombol, pengguna yang flag-nya masih menyala tidak bisa mematikannya.
+  - Ekspor fungsi tetap ada agar pemanggil lama tetap terkompilasi; cabang demonya kini mati. Data contoh `src/data/demo` (Gap Matrix A12) tidak disentuh.
+- **Halaman Bantuan:** FAQ dipindah ke `src/data/helpFaq.ts` dan diperbarui sesuai alur sekarang: pendaftaran lewat Daftar Pelatihan + Formulir Biodata Peserta + tinjauan pengelola; verifikasi sertifikat di Academy → Sertifikasi; FAQ Asisten BARUNA menggantikan FAQ Mode Presentasi.
+- **Asisten:**
+  - `platform-docs.ts`: Tentang BARUNA (dari halaman About) dan FAQ Bantuan (dengan kata kunci ID/EN) menjadi sumber tetap.
+  - "Tidak ditemukan" (AI menilai tidak ada sumber yang berkaitan) sekarang hanya menampilkan keterangan bahwa asisten menjawab seputar BARUNA, tanpa daftar sumber. Sumber yang diperiksa tetap tercatat di log Konsol.
+  - Aturan 5 di prompt: jawaban mengikuti bahasa pertanyaan, bukan bahasa sumber.
+  - Tombol widget: lingkaran 56 px dengan ikon robot di kanan bawah (tempat tombol Presentation Mode), nama di tooltip dan label aksesibilitas; jendela chat naik di atasnya.
+
+**Uji:**
+- `test:ai-assistant` **38/38** (tambahan: "Apa itu BARUNA?", "What is BARUNA?", "Bagaimana cara mendaftar pelatihan?", "How do I register for a training?", sumber platform tanpa Mode Presentasi, pesan di luar BARUNA, aturan prompt).
+- Uji pertanyaan nyata dengan Gemini lewat dev server: presiden → keterangan tanpa sumber; What is BARUNA → jawaban bahasa Inggris dari Tentang BARUNA; cara mendaftar (ID/EN) dan verifikasi sertifikat → dari FAQ, bersitasi.
+- Tangkapan layar beranda: tombol lingkaran di kanan bawah, Presentation Mode tidak ada.
+- Regresi `test:tna` 77/77; `tsc` dan `build` lulus; `/demo` tidak ada lagi di routeTree.
+
+---
+
 ## 2ee. Chat Asisten BARUNA melayang di halaman publik (15 Des; permintaan pemilik proyek, mencontoh chatbot SiLaras; kurikulum 4.1)
 
 **Latar:** pemilik proyek meminta chatbot seperti di si-laras.co.id. Chatbot SiLaras berupa jendela chat di pojok layar yang memanggil `api_chat.php`; live chat petugasnya memakai layanan pihak ketiga Crisp. Tahap ini hanya chatbot AI. Chat dengan petugas dirancang terpisah dan belum dibangun.

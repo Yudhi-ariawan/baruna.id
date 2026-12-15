@@ -134,8 +134,14 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
+  - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
+  - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
+  - Pertanyaan di luar BARUNA dijawab dengan keterangan bahwa informasinya tidak tersedia, tanpa daftar sumber yang tidak berkaitan. Halaman Tentang BARUNA dan FAQ Bantuan (diperbarui, tanpa Mode Presentasi) ikut menjadi sumber. Pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris.
+  - Tanpa migrasi. Bukti: `test:ai-assistant` 38/38, uji pertanyaan nyata dengan Gemini, regresi `test:tna` 77/77, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Chat Asisten BARUNA melayang (15 Des, CATATAN_PERBAIKAN 2ee):**
-  - Tombol "Asisten BARUNA" di kanan bawah setiap halaman publik membuka jendela chat seperti chatbot SiLaras, dengan mesin, jatah, dan log yang sama dengan `/assistant`.
+  - Tombol Asisten BARUNA (lingkaran ikon sejak 2ef) di kanan bawah setiap halaman publik membuka jendela chat seperti chatbot SiLaras, dengan mesin, jatah, dan log yang sama dengan `/assistant`.
   - Percakapan tetap ada saat pindah halaman (per tab dan per akun).
   - Disembunyikan di Konsol, Portal Admin, halaman masuk, serta halaman belajar dan kuis.
   - Tanpa migrasi. Bukti: `tsc` dan `build` lulus.

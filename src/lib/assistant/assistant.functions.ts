@@ -139,8 +139,11 @@ export const askAssistant = createServerFn({ method: "POST" })
         return result("sources", checked.reason, null, sources);
       }
       if (!checked.found) {
+        // The AI judged none of the sources related (prompt rule 3): listing them would look
+        // like a wrong answer (CATATAN 2ef), so the user gets the note only; the log keeps
+        // the sources that were checked.
         await finish({ mode: "sources", reason: "not_found", answer: checked.answer, sources, ...usage });
-        return result("sources", "not_found", null, sources);
+        return result("sources", "not_found", null, []);
       }
       await finish({ mode: "ai", reason: null, answer: checked.answer, sources, ...usage });
       return result("ai", null, checked.answer, sources, checked.cited);

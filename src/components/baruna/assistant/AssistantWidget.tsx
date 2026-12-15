@@ -7,7 +7,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, MessageSquareText, Send, Trash2, X } from "lucide-react";
+import { Bot, Loader2, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { QUESTION_MAX, QUESTION_MIN } from "@/lib/assistant/answer";
 import { askAssistant, getAssistantState, type AssistantResult } from "@/lib/assistant/assistant.functions";
@@ -90,7 +90,7 @@ export function AssistantWidget() {
     <>
       {open && (
         <section role="dialog" aria-label={title}
-          className="fixed bottom-[8.25rem] right-4 z-[61] flex h-[min(560px,calc(100vh-10rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          className="fixed bottom-22 right-4 z-61 flex h-[min(560px,calc(100vh-7.5rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
           <header className="flex items-center justify-between gap-2 bg-navy px-4 py-3 text-white">
             <div className="min-w-0">
               <p className="text-sm font-bold">{title}</p>
@@ -172,10 +172,12 @@ export function AssistantWidget() {
         </section>
       )}
 
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={open ? (isId ? "Tutup Asisten BARUNA" : "Close BARUNA Assistant") : title}
-        className="fixed bottom-[4.25rem] right-4 z-[61] inline-flex h-12 items-center gap-2 rounded-full bg-navy px-4 text-xs font-bold text-white shadow-lg transition-colors hover:bg-marine">
-        {open ? <X className="h-5 w-5" /> : <MessageSquareText className="h-5 w-5" />}
-        <span className="hidden sm:inline">{open ? (isId ? "Tutup" : "Close") : title}</span>
+      {/* Round icon-only launcher like the SiLaras chatbot (CATATAN 2ef); the name is in the tooltip. */}
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        aria-label={open ? (isId ? "Tutup Asisten BARUNA" : "Close BARUNA Assistant") : title}
+        title={open ? (isId ? "Tutup" : "Close") : title}
+        className="fixed bottom-4 right-4 z-61 grid h-14 w-14 place-items-center rounded-full bg-navy text-white shadow-lg ring-4 ring-white/70 transition-colors hover:bg-marine focus-visible:outline-none focus-visible:ring-marine/50">
+        {open ? <X className="h-6 w-6" /> : <Bot className="h-7 w-7" />}
       </button>
     </>
   );
