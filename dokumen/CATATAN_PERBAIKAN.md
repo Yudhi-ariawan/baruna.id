@@ -2263,6 +2263,53 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2eh. Asisten BARUNA: tahan salah ketik, dan tahu modul/publikasi milik setiap expert (15 Des; uji manual pemilik proyek)
+
+**Latar (pemilik proyek 15 Des):**
+- "Kalau typo gimana?": kata yang salah ketik (mis. "pendaftran", "certifcate") tidak cocok dengan sumber mana pun, sehingga sumbernya tidak ditemukan.
+- "modul dari trainerok siapa aja?" dijawab "jawaban langsungnya tidak ada di sumber", lalu merujuk Panduan Trainer. Ada dua penyebab:
+  - Sumber modul tidak memuat penyusunnya, dan sumber expert tidak memuat modulnya.
+  - Aturan awalan kata menganggap "trainerok" sama dengan "trainer", sehingga semua halaman tentang trainer ikut naik.
+
+**Yang diubah (tanpa migrasi):**
+- **Koreksi salah ketik** (`retrieval.ts`, `correctTypos`):
+  - Kata pertanyaan yang tidak ada di sumber dicocokkan ke kata sumber terdekat.
+  - Batasnya 1 huruf salah untuk kata 4–7 huruf dan 2 huruf untuk kata 8 huruf atau lebih. Huruf tertukar dihitung 1.
+  - Bila ada beberapa kandidat sama dekat, dipilih kata yang dipakai paling banyak sumber.
+  - Kata yang lebih dekat ke kata tanya (mis. "bagaimna") dibuang, tidak "dibetulkan" menjadi kata topik acak.
+  - Kata yang memang ada di sumber tidak diubah.
+  - Pertanyaan asli tetap dikirim ke AI apa adanya; koreksi hanya dipakai untuk mencari sumber.
+  - "aja" masuk daftar kata umum.
+- **Kecocokan persis didahulukan:**
+  - Bila kata pertanyaan ada persis di sumber, hanya kecocokan persis yang dihitung. Jadi nama "trainerok" tidak lagi cocok dengan setiap halaman "trainer", dan sebaliknya.
+  - Pencocokan awalan tetap dipakai untuk kata yang tidak ada persis.
+- **Penyusun modul dan publikasi** (`authorship.ts`, dipakai `corpus.server.ts`):
+  - Sumber modul menyebut penyusunnya ("Disusun oleh (trainer): …", dari `author_expert_id`).
+  - Sumber publikasi menyebut penulisnya (dari `knowledge_resource_authors`, yang dapat dibaca publik untuk publikasi publik terbit lewat policy `kra_read_public`).
+  - Sumber expert diawali daftar modul mandiri dan publikasi Knowledge Hub miliknya. Bila tidak ada, tertulis "belum ada …". Kalimat "belum ada" tidak ditulis bila daftar itu gagal dimuat.
+  - Aturan pencocokannya sama dengan profil expert publik: id expert, atau nama persis bila baris penulis tidak punya id.
+  - Tetap dibaca dengan kunci anon: hanya konten yang terbit dan publik.
+- **Prompt aturan 3:** pahami bahasa sehari-hari dan salah ketik ("siapa aja"/"apa aja" = meminta daftar). Bila sumber menjawab maksud pertanyaan, AI langsung menjawab tanpa kalimat pembuka "jawaban langsungnya tidak ada".
+
+**Uji:**
+- `test:ai-assistant` **69/69**. Tambahan:
+  - Jarak ketik.
+  - 6 pertanyaan salah ketik (ID/EN) menemukan topik yang benar.
+  - Kata tanya salah ketik dibuang; pertanyaan tanpa salah ketik tidak diubah; kata acak tetap tanpa sumber.
+  - Penyusun modul, penulis publikasi, dan daftar milik expert, termasuk kalimat "belum ada" dan kasus daftar gagal dimuat.
+  - "modul dari trainerok siapa aja?" menghasilkan profil trainerok dan modulnya di 3 teratas, tanpa Panduan Trainer.
+- Uji pertanyaan nyata dengan Gemini lewat dev server, data sungguhan:
+  - "modul dari trainerok siapa aja?" → ketiga modul trainerok (Uji Video Interaktif, Lorem Ipsum, English Proficiency Test), bersitasi.
+  - "modul dari barry apa saja?" → modul barry.
+  - "trainerok punya publikasi apa?" → publikasinya.
+  - "cara pendaftran pelatihn gimana?" → Panduan pendaftaran.
+  - "Siapa presiden Indonesia?" tetap ditolak tanpa sumber.
+- `tsc` dan `build` lulus.
+
+**Catatan data:** expert uji bernama "test" dengan modul berjudul "test" membuat pertanyaan "test punya modul apa?" ambigu, karena kata "test" juga ada di judul lain. Dengan nama sungguhan masalah ini tidak terjadi.
+
+---
+
 ## 2eg. Panduan Layanan BARUNA sesuai alur bisnis, menjadi sumber Asisten (15 Des; permintaan pemilik proyek)
 
 **Latar:** pemilik proyek meminta asisten bisa menjawab "semua seputar BARUNA terkait alur bisnis". Konten database (publikasi, program, expert) tidak menjelaskan cara memakai layanan, sehingga pertanyaan seperti "bagaimana alur Request a Training" atau "apakah saya tetap lulus kalau belum bayar" tidak punya sumber.

@@ -5,6 +5,7 @@
 // process; a newly published item appears within 5 minutes.
 import { cmsBlocksText } from "@/lib/cms/cms-search";
 import { cmsPagePath, type CmsBlock, type CmsDomain } from "@/lib/cms/cms-types";
+import { linkAuthorship, type Author, type AuthoredWork, type ExpertRef } from "./authorship";
 import { PLATFORM_DOCS } from "./platform-docs";
 import type { SourceDoc } from "./retrieval";
 
@@ -23,19 +24,34 @@ async function publicDb(): Promise<Db> {
   return supabase;
 }
 
-async function loadKnowledge(db: Db): Promise<SourceDoc[]> {
-  const { data, error } = await db.from("knowledge_resources")
-    .select("id, title, subtitle, abstract, summary, keywords, topics, publisher, publication_year")
-    .eq("current_status", "published").eq("visibility", "public").limit(2000);
-  if (error) throw new Error(`knowledge_resources: ${error.message}`);
-  return (data ?? []).map((r: Record<string, unknown>) => ({
-    key: `kh-${r.id}`, kind: "knowledge" as const, title: String(r.title ?? ""),
-    url: `/knowledge-hub/resource/${r.id}`,
-    tags: [...list(r.keywords), ...list(r.topics)],
-    body: join([r.subtitle as string, r.abstract as string,
-      r.summary && r.summary !== r.abstract ? (r.summary as string) : null,
-      r.publisher ? `Penerbit: ${r.publisher}${r.publication_year ? ` (${r.publication_year})` : ""}` : null]),
+async function loadKnowledge(db: Db): Promise<{ works: AuthoredWork[]; authorsLoaded: boolean }> {
+  const [res, authorRows] = await Promise.all([
+    db.from("knowledge_resources")
+      .select("id, title, subtitle, abstract, summary, keywords, topics, publisher, publication_year")
+      .eq("current_status", "published").eq("visibility", "public").limit(2000),
+    // Author rows of public published resources are readable by anyone (policy kra_read_public).
+    db.from("knowledge_resource_authors").select("resource_id, expert_id, display_name, display_order").limit(5000),
+  ]);
+  if (res.error) throw new Error(`knowledge_resources: ${res.error.message}`);
+  const authors = new Map<string, Author[]>();
+  const rows = ((authorRows.error ? [] : authorRows.data) ?? []) as Array<Record<string, unknown>>;
+  rows.sort((a, b) => Number(a.display_order ?? 0) - Number(b.display_order ?? 0));
+  for (const a of rows) {
+    const id = String(a.resource_id);
+    authors.set(id, [...(authors.get(id) ?? []), { expertId: (a.expert_id as string) ?? null, name: String(a.display_name ?? "") }]);
+  }
+  const works = (res.data ?? []).map((r: Record<string, unknown>) => ({
+    doc: {
+      key: `kh-${r.id}`, kind: "knowledge" as const, title: String(r.title ?? ""),
+      url: `/knowledge-hub/resource/${r.id}`,
+      tags: [...list(r.keywords), ...list(r.topics)],
+      body: join([r.subtitle as string, r.abstract as string,
+        r.summary && r.summary !== r.abstract ? (r.summary as string) : null,
+        r.publisher ? `Penerbit: ${r.publisher}${r.publication_year ? ` (${r.publication_year})` : ""}` : null]),
+    },
+    authors: authors.get(String(r.id)) ?? [],
   }));
+  return { works, authorsLoaded: !authorRows.error };
 }
 
 async function loadCourses(db: Db): Promise<SourceDoc[]> {
@@ -66,26 +82,32 @@ async function loadCourses(db: Db): Promise<SourceDoc[]> {
     });
 }
 
-async function loadModules(db: Db): Promise<SourceDoc[]> {
+async function loadModules(db: Db): Promise<AuthoredWork[]> {
   const { data, error } = await db.from("module_registry")
-    .select("id, title, summary, language")
+    .select("id, title, summary, language, author_expert_id")
     .eq("current_status", "published").eq("visibility", "public").limit(1000);
   if (error) throw new Error(`module_registry: ${error.message}`);
   return (data ?? []).map((m: Record<string, unknown>) => ({
-    key: `mod-${m.id}`, kind: "module" as const, title: String(m.title ?? ""),
-    url: `/academy/self-paced/${m.id}`, tags: [m.language as string].filter(Boolean), body: join([m.summary as string]),
+    doc: {
+      key: `mod-${m.id}`, kind: "module" as const, title: String(m.title ?? ""),
+      url: `/academy/self-paced/${m.id}`, tags: [m.language as string].filter(Boolean), body: join([m.summary as string]),
+    },
+    authors: m.author_expert_id ? [{ expertId: String(m.author_expert_id), name: "" }] : [],
   }));
 }
 
-async function loadExperts(db: Db): Promise<SourceDoc[]> {
+async function loadExperts(db: Db): Promise<ExpertRef[]> {
   const { data, error } = await db.from("experts_directory_v")
     .select("id, slug, display_name, headline, bio, expertise_areas, institution, country").limit(2000);
   if (error) throw new Error(`experts_directory_v: ${error.message}`);
   return (data ?? []).map((e: Record<string, unknown>) => ({
-    key: `exp-${e.id}`, kind: "expert" as const, title: String(e.display_name ?? ""),
-    url: `/experts/${encodeURIComponent(String(e.slug || e.id))}`,
-    tags: list(e.expertise_areas),
-    body: join([e.headline as string, e.institution ? `Instansi: ${e.institution}` : null, e.country as string, e.bio as string]),
+    id: String(e.id),
+    doc: {
+      key: `exp-${e.id}`, kind: "expert" as const, title: String(e.display_name ?? ""),
+      url: `/experts/${encodeURIComponent(String(e.slug || e.id))}`,
+      tags: list(e.expertise_areas),
+      body: join([e.headline as string, e.institution ? `Instansi: ${e.institution}` : null, e.country as string, e.bio as string]),
+    },
   }));
 }
 
@@ -104,12 +126,22 @@ async function loadPages(db: Db): Promise<SourceDoc[]> {
 
 async function loadAll(): Promise<SourceDoc[]> {
   const db = await publicDb();
-  const parts = await Promise.allSettled([loadKnowledge(db), loadCourses(db), loadModules(db), loadExperts(db), loadPages(db)]);
+  const [knowledge, courses, modules, experts, pages] = await Promise.allSettled([
+    loadKnowledge(db), loadCourses(db), loadModules(db), loadExperts(db), loadPages(db),
+  ]);
+  const parts = [knowledge, courses, modules, experts, pages];
   const failed = parts.filter((p) => p.status === "rejected");
   // One source failing should not take the assistant down; all failing is an error.
   if (failed.length === parts.length) throw new Error("Sumber BARUNA tidak dapat dibaca.");
   for (const f of failed) console.error("assistant corpus:", (f as PromiseRejectedResult).reason);
-  return [...PLATFORM_DOCS, ...parts.flatMap((p) => (p.status === "fulfilled" ? p.value : []))].filter((d) => d.title.trim());
+  const ok = <T,>(p: PromiseSettledResult<T>, empty: T): T => (p.status === "fulfilled" ? p.value : empty);
+  const kh = ok(knowledge, { works: [], authorsLoaded: false });
+  const linked = linkAuthorship(ok(experts, []), ok(modules, []), kh.works, {
+    modules: modules.status === "fulfilled",
+    knowledge: knowledge.status === "fulfilled" && kh.authorsLoaded,
+  });
+  return [...PLATFORM_DOCS, ...linked.knowledge, ...ok(courses, []), ...linked.modules, ...linked.experts, ...ok(pages, [])]
+    .filter((d) => d.title.trim());
 }
 
 /** Published sources (cached 5 minutes; concurrent callers share one load). */

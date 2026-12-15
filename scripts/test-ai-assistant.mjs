@@ -1,7 +1,8 @@
 // Unit test: Asisten BARUNA (kurikulum 4.1, CATATAN 2ed) — source ranking, quotes,
 // personal-data masking, prompt and the citation check of AI replies.
 // Run: npm run test:ai-assistant
-import { bestExcerpt, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
+import { bestExcerpt, correctTypos, editDistance, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
+import { linkAuthorship } from "../src/lib/assistant/authorship.ts";
 import { PLATFORM_DOCS } from "../src/lib/assistant/platform-docs.ts";
 import { GUIDE_ID } from "../src/data/helpGuide.id.ts";
 import { GUIDE_EN } from "../src/data/helpGuide.en.ts";
@@ -113,6 +114,52 @@ check(PLATFORM_DOCS.filter((d) => d.key.startsWith("guide-")).length === GUIDE_I
 check(PLATFORM_DOCS.every((d) => d.body.length <= 1500 && !/Presentation Mode|Mode Presentasi/.test(d.body + d.title)), "sumber platform ringkas dan tanpa Presentation Mode");
 check(/tidak tersedia di konten BARUNA/.test(reasonText("not_found")) && /not available in BARUNA/.test(reasonText("not_found", false)), "pesan pertanyaan di luar BARUNA (ID/EN)");
 check(/membahas topik yang ditanyakan tetapi tidak menjawabnya/.test(SYSTEM_PROMPT), "aturan: sumber terkait dirangkum dengan sitasi");
+
+console.log("== Salah ketik (CATATAN 2eh)");
+check(editDistance("pendaftran", "pendaftaran") === 1 && editDistance("tarining", "training") === 1 && editDistance("abc", "xyz", 1) === 2,
+  "jarak ketik: huruf hilang dan huruf tertukar = 1, berhenti di atas batas");
+const typoTop = [
+  ["Bagaimana cara pendaftran pelatihn?", "guide-pendaftaran"],
+  ["syarat kelulusn dan sertifkat", "guide-kelulusan"],
+  ["bagaimna cara bayr tagihan", "guide-biaya"],
+  ["how to verfy a certifcate", "guide-kelulusan"],
+  ["alur reqest a trainig", "guide-request-training"],
+  ["cara jadi trainr", "guide-trainer"],
+];
+for (const [q, key] of typoTop) {
+  const got = top(q, 2);
+  check(got.includes(key), `salah ketik "${q}" -> ${key} di 2 sumber teratas (${got.join(", ")})`);
+}
+let fx = correctTypos(withPlatform, "bagaimna cara pendaftran");
+check(fx.fixes.some((f) => f.from === "bagaimna" && f.to === null) && fx.fixes.some((f) => f.from === "pendaftran" && f.to === "pendaftaran"),
+  `kata tanya salah ketik dibuang, kata topik dibetulkan (${JSON.stringify(fx.fixes)})`);
+fx = correctTypos(withPlatform, "Bagaimana cara mendaftar pelatihan?");
+check(fx.fixes.length === 0, "pertanyaan tanpa salah ketik tidak diubah");
+check(rankSources(withPlatform, "zzqx wqyy plmk").length === 0, "kata acak tetap tanpa sumber");
+check(rankSources(withPlatform, "Siapa presidn Indonesia?").every((s) => !s.key.startsWith("guide-kelulusan")), "pertanyaan umum salah ketik tidak dipaksa ke topik acak");
+
+console.log("== Penyusun modul dan publikasi (CATATAN 2eh)");
+const expA = { id: "e1", doc: { key: "exp-e1", kind: "expert", title: "trainerok", url: "/experts/trainerok", tags: ["Fish Processing"], body: "ok" } };
+const expB = { id: "e2", doc: { key: "exp-e2", kind: "expert", title: "Dr. Sari Lestari", url: "/experts/sari", tags: [], body: "Peneliti" } };
+const mod = (id, title, expertId) => ({ doc: { key: `mod-${id}`, kind: "module", title, url: `/academy/self-paced/${id}`, tags: [], body: `Ringkasan ${title}` }, authors: expertId ? [{ expertId, name: "" }] : [] });
+const linked = linkAuthorship([expA, expB],
+  [mod("m1", "Uji Video Interaktif", "e1"), mod("m2", "English Proficiency Test", "e1"), mod("m3", "Modul Tanpa Penyusun", null)],
+  [{ doc: { key: "kh-k1", kind: "knowledge", title: "Pedoman Mangrove", url: "/knowledge-hub/resource/k1", tags: [], body: "Isi" },
+     authors: [{ expertId: null, name: "Dr. Sari Lestari" }, { expertId: null, name: "Penulis Luar" }] }]);
+const lA = linked.experts.find((d) => d.key === "exp-e1"), lB = linked.experts.find((d) => d.key === "exp-e2");
+check(/^Modul mandiri yang disusun di BARUNA Academy \(2\): Uji Video Interaktif; English Proficiency Test/.test(lA.body), `expert memuat daftar modulnya di awal isi ("${lA.body.slice(0, 90)}...")`);
+check(/Belum ada publikasi Knowledge Hub/.test(lA.body) && /Belum ada modul mandiri/.test(lB.body) && /Publikasi Knowledge Hub \(1\): Pedoman Mangrove/.test(lB.body),
+  "expert tanpa modul/publikasi disebut belum ada; penulis tanpa id dicocokkan dengan nama persis");
+const m1 = linked.modules.find((d) => d.key === "mod-m1");
+check(m1.body.startsWith("Disusun oleh (trainer): trainerok") && m1.tags.includes("trainerok") && linked.modules.find((d) => d.key === "mod-m3").body === "Ringkasan Modul Tanpa Penyusun",
+  "modul menyebut penyusunnya; modul tanpa penyusun tidak berubah");
+check(linked.knowledge[0].body.startsWith("Penulis: Dr. Sari Lestari, Penulis Luar"), "publikasi menyebut semua penulisnya");
+const notLoaded = linkAuthorship([expA], [], [], { modules: false, knowledge: false });
+check(notLoaded.experts[0].body === "ok", "daftar gagal dimuat: tidak menulis \"belum ada\"");
+const authoredDocs = [...linked.experts, ...linked.modules, ...linked.knowledge, ...PLATFORM_DOCS];
+const byTrainer = rankSources(authoredDocs, "modul dari trainerok siapa aja?").map((s) => s.key);
+check(["exp-e1", "mod-m1", "mod-m2"].every((k) => byTrainer.slice(0, 3).includes(k)) && !byTrainer.includes("guide-trainer"),
+  `"modul dari trainerok siapa aja?" -> profil trainerok dan kedua modulnya (${byTrainer.join(", ")})`);
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

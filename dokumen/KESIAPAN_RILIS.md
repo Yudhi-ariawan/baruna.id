@@ -140,6 +140,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Asisten BARUNA menjawab pertanyaan alur (misalnya "bagaimana alur Request a Training", "apakah tetap lulus kalau belum bayar") dari panduan ini dengan sitasi ke halaman panduannya.
   - Tanpa migrasi. Bukti: `test:ai-assistant` 52/52, uji pertanyaan nyata dengan Gemini, `tsc` dan `build` lulus.
   - **Belum diuji manual.**
+- **Asisten BARUNA tahan salah ketik dan tahu modul/publikasi milik setiap expert (15 Des, CATATAN_PERBAIKAN 2eh):**
+  - Kata salah ketik (mis. "pendaftran", "certifcate") dibetulkan ke kata terdekat yang ada di konten BARUNA sebelum sumber dicari.
+  - Sumber modul menyebut trainer penyusunnya, sumber publikasi menyebut penulisnya, dan profil expert memuat daftar modul dan publikasinya. Pertanyaan seperti "modul dari trainerok apa saja?" dijawab dengan daftar yang benar.
+  - Nama expert tidak lagi tertukar dengan kata umum ("trainerok" bukan "trainer").
+  - Tanpa migrasi. Bukti: `test:ai-assistant` 69/69, uji pertanyaan nyata dengan Gemini, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
