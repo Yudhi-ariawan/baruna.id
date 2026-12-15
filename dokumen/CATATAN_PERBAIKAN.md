@@ -2324,7 +2324,7 @@ Keputusan pemilik proyek (15 Des) memakai **saklar penyedia AI**:
   - 5 sumber teratas dengan ambang minimum;
   - kutipan diambil dari kalimat yang paling menambah informasi di luar judul.
 - **Saklar penyedia** (`provider.server.ts`, hanya server):
-  - `AI_PROVIDER=gemini` + `AI_API_KEY` (+ `AI_MODEL` opsional, bawaan `gemini-2.5-flash`), lewat REST tanpa pustaka tambahan, batas 20 detik.
+  - `AI_PROVIDER=gemini` + `AI_API_KEY` (+ `AI_MODEL` opsional, bawaan `gemini-3.5-flash-lite`, model cepat dan murah yang disarankan Google sejak `gemini-2.5-flash` usang), lewat REST tanpa pustaka tambahan, batas 20 detik.
   - Tanpa pengaturan → **mode tanpa AI**: sumber dan kutipan. Karena itu aman di `main` sebelum mentor menetapkan akun.
   - Nama variabel tanpa awalan `VITE_`. Hasil build diperiksa: kode penyedia tidak ada di aset browser.
 - **Pemeriksaan jawaban** (`answer.ts`):

@@ -9,7 +9,10 @@
 
 export type AiConfig = { provider: "gemini"; apiKey: string; model: string };
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+// Google docs (read 15 Des 2026): gemini-2.5-flash is deprecated and rerouted; for fast and
+// low-cost use Google recommends gemini-3.5-flash-lite (free tier, JSON output, thinking
+// "minimal" by default). Override with AI_MODEL when Google retires it.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const TIMEOUT_MS = 20_000;
 
 export function readAiConfig(): AiConfig | null {
@@ -53,7 +56,10 @@ export async function callProvider(cfg: AiConfig, system: string, user: string):
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: "application/json" },
+        // The output limit includes "thinking" tokens; 8192 leaves room so the JSON is not cut.
+        // No temperature: Gemini 3+ is tuned for its default; grounding is enforced by the
+        // prompt rules and the citation check (answer.ts), not by sampling.
+        generationConfig: { maxOutputTokens: 8192, responseMimeType: "application/json" },
       }),
       signal: controller.signal,
     });
