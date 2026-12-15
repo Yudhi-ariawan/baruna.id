@@ -44,10 +44,30 @@ type GeminiResponse = {
   error?: { code?: number; message?: string; status?: string };
 };
 
-/** One request to the Gemini API (REST, no SDK). Throws ProviderError. */
+// Google answers 503 "high demand" now and then (seen 15 Des on the free tier); one retry
+// after a short pause usually succeeds. 429 (quota) is not retried. The 20 s limit covers
+// both attempts.
+const RETRY_STATUS = new Set([500, 502, 503, 504]);
+const RETRY_DELAY_MS = 1_200;
+
+class RetryableError extends ProviderError {}
+
+/** The Gemini API (REST, no SDK), with one retry on a temporary failure. Throws ProviderError. */
 export async function callProvider(cfg: AiConfig, system: string, user: string): Promise<ProviderReply> {
+  const deadline = Date.now() + TIMEOUT_MS;
+  try {
+    return await attempt(cfg, system, user, TIMEOUT_MS);
+  } catch (e) {
+    const left = deadline - Date.now() - RETRY_DELAY_MS;
+    if (!(e instanceof RetryableError) || left < 5_000) throw e;
+    await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    return attempt(cfg, system, user, left);
+  }
+}
+
+async function attempt(cfg: AiConfig, system: string, user: string, timeoutMs: number): Promise<ProviderReply> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent`, {
@@ -65,13 +85,14 @@ export async function callProvider(cfg: AiConfig, system: string, user: string):
     });
   } catch (e) {
     if (controller.signal.aborted) throw new ProviderError("timeout", `Tidak ada respons dalam ${TIMEOUT_MS / 1000} detik.`);
-    throw new ProviderError("provider_error", `Gagal terhubung: ${e instanceof Error ? e.message : String(e)}`);
+    throw new RetryableError("provider_error", `Gagal terhubung: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     clearTimeout(timer);
   }
   const body = (await res.json().catch(() => null)) as GeminiResponse | null;
   if (!res.ok) {
     const msg = `HTTP ${res.status}${body?.error?.status ? ` ${body.error.status}` : ""}: ${body?.error?.message ?? res.statusText}`;
+    if (RETRY_STATUS.has(res.status)) throw new RetryableError("provider_error", msg.slice(0, 400));
     throw new ProviderError(res.status === 429 ? "provider_quota" : "provider_error", msg.slice(0, 400));
   }
   if (body?.promptFeedback?.blockReason) throw new ProviderError("blocked", `Diblokir penyedia: ${body.promptFeedback.blockReason}`);

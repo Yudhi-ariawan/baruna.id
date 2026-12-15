@@ -147,6 +147,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Konsol → Asisten AI (Approver/Admin): saklar aktif, jatah, pemakaian, dan log setiap pertanyaan.
   - Migrasi `20261215010000` (pengecek baris 115) sudah dijalankan 15 Des.
   - Bukti: `test:ai-assistant` **31/31**; `test:ai-assistant-live` **30/30** (jatah, kiriman paralel, log hanya oleh server, akses Konsol, nonaktif, jawaban bersumber, penyamaran email); `tsc` dan `build` lulus.
+  - Mode AI (Gemini `gemini-3.5-flash-lite`, kunci pribadi hanya di `.env` lokal) diuji 15 Des: `test:ai-assistant-live` 30/30 dengan jawaban AI bersitasi; pertanyaan di luar BARUNA ditolak; galat sementara Google (503) dicoba ulang sekali. Akun resmi untuk server bersama menunggu butir 16 MENUNGGU_ARAHAN_MENTOR.
   - **Belum diuji manual.**
 - **Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran (14 Des, kurikulum 3.2, CATATAN_PERBAIKAN 2ec):**
   - Penyusun draf Program Academy (Master Course, Course Offering) dan draf CMS (halaman, formulir, menu) menerima keputusan atas drafnya di lonceng: disetujui, perlu diperbaiki (dengan catatan), atau ditolak. Riwayat perbaikan tetap ada setelah draf dikirim ulang.
