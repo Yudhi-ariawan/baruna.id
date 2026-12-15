@@ -26,7 +26,15 @@ async function callFn(p, exp, data, method = "POST") {
     ? await fetch(`${APP}/_serverFn/${fnId(exp)}?payload=${encodeURIComponent(payload)}`, { headers })
     : await fetch(`${APP}/_serverFn/${fnId(exp)}`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: payload });
   const t = await res.text();
-  const v = fromCrossJSON(JSON.parse(t), { refs: new Map(), plugins: [] });
+  let v;
+  try {
+    v = fromCrossJSON(JSON.parse(t), { refs: new Map(), plugins: [] });
+  } catch {
+    // A thrown Error is not decodable without seroval's Error plugin: read its message from the raw body.
+    const message = t.match(/"message"\s*:\s*\{[^}]*"s"\s*:\s*"([^"]*)"/)?.[1];
+    if (message) return { error: message };
+    throw new Error(`${exp}: ${t.slice(0, 200)}`);
+  }
   if (v?.error) return { error: v.error?.message ?? String(v.error) };
   if (v?.result === undefined) throw new Error(`${exp}: ${t.slice(0, 200)}`);
   return { result: v.result };
@@ -122,7 +130,10 @@ try {
     check(st2.result?.remaining === 4 && typeof st2.result.aiConfigured === "boolean", `getAssistantState: sisa 4, aiConfigured=${st2.result?.aiConfigured}`);
     const none = await callFn(third, "askAssistant", { question: "zzqx wqyy plmk" });
     check(none.result?.reason === "no_sources" && none.result.sources.length === 0, "pertanyaan tanpa sumber cocok: no_sources");
-    check(Boolean((await callFn(peserta, "askAssistant", { question: "Pelatihan apa saja?" })).error?.includes("Jatah")), "jatah habis: pesan jelas dari server");
+    // "peserta" used 2 questions above; the limit is 5 since the re-enable step, so set 2 again.
+    await setAs(approver, true, 2);
+    const over = await callFn(peserta, "askAssistant", { question: "Pelatihan apa saja?" });
+    check(Boolean(over.error?.includes("Jatah")), `jatah habis: pesan jelas dari server (${over.error ?? "tidak ditolak"})`);
   }
 } catch (e) {
   failed++;

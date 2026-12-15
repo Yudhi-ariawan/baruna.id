@@ -139,8 +139,8 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa kunci layanan AI di server, asisten berjalan dalam mode tanpa AI: sumber dan kutipan yang paling relevan. Saat AI gagal atau kuota habis, asisten otomatis kembali ke mode ini.
   - Jatah harian per akun (bawaan 20). Email, nomor HP, dan NIK di pertanyaan disamarkan.
   - Konsol → Asisten AI (Approver/Admin): saklar aktif, jatah, pemakaian, dan log setiap pertanyaan.
-  - Migrasi `20261215010000` (pengecek baris 115) **belum dijalankan**.
-  - Bukti: `test:ai-assistant` **31/31**; `test:ai-assistant-live` menunggu migrasi; `tsc` dan `build` lulus.
+  - Migrasi `20261215010000` (pengecek baris 115) sudah dijalankan 15 Des.
+  - Bukti: `test:ai-assistant` **31/31**; `test:ai-assistant-live` **30/30** (jatah, kiriman paralel, log hanya oleh server, akses Konsol, nonaktif, jawaban bersumber, penyamaran email); `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran (14 Des, kurikulum 3.2, CATATAN_PERBAIKAN 2ec):**
   - Penyusun draf Program Academy (Master Course, Course Offering) dan draf CMS (halaman, formulir, menu) menerima keputusan atas drafnya di lonceng: disetujui, perlu diperbaiki (dengan catatan), atau ditolak. Riwayat perbaikan tetap ada setelah draf dikirim ulang.
