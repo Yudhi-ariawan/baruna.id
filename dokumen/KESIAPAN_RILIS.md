@@ -1,4 +1,4 @@
-# Kesiapan Rilis BARUNA (diperbarui 14 Desember 2026, mencakup pekerjaan sampai 14 Desember)
+# Kesiapan Rilis BARUNA (diperbarui 15 Desember 2026, mencakup pekerjaan sampai 15 Desember)
 
 Ringkasan posisi proyek: apa yang sudah diperbaiki, apa yang belum, dan apa yang harus selesai sebelum dipakai banyak pengguna.
 Rincian teknis per perbaikan: `dokumen/CATATAN_PERBAIKAN.md` (rencana sisa pekerjaan ada di bagian 2l).
@@ -133,6 +133,14 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Peserta tetap melihat nilainya sendiri (terakhir dan terbaik) di halaman kuis setelah muat ulang, termasuk ketika kesempatannya sudah habis.
   - Tanpa migrasi baru.
   - Bukti: `test:quiz-session-live` **53/53** (termasuk nilai sendiri setelah muat ulang), `test:quiz-scores-csv` 9/9, regresi `test:quiz-shuffle-live` 10/10, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
+- **Asisten BARUNA (15 Des, kurikulum 4.1 AI Assistant, CATATAN_PERBAIKAN 2ed):**
+  - Halaman `/assistant` (tautan di Pencarian) untuk akun yang login. Pertanyaan dijawab hanya dari konten BARUNA yang sudah terbit (Knowledge Hub, program pelatihan, modul mandiri, expert, halaman situs), dengan sumber bernomor yang bisa diklik.
+  - Tanpa kunci layanan AI di server, asisten berjalan dalam mode tanpa AI: sumber dan kutipan yang paling relevan. Saat AI gagal atau kuota habis, asisten otomatis kembali ke mode ini.
+  - Jatah harian per akun (bawaan 20). Email, nomor HP, dan NIK di pertanyaan disamarkan.
+  - Konsol → Asisten AI (Approver/Admin): saklar aktif, jatah, pemakaian, dan log setiap pertanyaan.
+  - Migrasi `20261215010000` (pengecek baris 115) **belum dijalankan**.
+  - Bukti: `test:ai-assistant` **31/31**; `test:ai-assistant-live` menunggu migrasi; `tsc` dan `build` lulus.
   - **Belum diuji manual.**
 - **Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran (14 Des, kurikulum 3.2, CATATAN_PERBAIKAN 2ec):**
   - Penyusun draf Program Academy (Master Course, Course Offering) dan draf CMS (halaman, formulir, menu) menerima keputusan atas drafnya di lonceng: disetujui, perlu diperbaiki (dengan catatan), atau ditolak. Riwayat perbaikan tetap ada setelah draf dikirim ulang.

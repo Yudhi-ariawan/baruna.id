@@ -15,6 +15,7 @@ import { Route as AcademyRouteImport } from './routes/academy'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -91,6 +92,7 @@ import { Route as ExpertsServicesRouteImport } from './routes/experts.services'
 import { Route as ExpertsTrainerApplicationRouteImport } from './routes/experts.trainer-application'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as GovernanceIndexRouteImport } from './routes/governance.index'
+import { Route as GovernanceAssistantRouteImport } from './routes/governance.assistant'
 import { Route as GovernanceAttendanceRouteImport } from './routes/governance.attendance'
 import { Route as GovernanceBillingRouteImport } from './routes/governance.billing'
 import { Route as GovernanceCompletionsRouteImport } from './routes/governance.completions'
@@ -189,6 +191,11 @@ const AdminRoute = AdminRouteImport.update({
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -573,6 +580,11 @@ const GovernanceIndexRoute = GovernanceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => GovernanceRoute,
 } as any)
+const GovernanceAssistantRoute = GovernanceAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => GovernanceRoute,
+} as any)
 const GovernanceAttendanceRoute = GovernanceAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
@@ -950,6 +962,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/analytics': typeof AnalyticsRoute
+  '/assistant': typeof AssistantRoute
   '/auth': typeof AuthRoute
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
@@ -1021,6 +1034,7 @@ export interface FileRoutesByFullPath {
   '/experts/services': typeof ExpertsServicesRoute
   '/experts/trainer-application': typeof ExpertsTrainerApplicationRoute
   '/f/$slug': typeof FSlugRoute
+  '/governance/assistant': typeof GovernanceAssistantRoute
   '/governance/attendance': typeof GovernanceAttendanceRoute
   '/governance/billing': typeof GovernanceBillingRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
@@ -1101,6 +1115,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/analytics': typeof AnalyticsRoute
+  '/assistant': typeof AssistantRoute
   '/auth': typeof AuthRoute
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
@@ -1165,6 +1180,7 @@ export interface FileRoutesByTo {
   '/experts/services': typeof ExpertsServicesRoute
   '/experts/trainer-application': typeof ExpertsTrainerApplicationRoute
   '/f/$slug': typeof FSlugRoute
+  '/governance/assistant': typeof GovernanceAssistantRoute
   '/governance/attendance': typeof GovernanceAttendanceRoute
   '/governance/billing': typeof GovernanceBillingRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
@@ -1248,6 +1264,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/analytics': typeof AnalyticsRoute
+  '/assistant': typeof AssistantRoute
   '/auth': typeof AuthRoute
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
@@ -1319,6 +1336,7 @@ export interface FileRoutesById {
   '/experts/services': typeof ExpertsServicesRoute
   '/experts/trainer-application': typeof ExpertsTrainerApplicationRoute
   '/f/$slug': typeof FSlugRoute
+  '/governance/assistant': typeof GovernanceAssistantRoute
   '/governance/attendance': typeof GovernanceAttendanceRoute
   '/governance/billing': typeof GovernanceBillingRoute
   '/governance/completions': typeof GovernanceCompletionsRoute
@@ -1403,6 +1421,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/analytics'
+    | '/assistant'
     | '/auth'
     | '/community'
     | '/dashboard'
@@ -1474,6 +1493,7 @@ export interface FileRouteTypes {
     | '/experts/services'
     | '/experts/trainer-application'
     | '/f/$slug'
+    | '/governance/assistant'
     | '/governance/attendance'
     | '/governance/billing'
     | '/governance/completions'
@@ -1554,6 +1574,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/analytics'
+    | '/assistant'
     | '/auth'
     | '/community'
     | '/dashboard'
@@ -1618,6 +1639,7 @@ export interface FileRouteTypes {
     | '/experts/services'
     | '/experts/trainer-application'
     | '/f/$slug'
+    | '/governance/assistant'
     | '/governance/attendance'
     | '/governance/billing'
     | '/governance/completions'
@@ -1700,6 +1722,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/analytics'
+    | '/assistant'
     | '/auth'
     | '/community'
     | '/dashboard'
@@ -1771,6 +1794,7 @@ export interface FileRouteTypes {
     | '/experts/services'
     | '/experts/trainer-application'
     | '/f/$slug'
+    | '/governance/assistant'
     | '/governance/attendance'
     | '/governance/billing'
     | '/governance/completions'
@@ -1854,6 +1878,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   AnalyticsRoute: typeof AnalyticsRoute
+  AssistantRoute: typeof AssistantRoute
   AuthRoute: typeof AuthRoute
   CommunityRoute: typeof CommunityRoute
   DashboardRoute: typeof DashboardRoute
@@ -1924,6 +1949,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -2456,6 +2488,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/governance/'
       preLoaderRoute: typeof GovernanceIndexRouteImport
+      parentRoute: typeof GovernanceRoute
+    }
+    '/governance/assistant': {
+      id: '/governance/assistant'
+      path: '/assistant'
+      fullPath: '/governance/assistant'
+      preLoaderRoute: typeof GovernanceAssistantRouteImport
       parentRoute: typeof GovernanceRoute
     }
     '/governance/attendance': {
@@ -3197,6 +3236,7 @@ const ExpertsRouteWithChildren =
   ExpertsRoute._addFileChildren(ExpertsRouteChildren)
 
 interface GovernanceRouteChildren {
+  GovernanceAssistantRoute: typeof GovernanceAssistantRoute
   GovernanceAttendanceRoute: typeof GovernanceAttendanceRoute
   GovernanceBillingRoute: typeof GovernanceBillingRoute
   GovernanceCompletionsRoute: typeof GovernanceCompletionsRoute
@@ -3228,6 +3268,7 @@ interface GovernanceRouteChildren {
 }
 
 const GovernanceRouteChildren: GovernanceRouteChildren = {
+  GovernanceAssistantRoute: GovernanceAssistantRoute,
   GovernanceAttendanceRoute: GovernanceAttendanceRoute,
   GovernanceBillingRoute: GovernanceBillingRoute,
   GovernanceCompletionsRoute: GovernanceCompletionsRoute,
@@ -3285,6 +3326,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   AnalyticsRoute: AnalyticsRoute,
+  AssistantRoute: AssistantRoute,
   AuthRoute: AuthRoute,
   CommunityRoute: CommunityRoute,
   DashboardRoute: DashboardRoute,

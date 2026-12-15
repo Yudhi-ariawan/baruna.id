@@ -42,6 +42,18 @@ Acuan: `dokumen/CATATAN_PERBAIKAN.md` (bagian 5) dan 51 slide proses bisnis di `
     **Pertanyaan:** (a) Domain apa saja yang dianggap internal: cukup `@kkp.go.id`, atau juga UPT, BRSDM, instansi mitra? (b) Daftar domain cukup ditetapkan di kode, atau harus bisa diatur admin? (c) Atau formulir sebaiknya tetap untuk semua akun sesuai bunyi Slide 42 ("Pengguna mengirim permintaan akses/role")?
 15. **Pratinjau sertifikat sebelum disetujui** (dicatat 3 Des, CATATAN_PERBAIKAN 2db). Sertifikat modul mandiri kini terbit lewat periksa identitas lalu persetujuan Approver/Admin (Slide 24). Sempat dibuat pratinjau sertifikat (dan PDF) sebelum disetujui, lalu **dihapus pemilik proyek** agar tidak disalahgunakan: tangkapan layar atau PDF pratinjau bisa terlihat seperti sertifikat asli. Sekarang peserta hanya melihat daftar teks data yang diajukan; tampilan dan PDF sertifikat baru ada setelah disetujui dengan nomor resmi.
     **Pertanyaan:** (a) Apakah peserta perlu melihat pratinjau sebelum disetujui? Bila perlu, bentuk apa yang aman: tanda air besar "BUKAN SERTIFIKAT", tanpa logo/tanda tangan, atau tidak bisa diunduh? (b) Apakah cukup daftar teks seperti sekarang? (c) Bila ada salah ketik yang baru terlihat setelah terbit, bagaimana prosedurnya: sertifikat dicabut lalu diterbitkan ulang dengan nomor baru, atau dikoreksi dengan nomor sama? (d) Berapa lama sertifikat terbit wajib disimpan? Sekarang, bila akun peserta atau modulnya dihapus, sertifikat ikut terhapus dan nomor yang sudah tercetak menjadi "tidak ditemukan" saat diverifikasi (sama untuk sertifikat Course Offering). Apakah sertifikat harus tetap ada walau akun dihapus?
+16. **Layanan AI untuk Asisten BARUNA** (dicatat 15 Des, kurikulum 4.1, CATATAN_PERBAIKAN 2ed).
+    - Asisten sudah dibangun dan menjawab hanya dari konten BARUNA yang sudah terbit, dengan sumber bernomor, jatah harian per akun, dan log di Konsol Kurasi → Asisten AI.
+    - Tanpa kunci layanan AI di server, asisten berjalan dalam **mode tanpa AI**: menampilkan sumber yang paling relevan beserta kutipannya. Dalam mode ini tidak ada biaya dan tidak ada data yang keluar.
+    - **DIPUTUSKAN pemilik proyek (15 Des):** bawaannya mode tanpa AI; uji di laptop pemilik proyek memakai paket gratis Gemini (akun pribadi, tanpa penagihan, tidak dipasang di server bersama); akun resmi untuk `main` menunggu keputusan mentor.
+    - Yang dikirim ke penyedia AI hanya konten yang terbit untuk publik dan pertanyaan pengguna, setelah email, nomor HP, dan NIK disamarkan.
+
+    **Pertanyaan:**
+    - (a) Penyedia AI mana yang boleh dipakai instansi? Bolehkah paket gratis untuk uji coba?
+    - (b) Bolehkah konten publik dan pertanyaan pengguna diproses di server penyedia di luar negeri? Paket gratis umumnya boleh memakai data untuk meningkatkan layanannya.
+    - (c) Untuk rilis resmi: gratis atau berbayar, siapa pemilik akun dan pemegang kunci (`AI_PROVIDER`, `AI_API_KEY` di pengaturan server `main`), dan berapa batas biaya per bulan?
+    - (d) Siapa yang boleh memakai asisten: semua akun login (sekarang), hanya peserta dan staf, atau juga pengunjung tanpa akun?
+    - (e) Berapa lama log pertanyaan disimpan?
 
 ## Daftar kerja berikutnya (dicatat 9 Nov, dikerjakan satu per satu)
 

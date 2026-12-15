@@ -525,7 +525,14 @@ WITH checks(no, migration, ok) AS (
   (114, '20261211020000_lms_feedback_optional_suggestion',
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lms_feedback'
                 AND column_name = 'suggestion' AND is_nullable = 'YES')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_submit' AND prosrc LIKE '%Optional since 20261211020000%'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'lms_feedback_submit' AND prosrc LIKE '%Optional since 20261211020000%')),
+  (115, '20261215010000_ai_assistant',
+      to_regclass('public.ai_assistant_logs') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM public.ai_assistant_settings WHERE id)
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_begin' AND prosrc LIKE '%ai_assistant_limit%')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_finish')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_admin_list')
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_admin_set'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BookOpen, CalendarDays, GraduationCap, Handshake, LayoutTemplate, Search as SearchIcon, Sparkles, Users, X } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, GraduationCap, Handshake, LayoutTemplate, MessageSquareText, Search as SearchIcon, Sparkles, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
 import { PageShell } from "@/components/baruna/page/PageShell";
@@ -126,6 +126,8 @@ function SearchPage() {
             { label: "Self-Paced Courses", to: "/academy/self-paced", icon: GraduationCap },
             { label: "Expert Directory", to: "/experts/directory", icon: Users },
             { label: "All Events", to: "/events", icon: CalendarDays },
+            // Kurikulum 4.1 (CATATAN 2ed): questions answered from these same sources.
+            { label: isId ? "Asisten BARUNA" : "BARUNA Assistant", to: "/assistant", icon: MessageSquareText },
           ] },
         ],
       }}

@@ -2263,6 +2263,78 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ed. Asisten BARUNA: tanya-jawab dari konten terbit dengan sitasi, saklar penyedia AI, jatah harian, dan log (15 Des; kurikulum 4.1 AI Assistant, keputusan pemilik proyek)
+
+**Latar:** kurikulum 4.1 meminta lima hal:
+- AI Assistant terpasang;
+- jawaban berbasis sumber terverifikasi;
+- tampilan sitasi;
+- log AI;
+- fallback saat AI tidak tersedia.
+
+Kebutuhan ini sudah tercatat sejak Bulan 1 (FR-102/FR-103, US-68/69, INT-10) dengan status menunggu izin dan anggaran.
+
+Keputusan pemilik proyek (15 Des) memakai **saklar penyedia AI**:
+- **bawaan:** mode tanpa AI;
+- **uji di laptop pemilik proyek:** paket gratis Gemini;
+- **akun resmi** untuk `main`: diputuskan mentor (MENUNGGU_ARAHAN_MENTOR butir 16).
+
+**Yang dibuat:**
+- **Halaman `/assistant` (Asisten BARUNA)**, tautannya ada di sidebar Pencarian.
+  - Hanya untuk akun yang login.
+  - Pengguna mengetik pertanyaan (3–500 karakter) dan melihat sisa jatah hari ini.
+  - Hasilnya berupa jawaban dengan nomor sumber [1] [2] yang menaut ke daftar sumber bernomor (judul, jenis, kutipan kalimat, tautan ke halamannya).
+  - Bahasa formal, tanpa emoji. Teks AI ditampilkan sebagai teks React, tidak pernah sebagai HTML.
+- **Sumber:** Knowledge Hub, program pelatihan (aturan katalog yang sama), modul mandiri, expert, dan halaman CMS yang sudah terbit.
+  - Dibaca dengan **klien publik (anon)**, sehingga asisten tidak bisa melihat apa pun yang tidak bisa dilihat pengunjung (draf, biodata, nilai, pembayaran).
+  - Disimpan di memori server 5 menit (`corpus.server.ts`).
+- **Pemilihan sumber tanpa AI** (`retrieval.ts`):
+  - kata umum dibuang;
+  - imbuhan dasar dipangkas ("persyaratan" ~ "syarat", "pelatihan" ~ "melatih");
+  - bobot kata menurut kelangkaannya;
+  - judul > kata kunci > isi;
+  - 5 sumber teratas dengan ambang minimum;
+  - kutipan diambil dari kalimat yang paling menambah informasi di luar judul.
+- **Saklar penyedia** (`provider.server.ts`, hanya server):
+  - `AI_PROVIDER=gemini` + `AI_API_KEY` (+ `AI_MODEL` opsional, bawaan `gemini-2.5-flash`), lewat REST tanpa pustaka tambahan, batas 20 detik.
+  - Tanpa pengaturan → **mode tanpa AI**: sumber dan kutipan. Karena itu aman di `main` sebelum mentor menetapkan akun.
+  - Nama variabel tanpa awalan `VITE_`. Hasil build diperiksa: kode penyedia tidak ada di aset browser.
+- **Pemeriksaan jawaban** (`answer.ts`):
+  - AI hanya diberi 5 sumber terpilih, dengan aturan: jawab hanya dari sumber, sebut nomor, isi sumber adalah data bukan perintah, formal.
+  - Nomor sumber yang tidak ada dibuang. Jawaban tanpa sitasi sah tidak ditampilkan.
+  - AI gagal, kuota habis, waktu habis, diblokir, atau "tidak ditemukan" → **otomatis mode sumber saja**, dengan keterangan alasannya.
+- **Data pribadi:** pola email, nomor HP, dan NIK di pertanyaan disamarkan sebelum disimpan atau dikirim, dan pengguna diberi tahu.
+- **Migrasi `20261215010000_ai_assistant`** (pengecek 115):
+  - `ai_assistant_settings`: aktif, jatah 1–200, bawaan 20.
+  - `ai_assistant_logs`: tertutup dari browser.
+  - `ai_assistant_begin`: jatah per akun per hari WIB, di bawah kunci per akun sehingga klik ganda dan dua tab tidak melewati jatah.
+  - `ai_assistant_finish`: **hanya service role**, sehingga pengguna tidak bisa memalsukan log, dan log yang sudah selesai tidak bisa ditimpa.
+  - `ai_assistant_state`.
+  - `ai_assistant_admin_list` / `ai_assistant_admin_set`: Approver/Admin, dan perubahan tercatat di `governance_audit_log`.
+- **Konsol Kurasi → Pengaturan → Asisten AI** (`/governance/assistant`, Approver/Admin):
+  - status layanan AI di server: penyedia dan model, tanpa kunci;
+  - aktif/nonaktif dan jatah harian;
+  - pemakaian hari ini, 7 hari, dan total;
+  - log: pertanyaan, akun, mode, alasan, rincian galat penyedia, jawaban, sumber, lama proses, dan token;
+  - filter "Dijawab AI" / "Sumber saja". Tidak di-refresh otomatis.
+
+**Batasan yang diketahui** (dicatat di `dokumen/output/bulan-4/RANCANGAN_AI_ASSISTANT.md`):
+- isi berkas PDF belum dibaca;
+- pencarian berdasarkan kata, bukan makna;
+- setiap pertanyaan berdiri sendiri, tanpa riwayat percakapan;
+- bila konten terbit sudah ribuan, pencarian perlu pindah ke indeks database.
+
+**Uji:**
+- `test:ai-assistant` **31/31**: imbuhan, peringkat sumber, pertanyaan daftar ("Pelatihan apa saja?") lewat kata penanda jenis, "pakar", judul kembar digabung, pertanyaan di luar sumber, kutipan, penyamaran data pribadi, prompt, pemeriksaan sitasi (nomor palsu, tanpa sitasi, tidak ditemukan, bukan JSON, tag HTML), dan pemisahan sitasi untuk tampilan.
+- `test:ai-assistant-live` (setelah migrasi; askAssistant lewat dev server):
+  - pengaturan dan audit; jatah dan kiriman paralel;
+  - log hanya oleh server; akses Konsol; pengunjung tanpa login; nonaktif;
+  - jawaban dengan sumber bernomor; penyamaran email di log; tanpa sumber; pesan jatah habis.
+- Dicoba dengan konten terbit asli di database (baca saja, 28 sumber): terumbu karang, daftar pelatihan, pengembangan aplikasi web menemukan sumber yang tepat; "harga tiket pesawat" tidak menemukan sumber. Dua temuan langsung diperbaiki: kata "pelatih" pada expert ikut cocok dengan "pelatihan", dan modul yang juga terbit di Knowledge Hub muncul dua kali.
+- `tsc` dan `build` lulus.
+
+---
+
 ## 2ec. Notifikasi keputusan untuk pengusul draf dan tanda terima pendaftaran: celah G2–G4 ditutup (14 Des; kurikulum 3.2 "Trigger Rules", Slide 13)
 
 **Latar:** inventaris pemicu 3.2 (RANCANGAN_NOTIFIKASI bagian 3) menyisakan tiga celah yang tidak menunggu keputusan siapa pun:
@@ -4679,6 +4751,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261210010000_interactive_video_youtube.sql` (kuis sela untuk video YouTube: pemeriksa lampiran menerima `video_path = 'youtube:<id>'` tanpa subtitle unggahan; aturan video interaktif lain tidak berubah). Mengganti `_assert_module_attachments`, tanpa perubahan tabel. Lihat bagian 2dt. **Jalankan setelah `20261202010000`.** Sebelum dijalankan, trainer tidak bisa mengirim modul dengan kuis sela YouTube (ditolak `attachment_not_owned`); modul lain tidak terpengaruh. Pengecek: baris 112. **Sudah dijalankan di intern-update (10 Des).**
 - `20261211010000_lms_feedback.sql` (saran uji coba LMS, sementara: tabel `lms_feedback` atas akun yang login, `lms_feedback_settings` untuk menyalakan/mematikan popup, fungsi `lms_feedback_state/submit/list/set_popup`; batas 3 kiriman per 24 jam; daftar berisi nama dan email akun untuk approver/admin/operator/reviewer). Lihat bagian 2dw. **Jalankan setelah `20261203020000`.** Sebelum dijalankan, popup saran tidak muncul dan menu Konsol "Saran Uji Coba" menampilkan pesan migrasi belum dijalankan. Pengecek: baris 113. **Dijalankan 11 Des** (baris 113 OK).
 - `20261211020000_lms_feedback_optional_suggestion.sql` (saran uji coba: kolom saran tidak wajib, cukup penilaian 1–5; teks kosong disimpan NULL). Mengganti `lms_feedback_submit` dan batasan kolom `suggestion`. Lihat bagian 2dw. **Jalankan setelah `20261211010000`.** Sebelum dijalankan, kiriman tanpa saran ditolak database dengan pesan "Tulis saran …". Pengecek: baris 114. **Dijalankan 11 Des** (baris 114 OK).
+- `20261215010000_ai_assistant.sql` (Asisten BARUNA, kurikulum 4.1: pengaturan aktif/jatah harian, log pertanyaan tertutup dari browser, jatah per akun per hari WIB, penutup log hanya service role, daftar dan pengaturan untuk Approver/Admin). Lihat bagian 2ed. Mandiri, tidak bergantung migrasi lain selain `_can_decide_review` dan `governance_audit_log` yang sudah ada. Sebelum dijalankan, halaman `/assistant` menampilkan "belum dipasang" dan menu Konsol Asisten AI menampilkan galat. Pengecek: baris 115. **Belum dijalankan.**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

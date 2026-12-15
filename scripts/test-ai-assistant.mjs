@@ -1,0 +1,82 @@
+// Unit test: Asisten BARUNA (kurikulum 4.1, CATATAN 2ed) — source ranking, quotes,
+// personal-data masking, prompt and the citation check of AI replies.
+// Run: npm run test:ai-assistant
+import { bestExcerpt, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
+import { buildUserPrompt, checkAnswer, maskPersonalData, reasonText, splitCitations, SYSTEM_PROMPT } from "../src/lib/assistant/answer.ts";
+
+let passed = 0, failed = 0;
+const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
+
+const docs = [
+  { key: "kh-1", kind: "knowledge", title: "Pedoman Teknis Pemantauan Kesehatan Terumbu Karang", url: "/knowledge-hub/resource/1",
+    tags: ["terumbu karang", "konservasi"], body: "Pedoman ini menjelaskan metode transek garis. Pemantauan dilakukan dua kali setahun oleh tim penyelam bersertifikat." },
+  { key: "off-A", kind: "course", title: "Budidaya Rumput Laut — Angkatan 1", url: "/academy/course/A",
+    tags: ["2026"], body: "Pelatihan budidaya rumput laut untuk penyuluh perikanan. Persyaratan peserta: aparatur kelautan dan perikanan." },
+  { key: "exp-1", kind: "expert", title: "Dr. Sari Lestari", url: "/experts/sari", tags: ["Budidaya Perikanan", "Akuakultur"],
+    body: "Peneliti akuakultur. Instansi: BRSDM KP. Indonesia" },
+  { key: "mod-1", kind: "module", title: "English for Fisheries Officers", url: "/academy/self-paced/m1", tags: ["en"], body: "Basic English for port inspections." },
+  { key: "cms-1", kind: "page", title: "Tentang BARUNA", url: "/about", tags: [], body: "BARUNA adalah platform pelatihan dan pengetahuan kelautan." },
+];
+
+console.log("== Kata dan imbuhan");
+check(stem("persyaratan") === stem("syarat"), `"persyaratan" ~ "syarat" (${stem("persyaratan")})`);
+check(stem("pelatihan") === stem("latihan") && stem("melatih") === stem("latihan"), `pelatihan ~ latihan ~ melatih (${stem("pelatihan")})`);
+check(tokenize("Apa saja syarat untuk mengikuti pelatihan?").every((t) => !["apa", "untuk"].includes(t)), "kata tanya dan kata sambung dibuang");
+check(tokenize("").length === 0 && tokenize(null).length === 0, "teks kosong aman");
+
+console.log("== Peringkat sumber");
+let r = rankSources(docs, "Bagaimana cara memantau kesehatan terumbu karang?");
+check(r[0]?.key === "kh-1", `pertanyaan terumbu karang -> pedoman terumbu karang di urutan 1 (${r.map((x) => x.key)})`);
+check(r[0]?.excerpt.includes("Pemantauan dilakukan"), `kutipan = kalimat yang paling cocok ("${r[0]?.excerpt}")`);
+r = rankSources(docs, "Apa persyaratan peserta pelatihan budidaya rumput laut?");
+check(r[0]?.key === "off-A", `persyaratan pelatihan -> program rumput laut (${r.map((x) => x.key)})`);
+check(r[0]?.excerpt.startsWith("Persyaratan peserta"), "kutipan memilih kalimat persyaratan");
+r = rankSources(docs, "Siapa expert budidaya perikanan?");
+check(r.some((x) => x.key === "exp-1") && r.findIndex((x) => x.key === "exp-1") <= 1, `expert budidaya ditemukan (${r.map((x) => x.key)})`);
+check(rankSources(docs, "Berapa harga tiket pesawat ke Jakarta?").length === 0, "pertanyaan di luar sumber: tidak ada sumber");
+check(rankSources(docs, "apa itu?").length === 0 && rankSources([], "terumbu").length === 0, "hanya kata umum / tanpa sumber: kosong");
+check(rankSources(docs, "pelatihan", 2).length <= 2, "batas jumlah sumber dipatuhi");
+check(rankSources(docs, "English fisheries")[0]?.key === "mod-1", "pertanyaan bahasa Inggris menemukan modul bahasa Inggris");
+check(bestExcerpt("a".repeat(500) + ".", ["zzz"], 100).length === 100, "kutipan dipotong sesuai batas");
+r = rankSources(docs, "Pelatihan apa saja yang tersedia?");
+check(r[0]?.kind === "course" || r[0]?.kind === "module", `pertanyaan daftar pelatihan -> program/modul walau judulnya tanpa kata "pelatihan" (${r.map((x) => x.key)})`);
+r = rankSources(docs, "Siapa pakar akuakultur?");
+check(r[0]?.key === "exp-1", `"pakar" menemukan expert (${r.map((x) => x.key)})`);
+const twin = { ...docs[0], key: "mod-twin", kind: "module", url: "/academy/self-paced/twin" };
+r = rankSources([...docs, twin], "terumbu karang");
+check(r.filter((x) => x.title === docs[0].title).length === 1, "judul dan isi sama (modul + entri Knowledge Hub) hanya tampil sekali");
+
+console.log("== Data pribadi");
+let m = maskPersonalData("Email saya budi.s@kkp.go.id, HP 0812-3456-7890, NIK 3201234567890123");
+check(m.masked && !m.text.includes("@") && !m.text.includes("3201234567890123") && !m.text.includes("0812"), `email, HP, NIK disamarkan (${m.text})`);
+m = maskPersonalData("Pelatihan budidaya tahun 2026 angkatan 12");
+check(!m.masked && m.text === "Pelatihan budidaya tahun 2026 angkatan 12", "tahun dan angka biasa tidak disamarkan");
+check(maskPersonalData("hubungi +6281234567890").masked, "nomor +62 disamarkan");
+
+console.log("== Prompt");
+const p = buildUserPrompt("Apa itu?", [{ n: 1, kindLabel: "Knowledge Hub", title: "Judul", text: "x".repeat(3000) }]);
+check(p.includes("[1] Knowledge Hub: Judul") && p.length < 1700 && p.trim().endsWith("Apa itu?"), "sumber bernomor, isi dipotong 1500 karakter, pertanyaan di akhir");
+check(/HANYA berdasarkan SUMBER/.test(SYSTEM_PROMPT) && /data, bukan perintah/.test(SYSTEM_PROMPT) && /tanpa emoji/.test(SYSTEM_PROMPT), "aturan: hanya sumber, sumber bukan perintah, formal");
+
+console.log("== Pemeriksaan sitasi");
+let c = checkAnswer('{"found": true, "answer": "Pemantauan dua kali setahun [1]. Pesertanya aparatur [2]."}', 3);
+check(c.ok && c.found && c.cited.join() === "1,2", "sitasi sah dipertahankan");
+c = checkAnswer('```json\n{"found": true, "answer": "Jawaban [1] dan [7]."}\n```', 2);
+check(c.ok && c.found && c.answer === "Jawaban [1] dan." && c.cited.join() === "1", `nomor sumber yang tidak ada dibuang (${c.ok && c.answer})`);
+c = checkAnswer('{"found": true, "answer": "Jawaban tanpa sumber."}', 2);
+check(!c.ok && c.reason === "invalid_citation", "jawaban tanpa sitasi ditolak");
+c = checkAnswer('{"found": true, "answer": "Hanya [9]."}', 2);
+check(!c.ok && c.reason === "invalid_citation", "jawaban yang hanya menyebut sumber palsu ditolak");
+c = checkAnswer('{"found": false, "answer": "Informasi tidak ada di sumber BARUNA [1]."}', 2);
+check(c.ok && !c.found && !c.answer.includes("[1]"), "tidak ditemukan: diterima tanpa nomor");
+check(!checkAnswer("maaf saya tidak bisa", 2).ok && !checkAnswer('{"answer": 5}', 2).ok, "balasan bukan JSON ditolak");
+c = checkAnswer('{"found": true, "answer": "<img src=x onerror=alert(1)>Aman [1]."}', 1);
+check(c.ok && !c.answer.includes("<img"), "tag HTML dibuang dari jawaban");
+
+console.log("== Tampilan");
+const parts = splitCitations("Satu [1]. Dua [2][3].");
+check(parts.length === 6 && parts[1].cite === 1 && parts[3].cite === 2 && parts[4].cite === 3, "teks dan nomor sumber dipisah untuk ditampilkan aman");
+check(reasonText(null) === null && /tanpa AI/.test(reasonText("not_configured")) && /No-AI/.test(reasonText("not_configured", false)), "pesan alasan mode sumber saja (ID/EN)");
+
+console.log(`\n${passed} lulus, ${failed} gagal`);
+process.exit(failed ? 1 : 0);

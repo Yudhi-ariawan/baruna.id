@@ -125,6 +125,9 @@ function consoleNav(access: ConsoleAccess, badges: ConsoleBadges = {}, adminBadg
     menus.trainingNeeds.read && { label: "SLA Alur Kerja", to: "/governance/sla", icon: Timer },
     // Slide 16: Approver/Admin manage the Experts and Academy reference data; Operators propose (2az).
     menus.masterData.read && { label: "Data Master", to: "/governance/master-data", icon: Database, badge: badges.masterData },
+    // Kurikulum 4.1 (CATATAN 2ed): AI log, on/off and daily limit; same rule as
+    // public.ai_assistant_admin_list (_can_decide_review = masterData.decide).
+    menus.masterData.decide && { label: "Asisten AI", to: "/governance/assistant", icon: MessageSquareText },
     access.isAdmin && { label: "Portal Admin", to: "/admin", icon: Settings, badge: adminBadge },
   ]);
   if (settings.length) groups.push({ group: "Pengaturan", items: settings });
