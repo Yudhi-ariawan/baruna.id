@@ -2263,6 +2263,56 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ei. Asisten BARUNA: pertanyaan daftar, keahlian expert, status trainer, jadwal program, Events (15 Des; uji manual pemilik proyek)
+
+**Latar:** pemilik proyek menilai pertanyaan lain "tetap kacau". Log asisten dan uji 14 pertanyaan umum menemukan penyebab berikut.
+- "event yang tersedia saat ini" dijawab berputar-putar. Daftar kegiatan Events adalah data contoh di kode (`src/data/events.ts`), sedangkan panduan menulis bahwa isinya dikelola lewat sistem konten.
+- "siapa saja expert" hanya menyebut 3 dari 4 expert, karena sumber dibatasi 5 dan dua slot terpakai halaman panduan.
+- "expert bidang pengolahan ikan" tidak ditemukan. Ada dua penyebab:
+  - Bidang keahlian berbahasa Inggris ("Fish Processing").
+  - Bidang keahlian hanya dipakai untuk pencarian dan tidak ikut dikirim ke AI.
+- "siapa saja trainer" dijawab dengan cara menjadi trainer, karena status trainer tidak ada di sumber.
+- "kapan pelatihan berikutnya" tidak bisa dijawab, karena tanggal program tidak ada di sumber dan AI tidak tahu tanggal hari ini.
+- Sesekali balasan AI bukan JSON utuh, sehingga jawabannya gagal (alasan `error`).
+- AI pernah menyebut publikasi sebagai expert, dan menyebut expert yang bidangnya tidak sesuai.
+
+**Yang diubah (tanpa migrasi):**
+- **Panduan menu lain (ID/EN):** paragraf baru menyatakan bahwa daftar kegiatan Events belum terhubung dengan data BARUNA dan pengguna diminta melihat halaman Events. Kata kunci event, jadwal, kalender, webinar, seminar, dan konferensi ditambahkan.
+- **Pertanyaan daftar** ("siapa saja", "apa aja", "daftar", "which", "tersedia"; `isListQuestion`) memakai 8 sumber, bukan 5.
+- **Padanan Indonesia–Inggris** untuk kata topik di `retrieval.ts`: ikan–fish, pengolahan–processing, budidaya–aquaculture, pakan–feed, terumbu karang–coral reef, dan lainnya. Kata pertanyaan juga cocok dengan padanannya.
+- **Isi sumber yang dibaca AI:**
+  - Expert diawali "Bidang keahlian: …" dan "Trainer BARUNA aktif, jenjang …".
+  - Program pelatihan diawali masa pendaftaran dan pelaksanaan bila tanggalnya ada.
+  - Publikasi diawali topik dan kata kuncinya.
+- **Prompt:**
+  - Memuat tanggal hari ini (WIB), untuk pertanyaan "saat ini" dan "berikutnya".
+  - AI memperhatikan jenis sumber: hanya sumber berjenis Expert yang disebut expert.
+  - Nama atau judul hanya disebut bila sumbernya sendiri memuat hal yang ditanyakan.
+  - Bila sumber hanya berkaitan, AI menjawab dulu apa yang ada, tanpa membuka dengan "jawaban langsungnya tidak ada".
+- **Balasan AI yang bukan JSON** diminta ulang sekali, bila panggilan pertama selesai dalam 10 detik.
+
+**Uji:**
+- `test:ai-assistant` **76/76**: pertanyaan event dan webinar menemukan panduan menu lain; pertanyaan daftar dikenali; "pengolahan ikan" dan "pakan ikan" menemukan expert berbidang Fish Processing dan Feed; prompt memuat tanggal WIB.
+- Uji nyata dengan Gemini dan data sungguhan, semua benar:
+  - Daftar 4 expert (ID/EN) dan daftar 4 trainer.
+  - Daftar program dan modul.
+  - "pendaftaran yang masih dibuka" dibandingkan dengan tanggal hari ini.
+  - Expert pengolahan ikan: trainerok.
+  - Ahli pakan ikan: Ammar dan trainerok, konsisten dalam 3 ulangan.
+  - Ahli budidaya.
+  - Event dan webinar diarahkan ke halaman Events.
+  - Apa itu Knowledge Hub.
+  - Presiden tetap ditolak.
+- `tsc` dan `build` lulus.
+
+**Batas yang tersisa (data dan keputusan, bukan kode):**
+- Sebagian besar program terbit belum punya tanggal pendaftaran/pelaksanaan, jadi "kapan pelatihan berikutnya" belum bisa dijawab.
+- Tombol kontak di halaman Bantuan masih alamat contoh `hello@example.com`, jadi "kontak admin" belum punya jawaban. Kontak resmi menunggu keputusan mentor.
+- Prosedur kerja sama (Partnership) belum ditulis di sumber mana pun.
+- Konten uji (Lorem Ipsum, asda, test) ikut muncul dalam jawaban.
+
+---
+
 ## 2eh. Asisten BARUNA: tahan salah ketik, dan tahu modul/publikasi milik setiap expert (15 Des; uji manual pemilik proyek)
 
 **Latar (pemilik proyek 15 Des):**

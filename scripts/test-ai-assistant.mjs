@@ -1,12 +1,12 @@
 // Unit test: Asisten BARUNA (kurikulum 4.1, CATATAN 2ed) — source ranking, quotes,
 // personal-data masking, prompt and the citation check of AI replies.
 // Run: npm run test:ai-assistant
-import { bestExcerpt, correctTypos, editDistance, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
+import { bestExcerpt, correctTypos, editDistance, isListQuestion, rankSources, stem, tokenize } from "../src/lib/assistant/retrieval.ts";
 import { linkAuthorship } from "../src/lib/assistant/authorship.ts";
 import { PLATFORM_DOCS } from "../src/lib/assistant/platform-docs.ts";
 import { GUIDE_ID } from "../src/data/helpGuide.id.ts";
 import { GUIDE_EN } from "../src/data/helpGuide.en.ts";
-import { buildUserPrompt, checkAnswer, maskPersonalData, reasonText, splitCitations, SYSTEM_PROMPT } from "../src/lib/assistant/answer.ts";
+import { buildUserPrompt, checkAnswer, maskPersonalData, reasonText, splitCitations, SYSTEM_PROMPT, todayWib } from "../src/lib/assistant/answer.ts";
 
 let passed = 0, failed = 0;
 const check = (c, l) => { c ? passed++ : failed++; console.log(c ? "  ok  " : "  FAIL", l); };
@@ -102,6 +102,8 @@ const expectTop = [
   ["Bagaimana cara mengirim publikasi ke Knowledge Hub?", "guide-kontribusi"],
   ["Bagaimana cara menjadi trainer?", "guide-trainer"],
   ["Bagaimana cara meminta peran approver?", "guide-peran"],
+  ["event yang tersedia saat ini", "guide-menu-lain"],
+  ["ada webinar apa bulan ini?", "guide-menu-lain"],
 ];
 for (const [q, key] of expectTop) {
   const got = top(q, 2);
@@ -160,6 +162,17 @@ const authoredDocs = [...linked.experts, ...linked.modules, ...linked.knowledge,
 const byTrainer = rankSources(authoredDocs, "modul dari trainerok siapa aja?").map((s) => s.key);
 check(["exp-e1", "mod-m1", "mod-m2"].every((k) => byTrainer.slice(0, 3).includes(k)) && !byTrainer.includes("guide-trainer"),
   `"modul dari trainerok siapa aja?" -> profil trainerok dan kedua modulnya (${byTrainer.join(", ")})`);
+
+console.log("== Pertanyaan daftar, padanan ID-EN, tanggal (CATATAN 2eh)");
+check(isListQuestion("siapa saja trainer expertnya") && isListQuestion("Pelatihan apa aja yang tersedia?") && isListQuestion("Which experts are there?")
+  && !isListQuestion("Bagaimana cara mendaftar pelatihan?"), "pertanyaan daftar dikenali (sumber lebih banyak), pertanyaan cara tidak");
+const fishDocs = [...docs, { key: "exp-9", kind: "expert", title: "trainerok", url: "/experts/trainerok", tags: ["Fish Processing", "Feed Development"], body: "ok" }];
+const fish = rankSources(fishDocs, "expert bidang pengolahan ikan siapa?").map((s) => s.key);
+check(fish[0] === "exp-9", `"pengolahan ikan" menemukan expert "Fish Processing" (${fish.join(", ")})`);
+check(rankSources(fishDocs, "siapa ahli pakan ikan?")[0]?.key === "exp-9", "\"pakan ikan\" ~ \"Feed\" + \"Fish\"");
+const pd = buildUserPrompt("Kapan pelatihan berikutnya?", [{ n: 1, kindLabel: "Program", title: "X", text: "Masa pendaftaran: 1 Januari 2027 sampai 31 Januari 2027" }], todayWib(new Date("2026-12-15T20:00:00Z")));
+check(pd.startsWith("TANGGAL HARI INI (WIB): 16 Desember 2026"), `prompt memuat tanggal hari ini dalam WIB (${pd.split("\n")[0]})`);
+check(/TANGGAL HARI INI/.test(SYSTEM_PROMPT), "aturan: \"saat ini\"/\"berikutnya\" dibandingkan dengan tanggal hari ini");
 
 console.log(`\n${passed} lulus, ${failed} gagal`);
 process.exit(failed ? 1 : 0);

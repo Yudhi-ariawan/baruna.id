@@ -192,9 +192,10 @@ export const GUIDE_EN: GuideTopic[] = [
     id: "menu-lain",
     group: "Other",
     title: "Fellowship & Exchange, Community, Events, and Partnership",
-    keywords: ["fellowship", "exchange", "community", "events", "activities", "partnership", "partner", "form"],
+    keywords: ["fellowship", "exchange", "community", "events", "event", "activities", "schedule", "calendar", "webinar", "seminar", "conference", "partnership", "partner", "form"],
     paragraphs: [
-      "The Fellowship & Exchange, Community, Events, and Partnership menus provide information on development opportunities, communities of practice, activities, and BARUNA partnerships. Their pages are managed through the content system and published after approval.",
+      "The Fellowship & Exchange, Community, Events, and Partnership menus provide information on development opportunities, communities of practice, activities, and BARUNA partnerships. The Fellowship & Exchange, Community, and Partnership pages can be updated by managers through the content system; pages published through the content system can also be read by the BARUNA Assistant.",
+      "The list of activities in the Events menu (schedule, calendar, and past events) is not yet connected to BARUNA data. The BARUNA Assistant therefore cannot yet name current or upcoming events; please check the Events page directly.",
       "Some pages include forms, for example to register interest. Forms can be sent only by signed-in users, the number of submissions per day is limited, and attached files can be opened only by the sender and the managers.",
     ],
   },

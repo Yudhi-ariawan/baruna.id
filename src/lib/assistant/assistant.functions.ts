@@ -10,7 +10,12 @@ import {
   QUESTION_MAX, QUESTION_MIN, SYSTEM_PROMPT, buildUserPrompt, checkAnswer, maskPersonalData,
   type AssistantReason,
 } from "./answer";
-import { KIND_LABEL, rankSources, type SourceKind } from "./retrieval";
+import { isListQuestion, KIND_LABEL, rankSources, type SourceKind } from "./retrieval";
+
+/** "Siapa saja expert ...?" needs more than five sources to list them (CATATAN 2eh). */
+const LIST_SOURCES = 8;
+/** A malformed AI reply is asked again only when the first call left room in the time budget. */
+const RETRY_BAD_REPLY_BEFORE_MS = 10_000;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
@@ -102,7 +107,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     try {
       // 2. Published sources that best match the question.
       const { getCorpus } = await import("./corpus.server");
-      const ranked = rankSources(await getCorpus(), question, 5);
+      const ranked = rankSources(await getCorpus(), question, isListQuestion(question) ? LIST_SOURCES : 5);
       sources = ranked.map((s, i) => ({
         n: i + 1, kind: s.kind, kindLabel: KIND_LABEL[s.kind].id, title: s.title, url: s.url, excerpt: s.excerpt,
       }));
@@ -132,8 +137,19 @@ export const askAssistant = createServerFn({ method: "POST" })
           errorDetail: e instanceof Error ? e.message : String(e) });
         return result("sources", reason, null, sources);
       }
+      let checked = checkAnswer(reply.text, sources.length);
+      // A reply that is not the requested JSON (rare, cut off or malformed) is asked once
+      // more while there is time; a second failure falls through to sources only (2eh).
+      if (!checked.ok && checked.reason === "error" && Date.now() - started < RETRY_BAD_REPLY_BEFORE_MS) {
+        try {
+          const again = await callProvider(cfg, SYSTEM_PROMPT, prompt);
+          const second = checkAnswer(again.text, sources.length);
+          if (second.ok) { reply = again; checked = second; }
+        } catch {
+          // Keep the first failure.
+        }
+      }
       const usage = { provider: cfg.provider, model: cfg.model, inputTokens: reply.inputTokens, outputTokens: reply.outputTokens };
-      const checked = checkAnswer(reply.text, sources.length);
       if (!checked.ok) {
         await finish({ mode: "sources", reason: checked.reason, answer: null, sources, errorDetail: `${checked.detail} ${reply.text.slice(0, 300)}`, ...usage });
         return result("sources", checked.reason, null, sources);

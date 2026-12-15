@@ -194,9 +194,10 @@ export const GUIDE_ID: GuideTopic[] = [
     id: "menu-lain",
     group: "Lainnya",
     title: "Fellowship & Exchange, Community, Events, dan Partnership",
-    keywords: ["fellowship", "exchange", "pertukaran", "community", "komunitas", "events", "acara", "kegiatan", "partnership", "kemitraan", "mitra", "formulir"],
+    keywords: ["fellowship", "exchange", "pertukaran", "community", "komunitas", "events", "event", "acara", "kegiatan", "jadwal", "kalender", "webinar", "seminar", "konferensi", "partnership", "kemitraan", "mitra", "formulir"],
     paragraphs: [
-      "Menu Fellowship & Exchange, Community, Events, dan Partnership berisi informasi peluang pengembangan, komunitas praktik, kegiatan, dan kemitraan BARUNA. Isi halamannya dikelola pengelola lewat sistem konten dan tayang setelah disetujui.",
+      "Menu Fellowship & Exchange, Community, Events, dan Partnership berisi informasi peluang pengembangan, komunitas praktik, kegiatan, dan kemitraan BARUNA. Halaman Fellowship & Exchange, Community, dan Partnership dapat diperbarui pengelola lewat sistem konten; halaman yang sudah diterbitkan lewat sistem konten juga dapat dibaca Asisten BARUNA.",
+      "Daftar kegiatan di menu Events (jadwal, kalender, dan kegiatan yang telah berlalu) belum terhubung dengan data BARUNA. Karena itu Asisten BARUNA belum dapat menyebutkan kegiatan yang sedang atau akan berlangsung; silakan lihat langsung halaman Events.",
       "Beberapa halaman memiliki formulir, misalnya untuk menyatakan minat. Formulir hanya dapat dikirim oleh pengguna yang masuk, jumlah kiriman per hari dibatasi, dan berkas yang dilampirkan hanya dapat dibuka pengirim serta pengelolanya.",
     ],
   },

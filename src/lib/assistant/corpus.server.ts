@@ -17,6 +17,20 @@ let cache: { at: number; docs: SourceDoc[] } | null = null;
 let loading: Promise<SourceDoc[]> | null = null;
 
 const join = (xs: Array<string | null | undefined>) => xs.map((x) => (x ?? "").trim()).filter(Boolean).join(". ");
+const idDate = (v: unknown): string | null => {
+  if (typeof v !== "string" || !v) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00+07:00` : v);
+  return Number.isNaN(d.getTime()) ? null
+    : new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(d);
+};
+/** "Masa pendaftaran: 1 Januari 2027 sampai 31 Januari 2027" (or only one end), null without dates. */
+const dateRange = (label: string, from: unknown, to: unknown): string | null => {
+  const a = idDate(from), b = idDate(to);
+  if (a && b) return `${label}: ${a} sampai ${b}`;
+  if (a) return `${label}: mulai ${a}`;
+  if (b) return `${label}: sampai ${b}`;
+  return null;
+};
 const list = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
 
 async function publicDb(): Promise<Db> {
@@ -45,7 +59,9 @@ async function loadKnowledge(db: Db): Promise<{ works: AuthoredWork[]; authorsLo
       key: `kh-${r.id}`, kind: "knowledge" as const, title: String(r.title ?? ""),
       url: `/knowledge-hub/resource/${r.id}`,
       tags: [...list(r.keywords), ...list(r.topics)],
-      body: join([r.subtitle as string, r.abstract as string,
+      body: join([
+        list(r.topics).length || list(r.keywords).length ? `Topik dan kata kunci: ${[...list(r.topics), ...list(r.keywords)].join(", ")}` : null,
+        r.subtitle as string, r.abstract as string,
         r.summary && r.summary !== r.abstract ? (r.summary as string) : null,
         r.publisher ? `Penerbit: ${r.publisher}${r.publication_year ? ` (${r.publication_year})` : ""}` : null]),
     },
@@ -57,7 +73,7 @@ async function loadKnowledge(db: Db): Promise<{ works: AuthoredWork[]; authorsLo
 async function loadCourses(db: Db): Promise<SourceDoc[]> {
   const [offerings, flags] = await Promise.all([
     db.from("course_offerings")
-      .select("id, offering_code, offering_title, cohort_name, year, master_courses(title, description, status, legacy_course_id)")
+      .select("id, offering_code, offering_title, cohort_name, year, enrolment_start_date, enrolment_end_date, opening_date, closing_date, master_courses(title, description, status, legacy_course_id)")
       .eq("status", "published").limit(1000),
     db.from("learning_feature_flags").select("course_offering_id, engine_version, enabled"),
   ]);
@@ -77,7 +93,12 @@ async function loadCourses(db: Db): Promise<SourceDoc[]> {
         key: `off-${o.offering_code}`, kind: "course" as const, title,
         url: `/academy/course/${encodeURIComponent(String(o.offering_code))}`,
         tags: [o.cohort_name as string, o.year ? String(o.year) : ""].filter(Boolean),
-        body: join([c.description as string]),
+        // Dates first: the prompt keeps the first 1500 characters (CATATAN 2eh).
+        body: join([
+          dateRange("Masa pendaftaran", o.enrolment_start_date, o.enrolment_end_date),
+          dateRange("Pelaksanaan", o.opening_date, o.closing_date),
+          c.description as string,
+        ]),
       };
     });
 }
@@ -98,17 +119,26 @@ async function loadModules(db: Db): Promise<AuthoredWork[]> {
 
 async function loadExperts(db: Db): Promise<ExpertRef[]> {
   const { data, error } = await db.from("experts_directory_v")
-    .select("id, slug, display_name, headline, bio, expertise_areas, institution, country").limit(2000);
+    .select("id, slug, display_name, headline, bio, expertise_areas, institution, country, trainer_status, trainer_level").limit(2000);
   if (error) throw new Error(`experts_directory_v: ${error.message}`);
-  return (data ?? []).map((e: Record<string, unknown>) => ({
-    id: String(e.id),
-    doc: {
-      key: `exp-${e.id}`, kind: "expert" as const, title: String(e.display_name ?? ""),
-      url: `/experts/${encodeURIComponent(String(e.slug || e.id))}`,
-      tags: list(e.expertise_areas),
-      body: join([e.headline as string, e.institution ? `Instansi: ${e.institution}` : null, e.country as string, e.bio as string]),
-    },
-  }));
+  return (data ?? []).map((e: Record<string, unknown>) => {
+    const areas = list(e.expertise_areas);
+    return {
+      id: String(e.id),
+      doc: {
+        key: `exp-${e.id}`, kind: "expert" as const, title: String(e.display_name ?? ""),
+        url: `/experts/${encodeURIComponent(String(e.slug || e.id))}`,
+        tags: areas,
+        // Areas and trainer status are written in the body too: the AI reads the body,
+        // not the tags (CATATAN 2eh).
+        body: join([
+          areas.length ? `Bidang keahlian: ${areas.join(", ")}` : null,
+          e.trainer_status === "active" ? `Trainer BARUNA aktif${e.trainer_level ? `, jenjang ${e.trainer_level}` : ""}` : null,
+          e.headline as string, e.institution ? `Instansi: ${e.institution}` : null, e.country as string, e.bio as string,
+        ]),
+      },
+    };
+  });
 }
 
 async function loadPages(db: Db): Promise<SourceDoc[]> {

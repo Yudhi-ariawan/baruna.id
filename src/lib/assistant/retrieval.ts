@@ -189,7 +189,7 @@ export function correctTypos(docs: SourceDoc[], question: string): { text: strin
     const max = allowedEdits(w.length);
     // Known = the word or its stem is in the sources exactly ("trainr" only shares a
     // prefix with "train", so it is still corrected).
-    const known = STOPWORDS.has(w) || vocab.words.has(w) || /^\d+$/.test(w) || vocab.stems.has(stem(w));
+    const known = STOPWORDS.has(w) || vocab.words.has(w) || /^\d+$/.test(w) || vocab.stems.has(stem(w)) || glossary.has(stem(w));
     if (known || max === 0) { out.push(w); continue; }
     let best: string | null = null;
     let bestDist = max + 1;
@@ -209,6 +209,33 @@ export function correctTypos(docs: SourceDoc[], question: string): { text: strin
     out.push(w);
   }
   return { text: out.join(" "), fixes };
+}
+
+/** The question asks for a list ("siapa saja", "apa aja", "daftar", "which ... are there"). */
+export function isListQuestion(question: string): boolean {
+  const q = ` ${normalizeText(question)} `;
+  return / (apa|siapa|mana|mana mana) (saja|aja) | daftar | semua | list | which | what (courses|trainings|experts|modules|publications|events) | available | tersedia /.test(q);
+}
+
+// ---------------------------------------------------------------------------
+// Indonesian <-> English topic words (CATATAN 2eh). Expert areas and many titles are in
+// English ("Fish Processing") while people ask in Indonesian ("pengolahan ikan"); a
+// question word also matches its translation. Single words only, stemmed like the text.
+// ---------------------------------------------------------------------------
+const GLOSSARY: string[][] = [
+  ["ikan", "fish"], ["perikanan", "fisheries", "fishery"], ["pengolahan", "processing"], ["olahan", "processed"],
+  ["budidaya", "akuakultur", "aquaculture"], ["kelautan", "marine", "maritim", "maritime"], ["laut", "sea", "ocean", "samudra"],
+  ["pakan", "feed"], ["pemantauan", "monitoring"], ["pengawasan", "surveillance", "control"], ["penangkapan", "capture"],
+  ["karang", "coral"], ["terumbu", "reef"], ["rumput", "seaweed"], ["pesisir", "coastal"], ["konservasi", "conservation"],
+  ["kebijakan", "policy"], ["pelabuhan", "port"], ["kapal", "vessel", "ship"], ["nelayan", "fisher", "fishermen"],
+  ["pelatihan", "training"], ["sertifikat", "certificate"], ["pendaftaran", "registration"], ["biaya", "fee", "cost"],
+  ["tagihan", "invoice"], ["inggris", "english"], ["keamanan", "security", "safety"], ["iklim", "climate"],
+  ["pencemaran", "pollution"], ["sampah", "waste", "debris"], ["ekonomi", "economy"], ["biru", "blue"],
+];
+const glossary = new Map<string, Set<string>>();
+for (const group of GLOSSARY) {
+  const stems = group.map(stem);
+  for (const s of stems) glossary.set(s, new Set([...(glossary.get(s) ?? []), ...stems.filter((x) => x !== s)]));
 }
 
 /**
@@ -232,7 +259,9 @@ export function rankSources(docs: SourceDoc[], rawQuestion: string, limit = 5, m
   const matcher = new Map<string, (x: string) => boolean>();
   for (const t of q) {
     const exact = index.some((d) => d.title.includes(t) || d.tags.includes(t) || d.body.includes(t));
-    matcher.set(t, exact ? (x) => x === t : (x) => sameStem(t, x));
+    const alt = glossary.get(t);
+    const base = exact ? (x: string) => x === t : (x: string) => sameStem(t, x);
+    matcher.set(t, alt ? (x) => base(x) || alt.has(x) : base);
   }
   for (const t of q) {
     const m = matcher.get(t)!;
