@@ -2263,6 +2263,50 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2en. Audit pencarian situs (16 Des; kurikulum 4.2 hari 1)
+
+**Cara audit:**
+- Halaman `/search` asli dijalankan di server dev 8090 dengan database `intern-update`, lalu Chrome headless mengetik **50 kata kunci** dan mencatat jumlah hasil serta urutannya.
+- Kata kuncinya meliputi judul, topik, salah ketik, padanan Indonesia–Inggris, nama expert, kata umum, kata sangat pendek, dan jenis konten.
+- Kelengkapan data sumber dibaca langsung dari database (hanya membaca). Tidak ada galat konsol.
+
+**Yang diindeks (77 entri):** publikasi Knowledge Hub, modul mandiri, program pelatihan (per angkatan), expert, halaman situs (CMS), dan data contoh dari kode (Events, Fellowship, Partnership, Community, kategori, beberapa modul dan expert contoh), diberi label "Contoh".
+
+**Cara kerja sekarang** (`src/lib/search/search-index.ts`): setiap kata harus muncul sebagai potongan teks di judul, kata kunci, keterangan, atau ringkasan. Judul diberi bobot paling besar. Tidak ada pemotongan imbuhan, perbaikan salah ketik, padanan kata, atau pembuangan kata sambung.
+
+### Temuan
+
+| No | Temuan | Contoh dari audit | Dampak |
+|---|---|---|---|
+| S1 | **Salah ketik tidak ditemukan** | "budidya", "terumbu karng", dan "pengolahn ikan" memberi 0 hasil | Pengguna mengira kontennya tidak ada |
+| S2 | **Tidak mengerti padanan Indonesia–Inggris** | "pengolahan ikan" 0 hasil, padahal expert trainerok berbidang Fish Processing; "seaweed" dan "coral reef" 0 hasil, padahal ada program rumput laut dan pedoman terumbu karang; "aquaculture" tidak menemukan program Budidaya Rumput Laut; "jurnal" 0 hasil walau ada jenis Journal Article | Konten berbahasa Inggris dan Indonesia saling tidak terlihat |
+| S3 | **Semua kata wajib cocok, termasuk kata sambung** | "pelatihan budidaya untuk penyuluh" dan "cara daftar pelatihan" 0 hasil; "persyaratan" dan "sertifikat" 0 hasil | Kalimat alami gagal total |
+| S4 | **Kata sangat pendek cocok di tengah kata** | "ai" 26 hasil, "es" 54 hasil, "di" 23 hasil | Hasil penuh derau |
+| S5 | **Data contoh diurutkan di atas data asli** | "aquaculture": 7 entri contoh di atas expert asli; "fisheries management": 5 entri contoh di atas program asli | Hasil teratas bukan konten BARUNA yang sebenarnya, walau berlabel "Contoh" |
+| S6 | **Events, Fellowship, dan Community hanya berisi contoh** | "webinar", "event", dan "fellowship": semua hasil berlabel Contoh | Sudah tercatat di Gap Matrix A12; menunggu data nyata |
+| S7 | **Satu program tampil berulang per angkatan** | "rumput laut": 6 baris "Uji Manual Budidaya Rumput Laut — …" | Hasil lain terdorong ke bawah |
+| S8 | **Panduan Layanan (Bantuan) tidak diindeks** | "sertifikat", "cara daftar", dan "persyaratan" tidak menemukan panduan, padahal Asisten BARUNA bisa menjawabnya dari panduan yang sama | Pertanyaan cara pakai tidak terlayani di pencarian |
+| S9 | **Mutu data sumber** | Topik publikasi tidak seragam dengan Data Master ("Konservasi Ekosistem Pesisir & Perikanan Berkelanjutan", "Fisheries Management" untuk terumbu karang); kolom penerbit berisi nama akun ("barry", "ok"), sehingga "barry" menemukan pedoman terumbu karang; data uji tayang ("test", "Lorem Ipsum", "asda", "Uji Manual …") | Filter topik terpecah dan hasil membingungkan. Perbaikan data perlu keputusan pemilik dan pengelola |
+| S10 | **Tampilan** | Ikon bintang (Sparkles) di samping "indexed items"; judul dan teks samping hanya berbahasa Inggris ("Global Search", "Looking for something specific?") | Melanggar aturan UI formal dan dwibahasa |
+
+**Yang sudah baik:** judul persis dan potongan judul ditemukan ("rumpon", "mangrove", "penangkapan ikan terukur"); nama expert dan penyusun modul ditemukan ("trainerok", "ammar"); singkatan di kata kunci ditemukan ("vms", "mcs", "brin", "kkp"); filter dan kategori di URL bisa dibagikan; data contoh diberi label dan bisa disembunyikan dengan filter "hanya terverifikasi".
+
+### Rencana hari 2–4 (dari temuan ini)
+- **Hari 2 (S1–S5, S7, S8, S10):**
+  - pencarian memakai pengolah kata Asisten BARUNA yang sudah teruji: pemotongan imbuhan, perbaikan salah ketik, padanan Indonesia–Inggris, dan pembuangan kata sambung;
+  - kata harus cocok sebagai kata, bukan potongan di tengah kata;
+  - hasil asli selalu di atas data contoh;
+  - angkatan dari program yang sama digabung menjadi satu hasil;
+  - Panduan Layanan ikut diindeks;
+  - ikon bintang dibuang dan teks dibuat dwibahasa.
+
+  Kalimat seperti "pelatihan budidaya untuk penyuluh" harus memberi hasil. Ke-50 kata kunci audit ini dijadikan tes otomatis.
+- **Hari 3:** konten terkait di halaman detail memakai topik dan kata kunci (S9 memengaruhi mutunya).
+- **Hari 4:** rekomendasi tahap belajar di dashboard peserta.
+- **Butuh keputusan pemilik dan pengelola (S6, S9):** data nyata Events, Fellowship, dan Community (A12); penyeragaman topik publikasi lama ke Data Master; kolom penerbit yang berisi nama akun; penghapusan data uji yang tayang (hanya dengan izin; SR-2026-EDF9F78B tetap tidak disentuh).
+
+---
+
 ## 2em. Arsip lalu pulihkan menghapus status "menunggu revisi kontributor" (16 Des; ditemukan saat uji manual)
 
 **Temuan:** pemilik proyek mengarsipkan lalu memulihkan pengajuan "Teknologi Pemantauan Rumpon…", yang menunggu revisi kontributor dengan versi lama tetap tayang. Database (dibaca saja) menunjukkan:
