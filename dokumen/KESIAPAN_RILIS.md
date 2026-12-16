@@ -160,7 +160,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Chat tidak tampil di halaman belajar dan kuis. Sesi di-reset saat keluar akun atau berganti akun di komputer bersama.
   - Tanpa migrasi. Bukti: `test:livechat` 20/20, uji browser dengan ID uji, `tsc` dan `build` lulus.
   - Pemakaian layanan pihak ketiga menunggu keputusan mentor (MENUNGGU_ARAHAN_MENTOR butir 17).
-  - **Belum diuji manual** (perlu akun Crisp).
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
