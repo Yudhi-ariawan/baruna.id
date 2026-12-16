@@ -54,6 +54,15 @@ Acuan: `dokumen/CATATAN_PERBAIKAN.md` (bagian 5) dan 51 slide proses bisnis di `
     - (c) Untuk rilis resmi: gratis atau berbayar, siapa pemilik akun dan pemegang kunci (`AI_PROVIDER`, `AI_API_KEY` di pengaturan server `main`), dan berapa batas biaya per bulan?
     - (d) Siapa yang boleh memakai asisten: semua akun login (sekarang), hanya peserta dan staf, atau juga pengunjung tanpa akun?
     - (e) Berapa lama log pertanyaan disimpan?
+17. **Chat dengan petugas lewat Crisp** (dicatat 16 Des, CATATAN_PERBAIKAN 2ej; permintaan pemilik proyek, mencontoh SiLaras).
+    - Sudah dibangun: tombol **Chat dengan petugas** di jendela Asisten BARUNA membuka chat Crisp. Tanpa `VITE_CRISP_WEBSITE_ID`, tombol tidak tampil dan skrip Crisp tidak dimuat.
+    - Data akun tidak dikirim otomatis ke Crisp. Isi chat tersimpan di server Crisp (pihak ketiga, luar negeri), dan petugas membalas dari aplikasi Crisp, bukan dari Konsol BARUNA.
+
+    **Pertanyaan:**
+    - (a) Bolehkah instansi memakai layanan chat pihak ketiga seperti Crisp, atau chat petugas harus dibangun di dalam BARUNA (data tetap di database BARUNA)?
+    - (b) Bila boleh: siapa pemilik akun Crisp resmi, siapa saja petugasnya, dan jam layanannya?
+    - (c) Perlukah petugas otomatis mengetahui nama dan email pengguna yang login (dikirim ke Crisp), atau cukup pengguna menulis sendiri seperti sekarang?
+    - (d) Berapa lama riwayat chat disimpan, dan apakah kontak resmi di halaman Bantuan (sekarang alamat contoh `hello@example.com`) diganti dengan chat ini?
 
 ## Daftar kerja berikutnya (dicatat 9 Nov, dikerjakan satu per satu)
 

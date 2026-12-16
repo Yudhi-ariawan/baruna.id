@@ -95,6 +95,7 @@
     "test:operator-dashboard": "node scripts/test-operator-dashboard.mjs",
     "test:proposal-notifications": "node scripts/test-proposal-notifications.mjs",
     "test:ai-assistant": "node scripts/test-ai-assistant.mjs",
+    "test:livechat": "node scripts/test-livechat.mjs",
     "test:lms-feedback-live": "node --env-file-if-exists=.env scripts/test-lms-feedback-live.mjs",
     "test:quiz-scores-csv": "node scripts/test-quiz-scores-csv.mjs",
     "test:quiz-session-live": "node --env-file-if-exists=.env scripts/test-quiz-session-live.mjs",

@@ -7,12 +7,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bot, Loader2, Send, Trash2, X } from "lucide-react";
+import { Bot, Headset, Loader2, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { QUESTION_MAX, QUESTION_MIN } from "@/lib/assistant/answer";
 import { askAssistant, getAssistantState, type AssistantResult } from "@/lib/assistant/assistant.functions";
 import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/learning/useBackendEnrolment";
+import { allowLiveChat, hideLiveChat, liveChatEnabled, liveChatStarted, loadCrisp, openLiveChat } from "@/lib/livechat/crisp";
 import { AssistantChatReply } from "./AssistantChatReply";
 
 const HIDDEN_PREFIXES = ["/governance", "/admin", "/auth", "/assistant", "/academy/learn", "/academy/self-paced/", "/kesiapanrilis", "/document-viewer"];
@@ -37,7 +38,8 @@ export function AssistantWidget() {
   const hidden = HIDDEN_PREFIXES.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`)));
   const { language } = useLanguage();
   const isId = language === "id";
-  const { user } = useAuthUser();
+  const { user, loading: authLoading } = useAuthUser();
+  const liveChat = liveChatEnabled();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -54,6 +56,15 @@ export function AssistantWidget() {
     try { sessionStorage.setItem(storageKey(user.id), JSON.stringify(turns.slice(-MAX_TURNS))); } catch { /* storage full or blocked */ }
   }, [turns, user]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [turns, open]);
+  // Chat dengan petugas (Crisp, CATATAN 2ej): hidden where the assistant is hidden (quizzes);
+  // once a chat was started in this browser, Crisp loads on each page so replies arrive.
+  // Waits for the sign-in state, so a page load never looks like a sign-out.
+  useEffect(() => {
+    if (!liveChat || authLoading) return;
+    if (hidden) { hideLiveChat(); return; }
+    allowLiveChat();
+    if (liveChatStarted()) loadCrisp(isId ? "id" : "en", user?.id);
+  }, [liveChat, authLoading, hidden, user?.id, isId]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -115,6 +126,17 @@ export function AssistantWidget() {
                 ? "Selamat datang di BARUNA. Silakan tanyakan pelatihan, modul, publikasi Knowledge Hub, atau expert. Setiap jawaban disertai sumbernya."
                 : "Welcome to BARUNA. Ask about training, modules, Knowledge Hub publications or experts. Every answer lists its sources."}
             </div>
+            {liveChat && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2">
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {isId ? "Perlu bantuan petugas BARUNA? Chat petugas memakai layanan Crisp." : "Need help from BARUNA staff? Staff chat uses the Crisp service."}
+                </p>
+                <button type="button" onClick={() => { setOpen(false); openLiveChat(isId ? "id" : "en", user?.id); }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-navy px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-marine">
+                  <Headset className="h-3.5 w-3.5" />{isId ? "Chat dengan petugas" : "Chat with staff"}
+                </button>
+              </div>
+            )}
             {turns.map((t) => (
               <div key={t.id} className="space-y-2">
                 <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-marine px-3 py-2 text-sm text-white">{t.question}</div>

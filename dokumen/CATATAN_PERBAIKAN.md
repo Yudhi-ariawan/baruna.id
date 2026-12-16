@@ -2263,6 +2263,48 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ej. Chat dengan petugas lewat Crisp di jendela Asisten BARUNA (16 Des; permintaan pemilik proyek, mencontoh SiLaras)
+
+**Latar:** SiLaras memakai chatbot AI di depan dan live chat petugas lewat layanan Crisp. Di 2ee chat petugas dicatat "dirancang terpisah dan belum dibangun". Pemilik proyek meminta bagian ini diselesaikan sebelum hari 5 kurikulum 4.1.
+
+**Yang dibuat (tanpa migrasi):**
+- **`src/lib/livechat/crisp.ts`:**
+  - Aktif hanya bila `VITE_CRISP_WEBSITE_ID` diisi dan berbentuk UUID sah. Website ID memang publik, berbeda dengan kunci AI. Nilai lain ditolak, sehingga tidak ada isi yang tidak dicek masuk ke halaman.
+  - Skrip resmi `client.crisp.chat/l.js` baru dimuat setelah pengguna memilih **Chat dengan petugas**. Pengunjung yang tidak memakai chat tidak memuat skrip atau cookie Crisp.
+  - Setelah pernah memulai chat, Crisp dimuat di setiap halaman, supaya balasan petugas tetap sampai. Pesan petugas yang masuk membuka kotak chat.
+  - Tombol bulat bawaan Crisp disembunyikan, karena BARUNA cukup punya satu tombol bulat (Asisten). Kotak chat disembunyikan lagi saat ditutup.
+  - **Halaman belajar dan kuis** (sama dengan daftar sembunyi Asisten): kotak chat ditutup dan disembunyikan, dan pesan masuk tidak membukanya.
+  - **Komputer bersama:**
+    - keluar akun, atau akun lain masuk di browser yang sama, me-reset sesi Crisp, sehingga orang berikutnya tidak melihat percakapan sebelumnya;
+    - pengunjung yang chat lalu masuk akun dianggap orang yang sama;
+    - sinkronisasi menunggu status login terbaca, jadi pemuatan halaman tidak dianggap keluar akun.
+  - Tidak ada data akun (nama, email) yang dikirim otomatis ke Crisp.
+- **`AssistantWidget`:** baris "Perlu bantuan petugas BARUNA? Chat petugas memakai layanan Crisp." dengan tombol **Chat dengan petugas**. Tombol ini juga tampil untuk pengunjung tanpa login, berguna untuk masalah masuk akun. Saat diklik, jendela Asisten menutup dan chat Crisp terbuka.
+- **Panduan topik Asisten (ID/EN):** paragraf cara menghubungi petugas, ditambah kata kunci petugas, admin, kontak, hubungi, dan live chat. Asisten AI kini bisa mengarahkan pertanyaan "cara menghubungi admin".
+- **`.env.example`:** `VITE_CRISP_WEBSITE_ID` beserta letak Website ID di Crisp.
+- **MENUNGGU_ARAHAN_MENTOR butir 17:** izin layanan pihak ketiga, akun resmi dan petugas, kirim identitas atau tidak, serta masa simpan chat.
+
+**Uji:**
+- `test:livechat` **20/20**:
+  - ID sah/tidak sah;
+  - tanpa ID tidak ada skrip;
+  - skrip dimuat sekali dan async;
+  - tombol bawaan disembunyikan;
+  - buka/tutup;
+  - pesan masuk di halaman kuis tidak membuka chat;
+  - lima skenario pergantian akun.
+- Uji browser (Chrome headless lewat DevTools, server dev 8090 dengan ID uji):
+  - sebelum diklik tidak ada permintaan ke Crisp;
+  - setelah "Chat with staff" diklik, skrip resmi dimuat, ID diteruskan, dan jendela Asisten tertutup;
+  - halaman berikutnya memuat Crisp;
+  - halaman modul tidak memuat Crisp dan tidak menampilkan Asisten;
+  - tidak ada galat konsol.
+- `test:ai-assistant` 76/76, `tsc`, dan `build` lulus. ID uji tidak ikut ke hasil build.
+
+**Belum bisa diuji tanpa akun Crisp:** tampilan kotak chat Crisp dan balasan petugas. Pemilik proyek perlu membuat akun Crisp, mengisi `VITE_CRISP_WEBSITE_ID` di `.env`, lalu menjalankan ulang server.
+
+---
+
 ## 2ei. Asisten BARUNA: pertanyaan daftar, keahlian expert, status trainer, jadwal program, Events (15 Des; uji manual pemilik proyek)
 
 **Latar:** pemilik proyek menilai pertanyaan lain "tetap kacau". Log asisten dan uji 14 pertanyaan umum menemukan penyebab berikut.
