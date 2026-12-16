@@ -183,7 +183,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Data asli selalu di atas data contoh. Angkatan dari program yang sama digabung menjadi satu hasil dengan keterangan jumlah angkatan.
   - Panduan Layanan ikut dicari. Ikon bintang dibuang dan teks halaman dwibahasa.
   - Tanpa migrasi. Bukti: `test:search` 53/53, `test:ai-assistant` 76/76, audit ulang 50 kata kunci di halaman asli (kueri tanpa hasil 13 menjadi 3, data contoh di posisi pertama 7 menjadi 0), `tsc` dan `build` lulus.
-  - Belum diuji manual.
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
