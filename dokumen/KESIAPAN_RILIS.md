@@ -161,6 +161,12 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi. Bukti: `test:livechat` 20/20, uji browser dengan ID uji, `tsc` dan `build` lulus.
   - Pemakaian layanan pihak ketiga menunggu keputusan mentor (MENUNGGU_ARAHAN_MENTOR butir 17).
   - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
+- **Saran kurasi Knowledge Hub untuk kurator (16 Des, CATATAN_PERBAIKAN 2ek, kurikulum 4.1 hari 5):**
+  - Di Verifikasi Publikasi, modal Periksa & Keputusan untuk pengajuan yang menunggu kurasi punya tombol **Minta saran**. Hasilnya ringkasan, saran topik dari Data Master, saran kata kunci, dan hal yang perlu diperiksa.
+  - Saran tidak disimpan dan tidak mengubah pengajuan. Pemutus bisa menyalin saran atau menyisipkannya ke catatan keputusan, lalu memutuskan seperti biasa.
+  - Nama, email, dan instansi penulis tidak dikirim ke AI, dan isi berkas tidak dibaca. Saran memakai jatah harian dan log Asisten BARUNA. Tanpa AI, panel tetap memberi saran dari aturan sederhana.
+  - Tanpa migrasi. Bukti: `test:curation-assist` 39/39, uji Gemini dengan pengajuan nyata, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.

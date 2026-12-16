@@ -2263,6 +2263,39 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ek. Saran kurasi Knowledge Hub untuk kurator (16 Des; kurikulum 4.1 hari 5)
+
+**Latar:** kurikulum 4.1 hari 5 meminta bantuan tagging dan ringkasan untuk kurator, dengan manusia tetap yang memutuskan. Di halaman Verifikasi Publikasi, kurator hanya bisa menyetujui, meminta revisi, menolak, atau mengarsipkan dengan catatan. Topik dan kata kunci tidak bisa diubah kurator. Karena itu saran berfungsi sebagai bahan bacaan dan bahan catatan keputusan.
+
+**Yang dibuat (tanpa migrasi):**
+- **Panel "Saran untuk Kurator"** (`CurationAssistPanel.tsx`) di modal Periksa & Keputusan:
+  - hanya tampil untuk pengajuan yang menunggu kurasi (menunggu, sedang ditinjau, diajukan ulang);
+  - tombol **Minta saran** menampilkan ringkasan 2–3 kalimat, saran topik dari Data Master (bertanda bila sama dengan pilihan pengaju), saran kata kunci (bertanda bila sudah ada), dan daftar hal yang perlu diperiksa;
+  - **Salin saran** untuk semua peninjau; **Sisipkan ke catatan keputusan** hanya untuk pemutus, setelah memilih keputusan;
+  - tidak ada yang tersimpan dan pengajuan tidak berubah. Saran baru masuk ke catatan bila pemutus menyisipkannya lalu mengirim keputusannya sendiri.
+- **Server** (`curation-assist.functions.ts`):
+  - hanya admin dan kurator (aturan yang sama dengan daftar Verifikasi Publikasi); peramban hanya mengirim ID pengajuan, isinya dibaca di server;
+  - draf yang dibaca sama dengan yang tampil di konsol (saat pembaruan sedang disiapkan, versi yang sedang ditinjau);
+  - yang dikirim ke AI hanya judul, jenis, topik, kata kunci, abstrak, dan isian terstruktur. Nama penulis, email, instansi, dan path berkas tidak dikirim; email, NIK, dan nomor HP di teks bebas disamarkan. Isi berkas tidak dibaca;
+  - memakai layanan AI, **jatah harian per akun, dan log** Asisten BARUNA (Konsol Kurasi → Asisten AI); di log tercatat "Saran kurasi Knowledge Hub: judul";
+  - balasan AI diperiksa: topik di luar Data Master dibuang, jumlah dan panjang dibatasi, HTML dibuang; balasan yang bukan JSON diminta ulang sekali.
+- **Tanpa AI** (layanan belum diatur, dinonaktifkan, jatah habis, kuota Google habis, atau galat), panel tetap memberi saran dari aturan sederhana beserta keterangan penyebabnya:
+  - ringkasan = dua kalimat pertama abstrak;
+  - kata kunci = kata yang sering muncul, kecuali yang sudah ada di kata kunci pengaju;
+  - topik = topik Data Master yang disebut di teks (padanan Indonesia–Inggris, misalnya budidaya → Aquaculture dan terumbu karang → Marine Conservation).
+- **Pemeriksaan aturan**, tampil di kedua mode: abstrak kosong atau sangat singkat, kata kunci kosong, topik kosong atau tidak ada di daftar topik aktif, dan tanpa berkas atau tautan.
+
+**Uji:**
+- `test:curation-assist` **39/39**: data yang dikirim (tanpa nama, email, instansi, atau path berkas), prompt, pemeriksaan balasan AI (blok kode, HTML, topik di luar Data Master, batas jumlah, JSON rusak atau terpotong, tipe salah), pemeriksaan aturan, saran tanpa AI (termasuk topik berbahasa Inggris), dan teks salin/sisipkan.
+- **Uji Gemini dengan pengajuan nyata** (hanya membaca, `gemini-3.5-flash-lite`, 2,6–4,5 detik):
+  - ringkasan sesuai isi;
+  - topik masuk akal, misalnya pemantauan rumpon dan VMS → Fisheries Management + MCS;
+  - AI menandai topik pengaju yang tidak ada di Data Master, dan topik "Fisheries Management" yang kurang tepat untuk pedoman terumbu karang.
+- `test:ai-assistant` 76/76, `test:livechat` 20/20, `tsc`, dan `build` lulus. Kode pemanggil AI tidak ikut ke berkas untuk browser.
+- Panel di browser belum diuji karena perlu akun admin. Bagian ini termasuk uji manual pemilik proyek.
+
+---
+
 ## 2ej. Chat dengan petugas lewat Crisp di jendela Asisten BARUNA (16 Des; permintaan pemilik proyek, mencontoh SiLaras)
 
 **Latar:** SiLaras memakai chatbot AI di depan dan live chat petugas lewat layanan Crisp. Di 2ee chat petugas dicatat "dirancang terpisah dan belum dibangun". Pemilik proyek meminta bagian ini diselesaikan sebelum hari 5 kurikulum 4.1.
@@ -2310,7 +2343,7 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 
 **Catatan server dev:** setelah `.env` diubah, Vite menyusun ulang dependensi pada pemuatan pertama. Selama itu halaman tampil tetapi belum aktif (angka statistik masih "—" dan tombol belum bereaksi). Tunggu sampai halaman lengkap. Ini tidak terjadi di build produksi.
 
-**Belum bisa diuji tanpa akun Crisp:** tampilan kotak chat Crisp dan balasan petugas. Pemilik proyek perlu membuat akun Crisp, mengisi `VITE_CRISP_WEBSITE_ID` di `.env`, lalu menjalankan ulang server.
+**Uji manual pemilik proyek (16 Des):** dengan akun Crisp dan `VITE_CRISP_WEBSITE_ID` di `.env`, kotak chat, pesan, dan balasan petugas berjalan.
 
 ---
 

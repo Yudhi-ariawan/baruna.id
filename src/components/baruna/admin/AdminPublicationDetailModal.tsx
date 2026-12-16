@@ -44,6 +44,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { DocumentViewerModal } from "@/components/baruna/DocumentViewerModal";
 import { SimilarKnowledgeWarning } from "@/components/baruna/duplicates/SimilarKnowledgeWarning";
+import { CurationAssistPanel } from "@/components/baruna/admin/CurationAssistPanel";
 import {
   recordAdminPublicationDecision,
   type AdminPublicationItem,
@@ -497,6 +498,22 @@ export function AdminPublicationDetailModal({
                       ))}
                     </div>
                   </div>
+                )}
+
+                {/* Saran kurasi (kurikulum 4.1 hari 5, CATATAN 2ek): only while the submission awaits curation. */}
+                {(item.status === "pending" || item.status === "under_review" || item.status === "resubmitted") && (
+                  <CurationAssistPanel
+                    key={item.subjectId}
+                    subjectId={item.subjectId}
+                    currentTopic={item.topic}
+                    currentKeywords={item.keywords}
+                    canDecide={canDecide}
+                    onInsertNote={
+                      canDecide && decisionMode !== "none"
+                        ? (text) => setRationale((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${text}` : text))
+                        : undefined
+                    }
+                  />
                 )}
 
                 {/* Attached File / Document */}
