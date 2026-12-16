@@ -882,7 +882,11 @@ export const recordAdminPublicationDecision = createServerFn({ method: "POST" })
       _resource: resource,
     });
     if (error) throw new Error(toFriendlyKrDecisionError(error.message));
-    const outcome = (result ?? {}) as { decisionId?: string | null; resourceId?: string | null; status?: string };
+    const outcome = (result ?? {}) as {
+      decisionId?: string | null; resourceId?: string | null; status?: string;
+      /** Restore of a submission that was waiting for the contributor's revision (20261216010000). */
+      reviewStatus?: string | null;
+    };
 
     // After commit: copy the uploaded cover to the public bucket. Cosmetic and
     // idempotent; on failure the resource keeps the thumbnail chosen above.
@@ -909,5 +913,6 @@ export const recordAdminPublicationDecision = createServerFn({ method: "POST" })
       decisionId: outcome.decisionId ?? `${input.decision}-${input.subjectId}`,
       decision: input.decision,
       status: outcome.status ?? null,
+      reviewStatus: outcome.reviewStatus ?? null,
     };
   });

@@ -161,6 +161,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi. Bukti: `test:livechat` 20/20, uji browser dengan ID uji, `tsc` dan `build` lulus.
   - Pemakaian layanan pihak ketiga menunggu keputusan mentor (MENUNGGU_ARAHAN_MENTOR butir 17).
   - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
+- **Arsip lalu pulihkan tidak lagi menghapus status "menunggu revisi kontributor" (16 Des, CATATAN_PERBAIKAN 2em):**
+  - Pengajuan yang menunggu revisi tetap menunggu revisi setelah diarsipkan lalu dipulihkan. Versi yang disetujui tayang kembali, dan kurator tidak bisa menyetujui draf yang belum dikirim kontributor.
+  - Pengajuan yang sudah terdampak diperbaiki otomatis oleh migrasi.
+  - **Perlu migrasi `20261216010000_kr_restore_keeps_revision_state` (pengecek 116), belum dijalankan.** Bukti: diff fungsi dengan aslinya, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Tombol Arsipkan dan Pulihkan di Verifikasi Publikasi berfungsi terlihat (16 Des, CATATAN_PERBAIKAN 2el):**
   - Teks tombol tidak lagi hilang saat disorot. Perbaikan ini berlaku untuk semua tombol serupa di aplikasi.
   - Setelah Arsipkan, Pulihkan, atau keputusan lain dipilih, formulir konfirmasi langsung tampil di layar.

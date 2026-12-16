@@ -532,7 +532,10 @@ WITH checks(no, migration, ok) AS (
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_begin' AND prosrc LIKE '%ai_assistant_limit%')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_finish')
       AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_admin_list')
-      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_admin_set'))
+      AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'ai_assistant_admin_set')),
+  (116, '20261216010000_kr_restore_keeps_revision_state',
+      EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'admin_kr_decide' AND prosrc LIKE '%previous_review_status%'
+                AND prosrc LIKE '%v_back_to_revision%'))
 )
 SELECT no, migration,
        CASE WHEN ok THEN 'OK' ELSE 'BELUM DIJALANKAN' END AS status

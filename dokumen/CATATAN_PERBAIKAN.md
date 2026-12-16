@@ -2263,6 +2263,27 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2em. Arsip lalu pulihkan menghapus status "menunggu revisi kontributor" (16 Des; ditemukan saat uji manual)
+
+**Temuan:** pemilik proyek mengarsipkan lalu memulihkan pengajuan "Teknologi Pemantauan Rumpon…", yang menunggu revisi kontributor dengan versi lama tetap tayang. Database (dibaca saja) menunjukkan:
+- setelah dipulihkan, `review_status` menjadi `pending`, jadi `admin_kr_decide` menganggapnya menunggu kurasi;
+- draf kontributor masih `draft` (belum dikirim), jadi kurator bisa **menyetujui draf yang belum dikirim kontributor**;
+- konsol membaca keputusan terakhir (`return_for_revision`) dan tetap menulis "Menunggu Revisi Kontributor". Tampilan dan database tidak sepakat.
+
+Penyebabnya: arsip hanya menyimpan `current_status` sebelumnya (`pending`), bukan status tinjauannya. Pulihkan lalu mengembalikan semua yang belum pernah disetujui ke antrean kurasi.
+
+**Perbaikan (migrasi `20261216010000_kr_restore_keeps_revision_state`, pengecek 116):**
+- `admin_kr_decide` (salinan 20261022020000; hanya bagian arsip dan pulihkan yang berubah):
+  - arsip menyimpan `previous_review_status`;
+  - pulihkan mengembalikan `revision_requested` bila itu status sebelum arsip dan draf kontributor belum dikirim. Versi yang disetujui tetap tayang kembali seperti sebelumnya;
+  - balasan memuat `reviewStatus`, dan pesan di konsol menjelaskan bahwa pengajuan tetap menunggu revisi kontributor.
+- **Perbaikan data**, idempoten: pengajuan yang sudah dipulihkan dengan `review_status` `pending`, keputusan kurasi terakhir `return_for_revision`, dan draf pengaju yang masih `draft` dikembalikan ke `revision_requested`. Saat ini hanya pengajuan rumpon yang memenuhi syarat itu.
+- Pesan setelah pulihkan untuk pengajuan yang masuk antrean tidak lagi menulis "belum pernah disetujui", karena versi lamanya bisa saja pernah tayang.
+
+**Uji:** isi fungsi dibandingkan dengan aslinya (diff hanya lima bagian yang dimaksud), dan `tsc` serta `build` lulus. Migrasi belum dijalankan. Setelah dijalankan, pengecek baris 116 harus OK, dan pengajuan rumpon di konsol tetap "Menunggu Revisi Kontributor" dengan database yang sepakat.
+
+---
+
 ## 2el. Tombol Arsipkan dan Pulihkan di Verifikasi Publikasi terasa tidak berfungsi (16 Des; laporan pemilik proyek)
 
 **Laporan:** publikasi yang tayang "tidak bisa diarsip", dan yang sudah diarsip "tidak bisa ditayangkan".
@@ -5045,6 +5066,7 @@ Migrasi terbaru yang dibutuhkan kode di branch ini (selain yang lebih lama, sesu
 - `20261211010000_lms_feedback.sql` (saran uji coba LMS, sementara: tabel `lms_feedback` atas akun yang login, `lms_feedback_settings` untuk menyalakan/mematikan popup, fungsi `lms_feedback_state/submit/list/set_popup`; batas 3 kiriman per 24 jam; daftar berisi nama dan email akun untuk approver/admin/operator/reviewer). Lihat bagian 2dw. **Jalankan setelah `20261203020000`.** Sebelum dijalankan, popup saran tidak muncul dan menu Konsol "Saran Uji Coba" menampilkan pesan migrasi belum dijalankan. Pengecek: baris 113. **Dijalankan 11 Des** (baris 113 OK).
 - `20261211020000_lms_feedback_optional_suggestion.sql` (saran uji coba: kolom saran tidak wajib, cukup penilaian 1–5; teks kosong disimpan NULL). Mengganti `lms_feedback_submit` dan batasan kolom `suggestion`. Lihat bagian 2dw. **Jalankan setelah `20261211010000`.** Sebelum dijalankan, kiriman tanpa saran ditolak database dengan pesan "Tulis saran …". Pengecek: baris 114. **Dijalankan 11 Des** (baris 114 OK).
 - `20261215010000_ai_assistant.sql` (Asisten BARUNA, kurikulum 4.1: pengaturan aktif/jatah harian, log pertanyaan tertutup dari browser, jatah per akun per hari WIB, penutup log hanya service role, daftar dan pengaturan untuk Approver/Admin). Lihat bagian 2ed. Mandiri, tidak bergantung migrasi lain selain `_can_decide_review` dan `governance_audit_log` yang sudah ada. Sebelum dijalankan, halaman `/assistant` menampilkan "belum dipasang" dan menu Konsol Asisten AI menampilkan galat. Pengecek: baris 115. **Dijalankan 15 Des** (baris 115 OK).
+- `20261216010000_kr_restore_keeps_revision_state.sql` (Knowledge Hub: arsip lalu pulihkan tidak lagi mengubah "menunggu revisi kontributor" menjadi "menunggu kurasi"; `admin_kr_decide` menyimpan status tinjauan sebelum arsip, ditambah perbaikan data untuk pengajuan yang sudah terdampak). Lihat bagian 2em. Bergantung pada `20261022020000`. Sebelum dijalankan, pulihkan pengajuan yang menunggu revisi membuat kurator bisa menyetujui draf yang belum dikirim kontributor. Pengecek: baris 116. **Belum dijalankan.**
 
 Tanpa migrasi yang sesuai, fitur terkait menampilkan pesan error yang jelas (bukan data rusak). Migrasi sebaiknya dijalankan **sebelum atau bersamaan** dengan merge. `20261015020000` memindahkan kunci jawaban kuis; kode lama belum bisa menilai kuis modul yang baru ditayangkan setelah migrasi itu.
 

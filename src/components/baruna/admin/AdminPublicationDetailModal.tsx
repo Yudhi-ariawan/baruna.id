@@ -122,7 +122,9 @@ export function AdminPublicationDetailModal({
         toast.success(
           result?.status === "approved"
             ? "Publikasi berhasil dipulihkan dan ditayangkan kembali ke Knowledge Hub!"
-            : "Publikasi dipulihkan ke antrean kurasi (belum pernah disetujui, jadi tidak langsung ditayangkan).",
+            : result?.reviewStatus === "revision_requested"
+              ? "Publikasi dipulihkan. Versi yang disetujui tayang kembali, dan pengajuan tetap menunggu revisi kontributor."
+              : "Publikasi dipulihkan ke antrean kurasi (versi baru belum disetujui, jadi menunggu keputusan).",
         );
       } else {
         toast.success("Publikasi telah ditolak.");
