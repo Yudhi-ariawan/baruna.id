@@ -2263,6 +2263,28 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2el. Tombol Arsipkan dan Pulihkan di Verifikasi Publikasi terasa tidak berfungsi (16 Des; laporan pemilik proyek)
+
+**Laporan:** publikasi yang tayang "tidak bisa diarsip", dan yang sudah diarsip "tidak bisa ditayangkan".
+
+**Pemeriksaan (database dibaca saja):** aturan di database tidak menolak keduanya.
+- "lorelipsum" (diarsipkan) terakhir disetujui dan pernah tayang, jadi Pulihkan menayangkannya kembali.
+- Pengajuan rumpon (versi lama tetap tayang, menunggu revisi) boleh diarsipkan.
+
+Penyebabnya ada di tampilan:
+1. **Teks tombol hilang saat disorot.** Tombol outline/ghost memakai teks putih saat hover (warna aksen). Tombol yang mengganti latar hover menjadi terang (`hover:bg-slate-100`, `hover:bg-amber-50`, dan lainnya) tanpa mengatur warna teks hover menampilkan teks putih di atas latar terang. Pola ini ada di 32 tempat di aplikasi.
+2. **Formulir konfirmasi muncul di luar layar.** Tombol Arsipkan dan Pulihkan ada di bagian atas modal, sedangkan formulir konfirmasinya ada di dasar modal yang panjang. Klik terlihat tidak berbuat apa-apa.
+
+**Perbaikan (tanpa migrasi):**
+- `src/components/ui/button.tsx`: bila pemanggil mengatur latar hover sendiri tanpa warna teks hover, tombol tetap memakai warna teksnya sendiri. Ini berlaku untuk seluruh aplikasi. Tombol yang memakai latar hover gelap sudah punya warna teks terang sendiri, jadi tidak terpengaruh.
+- `AdminPublicationDetailModal.tsx`: saat keputusan dipilih (Arsipkan, Pulihkan, Minta Revisi, Tolak, Setujui), formulir konfirmasi digulir ke tengah layar dan kursor langsung berada di kotak catatan.
+
+**Uji:**
+- Logika kelas tombol diuji dengan `class-variance-authority` dan `tailwind-merge` asli: 5/5. Latar hover terang tanpa warna teks kehilangan teks putih; tombol tanpa pengaturan sendiri dan tombol dengan warna teks hover sendiri tidak berubah.
+- `tsc` dan `build` lulus. Modal belum dicoba di browser karena perlu akun admin, jadi termasuk uji manual pemilik proyek.
+
+---
+
 ## 2ek. Saran kurasi Knowledge Hub untuk kurator (16 Des; kurikulum 4.1 hari 5)
 
 **Latar:** kurikulum 4.1 hari 5 meminta bantuan tagging dan ringkasan untuk kurator, dengan manusia tetap yang memutuskan. Di halaman Verifikasi Publikasi, kurator hanya bisa menyetujui, meminta revisi, menolak, atau mengarsipkan dengan catatan. Topik dan kata kunci tidak bisa diubah kurator. Karena itu saran berfungsi sebagai bahan bacaan dan bahan catatan keputusan.

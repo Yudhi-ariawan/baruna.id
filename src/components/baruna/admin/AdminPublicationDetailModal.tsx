@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useConsoleAccess } from "@/components/baruna/console/useConsoleAccess";
 import { useRouter } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -140,6 +140,18 @@ export function AdminPublicationDetailModal({
       toast.error(err instanceof Error ? err.message : "Gagal memproses keputusan.");
     },
   });
+
+  // The confirmation form sits at the bottom of the modal; a button near the top
+  // (Arsipkan, Pulihkan) opened it out of sight, so the click looked like nothing
+  // happened (16 Des). Bring it into view and put the cursor in the note.
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (decisionMode === "none") return;
+    const el = drawerRef.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.querySelector("textarea")?.focus({ preventScroll: true });
+  }, [decisionMode]);
 
   if (!item) return null;
 
@@ -687,6 +699,7 @@ export function AdminPublicationDetailModal({
             {/* Decision Input Drawer (if active) */}
             {decisionMode !== "none" && (
               <div
+                ref={drawerRef}
                 className={`rounded-xl border p-4 text-xs space-y-3 animate-in fade-in ${
                   decisionMode === "approve" || decisionMode === "restore"
                     ? "border-emerald-200 bg-emerald-50/60"

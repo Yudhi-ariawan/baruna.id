@@ -161,6 +161,11 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Tanpa migrasi. Bukti: `test:livechat` 20/20, uji browser dengan ID uji, `tsc` dan `build` lulus.
   - Pemakaian layanan pihak ketiga menunggu keputusan mentor (MENUNGGU_ARAHAN_MENTOR butir 17).
   - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
+- **Tombol Arsipkan dan Pulihkan di Verifikasi Publikasi berfungsi terlihat (16 Des, CATATAN_PERBAIKAN 2el):**
+  - Teks tombol tidak lagi hilang saat disorot. Perbaikan ini berlaku untuk semua tombol serupa di aplikasi.
+  - Setelah Arsipkan, Pulihkan, atau keputusan lain dipilih, formulir konfirmasi langsung tampil di layar.
+  - Tanpa migrasi. Bukti: uji logika kelas tombol 5/5, `tsc` dan `build` lulus.
+  - **Belum diuji manual.**
 - **Saran kurasi Knowledge Hub untuk kurator (16 Des, CATATAN_PERBAIKAN 2ek, kurikulum 4.1 hari 5):**
   - Di Verifikasi Publikasi, modal Periksa & Keputusan untuk pengajuan yang menunggu kurasi punya tombol **Minta saran**. Hasilnya ringkasan, saran topik dari Data Master, saran kata kunci, dan hal yang perlu diperiksa.
   - Saran tidak disimpan dan tidak mengubah pengajuan. Pemutus bisa menyalin saran atau menyisipkannya ke catatan keputusan, lalu memutuskan seperti biasa.

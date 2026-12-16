@@ -31,6 +31,25 @@ const buttonVariants = cva(
   },
 );
 
+const ACCENT_HOVER_TEXT = "hover:text-accent-foreground";
+
+/**
+ * Outline and ghost buttons turn their text white on hover (the accent colour). A caller
+ * that sets its own light hover background (hover:bg-slate-100, hover:bg-amber-50) without
+ * a hover text colour got white text on a light background: the label vanished under the
+ * mouse (Verifikasi Publikasi, 16 Des). In that case the button keeps its own text colour.
+ */
+export function buttonClassName(
+  variant: ButtonProps["variant"],
+  size: ButtonProps["size"],
+  className?: string,
+): string {
+  const cls = cn(buttonVariants({ variant, size, className }));
+  const own = className ?? "";
+  if (!/(^|\s)hover:bg-/.test(own) || /(^|\s)hover:text-/.test(own)) return cls;
+  return cls.split(" ").filter((c) => c !== ACCENT_HOVER_TEXT).join(" ");
+}
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
@@ -39,9 +58,7 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
-    );
+    return <Comp className={buttonClassName(variant, size, className)} ref={ref} {...props} />;
   },
 );
 Button.displayName = "Button";
