@@ -217,7 +217,7 @@ export const GUIDE_EN: GuideTopic[] = [
     paragraphs: [
       "The BARUNA Assistant answers questions about BARUNA only from published content and this guide, and always lists its sources. Questions outside BARUNA are not answered.",
       "Answers are generated automatically and may be wrong, so check the sources. Each account has a daily question allowance. Open the assistant from the round button at the bottom right of public pages or from the Assistant page.",
-      "To contact BARUNA staff, open the Assistant window and choose Chat with staff (when this service is switched on). Staff chat uses the Crisp service and does not require signing in. Do not write passwords or unnecessary personal data in the chat.",
+      "To contact BARUNA staff, click the round Chat with staff button at the bottom right, below the Assistant button (when this service is switched on). Staff chat uses the Crisp service and does not require signing in. Do not write passwords or unnecessary personal data in the chat.",
     ],
     link: { to: "/assistant", label: "BARUNA Assistant" },
   },

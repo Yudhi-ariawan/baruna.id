@@ -2279,7 +2279,13 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
     - pengunjung yang chat lalu masuk akun dianggap orang yang sama;
     - sinkronisasi menunggu status login terbaca, jadi pemuatan halaman tidak dianggap keluar akun.
   - Tidak ada data akun (nama, email) yang dikirim otomatis ke Crisp.
-- **`AssistantWidget`:** baris "Perlu bantuan petugas BARUNA? Chat petugas memakai layanan Crisp." dengan tombol **Chat dengan petugas**. Tombol ini juga tampil untuk pengunjung tanpa login, berguna untuk masalah masuk akun. Saat diklik, jendela Asisten menutup dan chat Crisp terbuka.
+- **Tombol terpisah seperti SiLaras** (`LiveChatButton.tsx`, permintaan pemilik proyek setelah mencoba versi pertama):
+  - tombol bulat **Chat dengan petugas** (ikon headset) di kanan bawah, dan tombol Asisten naik tepat di atasnya; jendela Asisten ikut naik;
+  - versi pertama (baris "Chat dengan petugas" di dalam jendela Asisten) dihapus;
+  - bila `VITE_CRISP_WEBSITE_ID` kosong, tombol petugas tidak ada dan tombol Asisten kembali ke pojok;
+  - tombol petugas juga tampil untuk pengunjung tanpa login, berguna untuk masalah masuk akun;
+  - membuka chat petugas menutup jendela Asisten, supaya keduanya tidak bertumpuk;
+  - daftar halaman tanpa tombol melayang dipakai bersama oleh kedua tombol (`floatingHidden.ts`).
 - **Panduan topik Asisten (ID/EN):** paragraf cara menghubungi petugas, ditambah kata kunci petugas, admin, kontak, hubungi, dan live chat. Asisten AI kini bisa mengarahkan pertanyaan "cara menghubungi admin".
 - **`.env.example`:** `VITE_CRISP_WEBSITE_ID` beserta letak Website ID di Crisp.
 - **MENUNGGU_ARAHAN_MENTOR butir 17:** izin layanan pihak ketiga, akun resmi dan petugas, kirim identitas atau tidak, serta masa simpan chat.
@@ -2294,12 +2300,15 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
   - pesan masuk di halaman kuis tidak membuka chat;
   - lima skenario pergantian akun.
 - Uji browser (Chrome headless lewat DevTools, server dev 8090 dengan ID uji):
+  - dua tombol bertumpuk (petugas di bawah, Asisten di atas) di laptop dan lebar HP; jendela Asisten terbuka di atas tombolnya;
   - sebelum diklik tidak ada permintaan ke Crisp;
-  - setelah "Chat with staff" diklik, skrip resmi dimuat, ID diteruskan, dan jendela Asisten tertutup;
+  - setelah tombol petugas diklik, skrip resmi dimuat, ID diteruskan, dan jendela Asisten tertutup;
   - halaman berikutnya memuat Crisp;
   - halaman modul tidak memuat Crisp dan tidak menampilkan Asisten;
   - tidak ada galat konsol.
 - `test:ai-assistant` 76/76, `tsc`, dan `build` lulus. ID uji tidak ikut ke hasil build.
+
+**Catatan server dev:** setelah `.env` diubah, Vite menyusun ulang dependensi pada pemuatan pertama. Selama itu halaman tampil tetapi belum aktif (angka statistik masih "—" dan tombol belum bereaksi). Tunggu sampai halaman lengkap. Ini tidak terjadi di build produksi.
 
 **Belum bisa diuji tanpa akun Crisp:** tampilan kotak chat Crisp dan balasan petugas. Pemilik proyek perlu membuat akun Crisp, mengisi `VITE_CRISP_WEBSITE_ID` di `.env`, lalu menjalankan ulang server.
 

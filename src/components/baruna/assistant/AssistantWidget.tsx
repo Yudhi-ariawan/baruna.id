@@ -7,16 +7,16 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bot, Headset, Loader2, Send, Trash2, X } from "lucide-react";
+import { Bot, Loader2, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { QUESTION_MAX, QUESTION_MIN } from "@/lib/assistant/answer";
 import { askAssistant, getAssistantState, type AssistantResult } from "@/lib/assistant/assistant.functions";
 import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/learning/useBackendEnrolment";
-import { allowLiveChat, hideLiveChat, liveChatEnabled, liveChatStarted, loadCrisp, openLiveChat } from "@/lib/livechat/crisp";
+import { liveChatEnabled } from "@/lib/livechat/crisp";
+import { floatingHidden, LIVECHAT_OPEN_EVENT } from "./floatingHidden";
 import { AssistantChatReply } from "./AssistantChatReply";
 
-const HIDDEN_PREFIXES = ["/governance", "/admin", "/auth", "/assistant", "/academy/learn", "/academy/self-paced/", "/kesiapanrilis", "/document-viewer"];
 const MAX_TURNS = 20;
 
 type Turn = { id: string; question: string; result?: AssistantResult; error?: string };
@@ -34,11 +34,11 @@ function loadTurns(uid: string): Turn[] {
 
 export function AssistantWidget() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  // "/admin" hides /admin and /admin/...; "/academy/self-paced/" hides module pages but not the list.
-  const hidden = HIDDEN_PREFIXES.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`)));
+  const hidden = floatingHidden(pathname);
   const { language } = useLanguage();
   const isId = language === "id";
-  const { user, loading: authLoading } = useAuthUser();
+  const { user } = useAuthUser();
+  // With staff chat on, its button takes the bottom corner and this one sits above it (2ej).
   const liveChat = liveChatEnabled();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
@@ -56,15 +56,12 @@ export function AssistantWidget() {
     try { sessionStorage.setItem(storageKey(user.id), JSON.stringify(turns.slice(-MAX_TURNS))); } catch { /* storage full or blocked */ }
   }, [turns, user]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [turns, open]);
-  // Chat dengan petugas (Crisp, CATATAN 2ej): hidden where the assistant is hidden (quizzes);
-  // once a chat was started in this browser, Crisp loads on each page so replies arrive.
-  // Waits for the sign-in state, so a page load never looks like a sign-out.
+  // Opening the staff chat closes this window (the two would overlap).
   useEffect(() => {
-    if (!liveChat || authLoading) return;
-    if (hidden) { hideLiveChat(); return; }
-    allowLiveChat();
-    if (liveChatStarted()) loadCrisp(isId ? "id" : "en", user?.id);
-  }, [liveChat, authLoading, hidden, user?.id, isId]);
+    const close = () => setOpen(false);
+    window.addEventListener(LIVECHAT_OPEN_EVENT, close);
+    return () => window.removeEventListener(LIVECHAT_OPEN_EVENT, close);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -101,7 +98,7 @@ export function AssistantWidget() {
     <>
       {open && (
         <section role="dialog" aria-label={title}
-          className="fixed bottom-22 right-4 z-61 flex h-[min(560px,calc(100vh-7.5rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          className={`fixed right-4 z-61 flex w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl ${liveChat ? "bottom-40 h-[min(560px,calc(100vh-12rem))]" : "bottom-22 h-[min(560px,calc(100vh-7.5rem))]"}`}>
           <header className="flex items-center justify-between gap-2 bg-navy px-4 py-3 text-white">
             <div className="min-w-0">
               <p className="text-sm font-bold">{title}</p>
@@ -126,17 +123,6 @@ export function AssistantWidget() {
                 ? "Selamat datang di BARUNA. Silakan tanyakan pelatihan, modul, publikasi Knowledge Hub, atau expert. Setiap jawaban disertai sumbernya."
                 : "Welcome to BARUNA. Ask about training, modules, Knowledge Hub publications or experts. Every answer lists its sources."}
             </div>
-            {liveChat && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2">
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  {isId ? "Perlu bantuan petugas BARUNA? Chat petugas memakai layanan Crisp." : "Need help from BARUNA staff? Staff chat uses the Crisp service."}
-                </p>
-                <button type="button" onClick={() => { setOpen(false); openLiveChat(isId ? "id" : "en", user?.id); }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-navy px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-marine">
-                  <Headset className="h-3.5 w-3.5" />{isId ? "Chat dengan petugas" : "Chat with staff"}
-                </button>
-              </div>
-            )}
             {turns.map((t) => (
               <div key={t.id} className="space-y-2">
                 <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-marine px-3 py-2 text-sm text-white">{t.question}</div>
@@ -198,7 +184,7 @@ export function AssistantWidget() {
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         aria-label={open ? (isId ? "Tutup Asisten BARUNA" : "Close BARUNA Assistant") : title}
         title={open ? (isId ? "Tutup" : "Close") : title}
-        className="fixed bottom-4 right-4 z-61 grid h-14 w-14 place-items-center rounded-full bg-navy text-white shadow-lg ring-4 ring-white/70 transition-colors hover:bg-marine focus-visible:outline-none focus-visible:ring-marine/50">
+        className={`fixed ${liveChat ? "bottom-22" : "bottom-4"} right-4 z-61 grid h-14 w-14 place-items-center rounded-full bg-navy text-white shadow-lg ring-4 ring-white/70 transition-colors hover:bg-marine focus-visible:outline-none focus-visible:ring-marine/50`}>
         {open ? <X className="h-6 w-6" /> : <Bot className="h-7 w-7" />}
       </button>
     </>

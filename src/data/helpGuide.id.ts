@@ -219,7 +219,7 @@ export const GUIDE_ID: GuideTopic[] = [
     paragraphs: [
       "Asisten BARUNA menjawab pertanyaan seputar BARUNA hanya dari konten yang sudah terbit dan panduan ini, dan selalu menyebutkan sumbernya. Pertanyaan di luar BARUNA tidak dijawab.",
       "Jawaban dibuat otomatis dan dapat keliru, jadi periksa sumbernya. Setiap akun memiliki jatah pertanyaan per hari. Asisten dapat dibuka dari tombol bulat di kanan bawah halaman publik atau dari halaman Asisten.",
-      "Untuk menghubungi petugas BARUNA, buka jendela Asisten lalu pilih Chat dengan petugas (bila layanan ini diaktifkan). Chat petugas memakai layanan Crisp dan tidak memerlukan login. Jangan menulis kata sandi atau data pribadi yang tidak diperlukan di chat.",
+      "Untuk menghubungi petugas BARUNA, klik tombol bulat Chat dengan petugas di kanan bawah, di bawah tombol Asisten (bila layanan ini diaktifkan). Chat petugas memakai layanan Crisp dan tidak memerlukan login. Jangan menulis kata sandi atau data pribadi yang tidak diperlukan di chat.",
     ],
     link: { to: "/assistant", label: "Asisten BARUNA" },
   },

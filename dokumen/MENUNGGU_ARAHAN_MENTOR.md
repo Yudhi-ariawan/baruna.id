@@ -55,7 +55,7 @@ Acuan: `dokumen/CATATAN_PERBAIKAN.md` (bagian 5) dan 51 slide proses bisnis di `
     - (d) Siapa yang boleh memakai asisten: semua akun login (sekarang), hanya peserta dan staf, atau juga pengunjung tanpa akun?
     - (e) Berapa lama log pertanyaan disimpan?
 17. **Chat dengan petugas lewat Crisp** (dicatat 16 Des, CATATAN_PERBAIKAN 2ej; permintaan pemilik proyek, mencontoh SiLaras).
-    - Sudah dibangun: tombol **Chat dengan petugas** di jendela Asisten BARUNA membuka chat Crisp. Tanpa `VITE_CRISP_WEBSITE_ID`, tombol tidak tampil dan skrip Crisp tidak dimuat.
+    - Sudah dibangun: tombol bulat **Chat dengan petugas** di kanan bawah, di bawah tombol Asisten BARUNA, membuka chat Crisp. Tanpa `VITE_CRISP_WEBSITE_ID`, tombol tidak tampil dan skrip Crisp tidak dimuat.
     - Data akun tidak dikirim otomatis ke Crisp. Isi chat tersimpan di server Crisp (pihak ketiga, luar negeri), dan petugas membalas dari aplikasi Crisp, bukan dari Konsol BARUNA.
 
     **Pertanyaan:**
