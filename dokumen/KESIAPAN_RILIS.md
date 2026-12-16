@@ -164,19 +164,19 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
 - **Arsip lalu pulihkan tidak lagi menghapus status "menunggu revisi kontributor" (16 Des, CATATAN_PERBAIKAN 2em):**
   - Pengajuan yang menunggu revisi tetap menunggu revisi setelah diarsipkan lalu dipulihkan. Versi yang disetujui tayang kembali, dan kurator tidak bisa menyetujui draf yang belum dikirim kontributor.
   - Pengajuan yang sudah terdampak diperbaiki otomatis oleh migrasi.
-  - **Perlu migrasi `20261216010000_kr_restore_keeps_revision_state` (pengecek 116), belum dijalankan.** Bukti: diff fungsi dengan aslinya, `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Migrasi `20261216010000_kr_restore_keeps_revision_state` (pengecek 116) sudah dijalankan 16 Des. Bukti: diff fungsi dengan aslinya, `tsc` dan `build` lulus, dan data pengajuan rumpon konsisten setelah migrasi.
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Tombol Arsipkan dan Pulihkan di Verifikasi Publikasi berfungsi terlihat (16 Des, CATATAN_PERBAIKAN 2el):**
   - Teks tombol tidak lagi hilang saat disorot. Perbaikan ini berlaku untuk semua tombol serupa di aplikasi.
   - Setelah Arsipkan, Pulihkan, atau keputusan lain dipilih, formulir konfirmasi langsung tampil di layar.
   - Tanpa migrasi. Bukti: uji logika kelas tombol 5/5, `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Saran kurasi Knowledge Hub untuk kurator (16 Des, CATATAN_PERBAIKAN 2ek, kurikulum 4.1 hari 5):**
   - Di Verifikasi Publikasi, modal Periksa & Keputusan untuk pengajuan yang menunggu kurasi punya tombol **Minta saran**. Hasilnya ringkasan, saran topik dari Data Master, saran kata kunci, dan hal yang perlu diperiksa.
   - Saran tidak disimpan dan tidak mengubah pengajuan. Pemutus bisa menyalin saran atau menyisipkannya ke catatan keputusan, lalu memutuskan seperti biasa.
   - Nama, email, dan instansi penulis tidak dikirim ke AI, dan isi berkas tidak dibaca. Saran memakai jatah harian dan log Asisten BARUNA. Tanpa AI, panel tetap memberi saran dari aturan sederhana.
   - Tanpa migrasi. Bukti: `test:curation-assist` 39/39, uji Gemini dengan pengajuan nyata, `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
