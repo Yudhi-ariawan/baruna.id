@@ -3,6 +3,13 @@
 // (Knowledge Hub, modules, Course Offerings, experts, CMS pages) and the sample data,
 // turns them into hits with facets here, then filters and ranks them here. Tested
 // without a browser or database by scripts/test-search-index.mjs.
+//
+// Kurikulum 4.2 hari 2 (CATATAN 2eo): words are matched as words, through the same word
+// handling as Asisten BARUNA (affixes, stopwords, typo correction, Indonesian-English
+// terms); records from the database always come before sample data; the batches of one
+// programme are one result; the Panduan Layanan topics are searchable.
+import { correctTypos, glossaryAlternatives, normalizeText, sameStem, tokenize, type SourceDoc, type TypoFix } from "../assistant/retrieval.ts";
+import type { GuideTopic } from "../../data/helpGuide.types.ts";
 
 export type SearchCategory = "all" | "knowledge-hub" | "courses" | "experts" | "events" | "community" | "pages";
 
@@ -25,6 +32,8 @@ export type SearchHit = {
   params?: Record<string, string>;
   hint?: string;
   keywords?: string[];
+  /** Longer text that is searched but not shown (Panduan Layanan paragraphs). */
+  body?: string;
   /** live = read from the database; sample = example data still kept in code (A12). */
   source: "live" | "sample";
   facets: SearchFacets;
@@ -73,7 +82,13 @@ export type ModuleSource = { id: string; title: string; summary?: string; topic?
 export type OfferingSource = { offeringCode: string; offeringTitle: string; courseTitle: string; description: string | null; languageName: string | null; year: number | null; learningModel?: string; enrolmentState?: string };
 export type ExpertSource = { id: string; slug?: string | null; displayName: string; headline?: string | null; institution?: string | null; country?: string | null; expertiseAreas?: string[]; languages?: string[] };
 
-export type SourceLabels = { selfPaced: string; course: string; expert: string; knowledgeHub: string };
+export type SourceLabels = {
+  selfPaced: string; course: string; expert: string; knowledgeHub: string;
+  /** "{n} angkatan" for a programme with several batches (default Indonesian). */
+  batches?: (n: number) => string;
+};
+
+const OPEN_FIRST: Record<string, number> = { open: 0, upcoming: 1, closed: 2 };
 
 export function buildLiveHits(src: {
   modules: ModuleSource[];
@@ -85,14 +100,24 @@ export function buildLiveHits(src: {
   const courseTitles = new Set<string>();
   const khTitles = new Set<string>();
 
+  // One result per programme (S7): the batch whose enrolment is open (then upcoming,
+  // then the latest) is the link; every batch title and code stays searchable.
+  const byCourse = new Map<string, OfferingSource[]>();
   for (const o of src.offerings) {
-    courseTitles.add(normalize(o.courseTitle));
+    const key = normalize(o.courseTitle);
+    byCourse.set(key, [...(byCourse.get(key) ?? []), o]);
+  }
+  for (const [key, group] of byCourse) {
+    courseTitles.add(key);
+    const o = [...group].sort((a, b) =>
+      (OPEN_FIRST[a.enrolmentState ?? ""] ?? 3) - (OPEN_FIRST[b.enrolmentState ?? ""] ?? 3) || (b.year ?? 0) - (a.year ?? 0))[0];
+    const many = group.length > 1;
     hits.push({
       id: `off-${o.offeringCode}`, category: "courses", kind: labels.course,
-      label: o.offeringTitle && normalize(o.offeringTitle) !== normalize(o.courseTitle) ? `${o.courseTitle} — ${o.offeringTitle}` : o.courseTitle,
+      label: !many && o.offeringTitle && normalize(o.offeringTitle) !== key ? `${o.courseTitle} — ${o.offeringTitle}` : o.courseTitle,
       summary: o.description ?? undefined, to: "/academy/course/$code", params: { code: o.offeringCode },
-      hint: clean([o.languageName, o.year ? String(o.year) : null]).join(" • ") || undefined,
-      keywords: clean([o.offeringCode, o.offeringTitle]), source: "live",
+      hint: clean([many ? (labels.batches ?? ((n: number) => `${n} angkatan`))(group.length) : null, o.languageName, o.year ? String(o.year) : null]).join(" • ") || undefined,
+      keywords: clean(group.flatMap((g) => [g.offeringCode, g.offeringTitle])), source: "live",
       facets: facet({ type: labels.course, language: languageName(o.languageName), year: o.year ?? null }),
     });
   }
@@ -134,35 +159,159 @@ export function buildLiveHits(src: {
   return hits;
 }
 
-/* --------------------------------------------------------- search & facets */
-
-type Field = { text: string; weight: number };
-function fields(h: SearchHit): Field[] {
-  return [
-    { text: normalize(h.label), weight: 5 },
-    { text: normalize((h.keywords ?? []).join(" ")), weight: 3 },
-    { text: normalize(`${h.kind} ${h.hint ?? ""} ${h.facets.topics.join(" ")} ${h.facets.country ?? ""}`), weight: 2 },
-    { text: normalize(h.summary), weight: 1 },
-  ];
+/** Panduan Layanan topics as site-search entries (S8), in the reader's language; the
+ *  other language's title and keywords are searchable too. */
+export function buildGuideHits(topics: GuideTopic[], other: GuideTopic[], kind: string): SearchHit[] {
+  return topics.map((t) => {
+    const o = other.find((x) => x.id === t.id);
+    return {
+      id: `guide-${t.id}`, category: "pages" as const, kind, label: t.title,
+      summary: t.paragraphs[0], body: t.paragraphs.join(" "),
+      to: "/help/panduan/$topic", params: { topic: t.id }, hint: t.group,
+      keywords: clean([...t.keywords, ...(o ? [o.title, ...o.keywords] : [])]), source: "live" as const,
+      facets: facet({ type: kind }),
+    };
+  });
 }
 
-/** 0 = no match. Every word must appear somewhere; title matches rank highest. */
-export function scoreHit(h: SearchHit, query: string): number {
-  const q = normalize(query);
-  if (!q) return 1;
-  const words = q.split(" ");
-  const f = fields(h);
-  let score = 0;
-  for (const w of words) {
-    const best = Math.max(0, ...f.filter((x) => x.text.includes(w)).map((x) => x.weight));
-    if (!best) return 0;
-    score += best;
+/* --------------------------------------------------------- search & facets */
+
+type Indexed = {
+  hit: SearchHit;
+  /** Stemmed words per field, by weight: title 5, keywords 3, kind/hint/topics 2, text 1. */
+  fields: Array<{ weight: number; stems: string[]; words: string[] }>;
+  label: string;
+};
+type Corpus = { items: Indexed[]; docs: SourceDoc[]; words: Set<string>; stems: Set<string> };
+const corpusCache = new WeakMap<SearchHit[], Corpus>();
+
+function corpusOf(all: SearchHit[]): Corpus {
+  const hit = corpusCache.get(all);
+  if (hit) return hit;
+  const words = new Set<string>();
+  const stems = new Set<string>();
+  const items = all.map((h) => {
+    const texts: Array<[number, string]> = [
+      [5, h.label],
+      [3, (h.keywords ?? []).join(" ")],
+      [2, `${h.kind} ${h.hint ?? ""} ${h.facets.topics.join(" ")} ${h.facets.country ?? ""}`],
+      [1, `${h.summary ?? ""} ${h.body ?? ""}`],
+    ];
+    const fields = texts.map(([weight, text]) => {
+      const w = normalizeText(text).split(" ").filter(Boolean);
+      const st = tokenize(text);
+      w.forEach((x) => words.add(x));
+      st.forEach((x) => stems.add(x));
+      return { weight, stems: st, words: w };
+    });
+    return { hit: h, fields, label: normalizeText(h.label) };
+  });
+  // The typo corrector of Asisten BARUNA learns its vocabulary from these documents.
+  const docs: SourceDoc[] = all.map((h) => ({
+    key: h.id, kind: "page", title: h.label, url: h.to, tags: [...(h.keywords ?? []), h.kind, ...h.facets.topics],
+    body: `${h.summary ?? ""} ${h.body ?? ""} ${h.hint ?? ""}`,
+  }));
+  const c = { items, docs, words, stems };
+  corpusCache.set(all, c);
+  return c;
+}
+
+export type ParsedQuery = {
+  /** Stemmed words to match (stopwords dropped, typos corrected). */
+  tokens: string[];
+  /** The last word while it is still being typed ("terum"): matched as the start of a word. */
+  prefix: string | null;
+  /** Normalised query after typo correction, for the "did you mean" line. */
+  corrected: string;
+  fixes: TypoFix[];
+  /** Something was typed (even if every word was a stopword). */
+  typed: boolean;
+};
+
+/** Splits the query into words to match, correcting typos against the indexed words. */
+export function parseQuery(all: SearchHit[], query: string): ParsedQuery {
+  const c = corpusOf(all);
+  const words = normalizeText(query).split(" ").filter(Boolean);
+  if (words.length === 0) return { tokens: [], prefix: null, corrected: "", fixes: [], typed: false };
+  // A last word without a space after it may be unfinished: when it is not a word of
+  // its own but starts one ("terum" -> "terumbu"), it is matched as a prefix (3+ letters).
+  let prefix: string | null = null;
+  let rest = words;
+  const last = words[words.length - 1];
+  if (!/\s$/.test(query) && last.length >= 3 && tokenize(last).length > 0 && !c.words.has(last)) {
+    for (const w of c.words) {
+      if (w.length > last.length && w.startsWith(last)) { prefix = last; rest = words.slice(0, -1); break; }
+    }
   }
-  const label = f[0].text;
-  if (label === q) score += 20;
-  else if (label.startsWith(q)) score += 12;
-  else if (words.length > 1 && label.includes(q)) score += 8;
-  return score;
+  const fixed = correctTypos(c.docs, rest.join(" "));
+  const tokens = [...new Set(tokenize(fixed.text))];
+  const corrected = [fixed.text, prefix].filter(Boolean).join(" ");
+  return { tokens, prefix, corrected, fixes: fixed.fixes, typed: true };
+}
+
+function matcherFor(t: string, c: Corpus): (x: string) => boolean {
+  // A word the index contains exactly matches only exactly ("ikan" is not "ikannya"
+  // spelt differently, "trainerok" is not "trainer"); otherwise the same stem.
+  const base = c.stems.has(t) ? (x: string) => x === t : (x: string) => sameStem(t, x);
+  const alt = glossaryAlternatives(t);
+  return alt ? (x) => base(x) || alt.has(x) : base;
+}
+
+type Scored = { h: SearchHit; s: number; i: number };
+
+function scoreAll(all: SearchHit[], query: string): { scored: Scored[]; parsed: ParsedQuery } {
+  const parsed = parseQuery(all, query);
+  const c = corpusOf(all);
+  if (!parsed.typed) return { scored: c.items.map((x, i) => ({ h: x.hit, s: 1, i })), parsed };
+  type Term = { match: (f: Indexed["fields"][number]) => boolean; idf: number };
+  const n = c.items.length;
+  const terms: Term[] = [];
+  const allTerms: Array<(f: Indexed["fields"][number]) => boolean> = [
+    ...parsed.tokens.map((t) => { const m = matcherFor(t, c); return (f: Indexed["fields"][number]) => f.stems.some(m); }),
+    ...(parsed.prefix ? [(f: Indexed["fields"][number]) => f.words.some((w) => w.startsWith(parsed.prefix!))] : []),
+  ];
+  let unknown = 0;
+  for (const match of allTerms) {
+    const df = c.items.filter((x) => x.fields.some(match)).length;
+    if (df === 0) { unknown++; continue; }
+    terms.push({ match, idf: Math.log(1 + (n + 1) / (df + 0.5)) });
+  }
+  // Words BARUNA does not contain ("penyuluh" in "pelatihan budidaya untuk penyuluh")
+  // are ignored, unless they are most of the query (then it is about something else).
+  if (terms.length === 0 || terms.length < unknown) return { scored: [], parsed };
+  const needed = terms.length <= 2 ? terms.length : Math.ceil(terms.length * 0.6);
+  const q = normalizeText(parsed.corrected);
+  // The rarest word says most about what is wanted ("sertifikat" in "sertifikat pelatihan").
+  const rarest = terms.reduce((best, t) => (t.idf > best.idf ? t : best), terms[0]);
+  const scored: Scored[] = [];
+  const partial: Scored[] = [];
+  c.items.forEach((x, i) => {
+    let s = 0;
+    let matched = 0;
+    let hasRarest = false;
+    for (const t of terms) {
+      const w = Math.max(0, ...x.fields.filter(t.match).map((f) => f.weight));
+      if (w) { matched++; s += w * t.idf; if (t === rarest) hasRarest = true; }
+    }
+    if (matched < needed && !(hasRarest && terms.length >= 2)) return;
+    if (q) {
+      if (x.label === q) s += 20;
+      else if (x.label.startsWith(q)) s += 12;
+      else if (q.includes(" ") && x.label.includes(q)) s += 8;
+    }
+    // Share of the query matched counts first: "fisheries management" puts what has both words above what has one.
+    (matched < needed ? partial : scored).push({ h: x.hit, s: s + 100 * (matched / terms.length), i });
+  });
+  // Too few full matches: also show what has the rarest word, below them (CATATAN 2eo).
+  // "Kelulusan dan sertifikat" does not say "pelatihan" but answers "sertifikat pelatihan".
+  if (scored.length < 3) scored.push(...partial);
+  return { scored, parsed };
+}
+
+/** Relevance of one hit for a query (0 = no match), scored within `all` (default: itself). */
+export function scoreHit(h: SearchHit, query: string, all: SearchHit[] = [h]): number {
+  const found = scoreAll(all, query).scored.find((x) => x.h === h);
+  return found ? found.s : 0;
 }
 
 function passes(h: SearchHit, f: SearchFilters, skip?: keyof SearchFilters): boolean {
@@ -180,6 +329,8 @@ export type FacetOptions = Record<"type" | "topic" | "language" | "year" | "coun
 
 export type SearchResult = {
   hits: SearchHit[];
+  /** The corrected query when a typo was fixed ("budidya" -> "budidaya"), else null. */
+  correctedQuery: string | null;
   /** Per category, after the query and the filters. */
   categoryCounts: Record<SearchCategory, number>;
   /** Values each filter can take given the query, the category and the OTHER filters. */
@@ -187,7 +338,7 @@ export type SearchResult = {
 };
 
 export function searchHits(all: SearchHit[], query: string, category: SearchCategory, filters: SearchFilters): SearchResult {
-  const scored = all.map((h) => ({ h, s: scoreHit(h, query) })).filter((x) => x.s > 0);
+  const { scored, parsed } = scoreAll(all, query);
   const filtered = scored.filter((x) => passes(x.h, filters));
   const categoryCounts: Record<SearchCategory, number> = { all: filtered.length, "knowledge-hub": 0, courses: 0, experts: 0, events: 0, community: 0, pages: 0 };
   for (const x of filtered) categoryCounts[x.h.category] += 1;
@@ -212,10 +363,11 @@ export function searchHits(all: SearchHit[], query: string, category: SearchCate
   }
 
   const hits = filtered.filter((x) => inCategory(x.h))
-    // With a query: best match first. Without: database records before samples, original order.
-    .sort((a, b) => (query.trim() ? b.s - a.s : 0) || (a.h.source === b.h.source ? 0 : a.h.source === "live" ? -1 : 1))
+    // Database records always before sample data (S5); then best match; then original order.
+    .sort((a, b) => (a.h.source === b.h.source ? 0 : a.h.source === "live" ? -1 : 1) || b.s - a.s || a.i - b.i)
     .map((x) => x.h);
-  return { hits, categoryCounts, facets };
+  const correctedQuery = parsed.fixes.some((f) => f.to) ? parsed.corrected : null;
+  return { hits, categoryCounts, facets, correctedQuery };
 }
 
 /** Filters from the URL (?type=&topic=&lang=&year=&country=&verified=1), ignoring junk. */

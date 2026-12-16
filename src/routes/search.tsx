@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BookOpen, CalendarDays, GraduationCap, Handshake, LayoutTemplate, MessageSquareText, Search as SearchIcon, Sparkles, Users, X } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, GraduationCap, Handshake, LayoutTemplate, MessageSquareText, Search as SearchIcon, Database, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
 import { PageShell } from "@/components/baruna/page/PageShell";
@@ -13,7 +13,9 @@ import { listPublicExperts } from "@/lib/experts/directory.functions";
 import { listPublicCmsPages } from "@/lib/cms/cms-public.functions";
 import { cmsSearchHits } from "@/lib/cms/cms-search";
 import { useLanguage } from "@/lib/i18n";
-import { buildLiveHits, filtersFromSearch, searchHits, type SearchCategory, type SearchFilters as Filters, type SearchHit } from "@/lib/search/search-index";
+import { buildGuideHits, buildLiveHits, filtersFromSearch, searchHits, type SearchCategory, type SearchFilters as Filters, type SearchHit } from "@/lib/search/search-index";
+import { GUIDE_EN } from "@/data/helpGuide.en";
+import { GUIDE_ID } from "@/data/helpGuide.id";
 import { buildSampleHits } from "@/lib/search/sample-hits";
 
 const CATEGORIES: SearchCategory[] = ["all", "knowledge-hub", "courses", "experts", "events", "community", "pages"];
@@ -85,8 +87,11 @@ function SearchPage() {
   const allHits: SearchHit[] = useMemo(() => {
     const live = buildLiveHits(
       { modules: mods.data ?? [], knowledge: kh.data?.resources ?? [], offerings: offs.data ?? [], experts: exps.data ?? [] },
-      { selfPaced: t("sidebar.selfPacedCourse"), course: isId ? "Program Pelatihan" : "Training Programme", expert: t("nav.experts"), knowledgeHub: "Knowledge Hub" },
+      { selfPaced: t("sidebar.selfPacedCourse"), course: isId ? "Program Pelatihan" : "Training Programme", expert: t("nav.experts"), knowledgeHub: "Knowledge Hub",
+        batches: (n: number) => (isId ? `${n} angkatan` : `${n} batches`) },
     );
+    // Panduan Layanan (kurikulum 4.2, CATATAN 2eo): "cara daftar", "sertifikat", "biaya" find the guide.
+    const guides = buildGuideHits(isId ? GUIDE_ID : GUIDE_EN, isId ? GUIDE_EN : GUIDE_ID, isId ? "Panduan Layanan" : "Service Guide");
     const pages: SearchHit[] = cmsSearchHits(cms.data ?? [], language).map((h) => ({
       ...h, source: "live" as const, facets: { type: h.kind.split(" · ")[0], topics: [], language: null, year: null, country: null },
     }));
@@ -94,7 +99,7 @@ function SearchPage() {
       expert: t("nav.experts"), selfPaced: t("sidebar.selfPacedCourse"), learningModules: t("sidebar.learningModules"), event: t("nav.events"),
       fellowship: t("nav.fellowship"), partnership: t("nav.partnership"), community: t("nav.community"), category: t("sidebar.byCategory"),
     });
-    return [...live, ...pages, ...samples];
+    return [...live, ...pages, ...guides, ...samples];
   }, [mods.data, kh.data, offs.data, exps.data, cms.data, language, isId, t]);
 
   const result = useMemo(() => searchHits(allHits, q, category, filters),
@@ -117,21 +122,29 @@ function SearchPage() {
     <PageShell
       sidebar={{
         icon: SearchIcon,
-        title: "Global Search",
-        subtitle: "Search across live BARUNA publications, programmes, modules, experts & pages.",
+        title: isId ? "Pencarian" : "Global Search",
+        subtitle: isId
+          ? "Cari publikasi, program pelatihan, modul, expert, halaman, dan panduan BARUNA."
+          : "Search BARUNA publications, programmes, modules, experts, pages and guides.",
         sections: [
-          { label: "Filters", items: tabs.map((tab) => ({ label: tab.label, icon: tab.icon, count: result.categoryCounts[tab.id], active: category === tab.id, onClick: () => setCategory(tab.id) })) },
-          { label: "Browse", items: [
+          { label: isId ? "Kategori" : "Filters", items: tabs.map((tab) => ({ label: tab.label, icon: tab.icon, count: result.categoryCounts[tab.id], active: category === tab.id, onClick: () => setCategory(tab.id) })) },
+          { label: isId ? "Jelajahi" : "Browse", items: [
             { label: "Knowledge Hub", to: "/knowledge-hub", icon: BookOpen },
-            { label: "Self-Paced Courses", to: "/academy/self-paced", icon: GraduationCap },
-            { label: "Expert Directory", to: "/experts/directory", icon: Users },
-            { label: "All Events", to: "/events", icon: CalendarDays },
+            { label: isId ? "Modul Mandiri" : "Self-Paced Courses", to: "/academy/self-paced", icon: GraduationCap },
+            { label: isId ? "Direktori Expert" : "Expert Directory", to: "/experts/directory", icon: Users },
+            { label: isId ? "Semua Kegiatan" : "All Events", to: "/events", icon: CalendarDays },
             // Kurikulum 4.1 (CATATAN 2ed): questions answered from these same sources.
             { label: isId ? "Asisten BARUNA" : "BARUNA Assistant", to: "/assistant", icon: MessageSquareText },
           ] },
         ],
       }}
-      cta={{ icon: SearchIcon, title: "Looking for something specific?", description: "Browse the BARUNA Academy or explore verified marine & fisheries resources.", button: "Browse Academy", href: "/academy" }}
+      cta={{
+        icon: SearchIcon,
+        title: isId ? "Mencari sesuatu yang spesifik?" : "Looking for something specific?",
+        description: isId ? "Jelajahi BARUNA Academy atau sumber kelautan dan perikanan yang terverifikasi." : "Browse the BARUNA Academy or explore verified marine & fisheries resources.",
+        button: isId ? "Buka Academy" : "Browse Academy",
+        href: "/academy",
+      }}
     >
       <div className="space-y-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -140,7 +153,9 @@ function SearchPage() {
             <p className="mt-1 text-sm text-muted-foreground">{t("search.subtitle")}</p>
           </div>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${isLoadingLive ? "bg-slate-100 text-slate-600" : "border border-emerald-200/60 bg-emerald-50 text-emerald-700"}`}>
-            {isLoadingLive ? "Syncing live catalog..." : <><Sparkles className="h-3.5 w-3.5" />{allHits.length} indexed items</>}
+            {isLoadingLive
+              ? (isId ? "Memuat katalog…" : "Syncing live catalog…")
+              : <><Database className="h-3.5 w-3.5" />{isId ? `${allHits.length} entri terindeks` : `${allHits.length} indexed items`}</>}
           </span>
         </div>
 
@@ -170,11 +185,18 @@ function SearchPage() {
           })}
         </div>
 
+        {result.correctedQuery ? (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {isId ? "Menampilkan hasil untuk " : "Showing results for "}
+            <strong className="text-navy">{result.correctedQuery}</strong>
+          </p>
+        ) : null}
+
         <SearchFilters facets={result.facets} filters={filters} language={language} onChange={setFilters} />
 
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
           <ul className="divide-y divide-border">
-            {shown.length === 0 && isLoadingLive && <li className="p-4"><ListSkeleton rows={3} label="Syncing live catalog…" /></li>}
+            {shown.length === 0 && isLoadingLive && <li className="p-4"><ListSkeleton rows={3} label={isId ? "Memuat katalog…" : "Syncing live catalog…"} /></li>}
             {shown.length === 0 && !isLoadingLive && (
               <li className="p-8 text-center">
                 <p className="text-sm font-semibold text-navy">{t("search.noResults")}</p>
@@ -188,7 +210,7 @@ function SearchPage() {
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-semibold text-navy">{h.label}</p>
                       {h.source === "live" ? (
-                        <span className="shrink-0 rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Verified</span>
+                        <span className="shrink-0 rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">{isId ? "Terverifikasi" : "Verified"}</span>
                       ) : (
                         <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800" title={isId ? "Data contoh, belum dari database" : "Sample data, not from the database yet"}>
                           {isId ? "Contoh" : "Sample"}

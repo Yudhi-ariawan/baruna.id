@@ -79,7 +79,8 @@ export function tokenize(text: string | null | undefined): string[] {
     .filter((t) => t.length >= 2);
 }
 
-const sameStem = (a: string, b: string) =>
+/** Same stem, or one is a prefix of the other (both 5+ letters). Also used by site search. */
+export const sameStem = (a: string, b: string) =>
   a === b || (a.length >= 5 && b.length >= 5 && (a.startsWith(b) || b.startsWith(a)));
 
 type Indexed = { doc: SourceDoc; title: string[]; tags: string[]; body: string[] };
@@ -199,6 +200,14 @@ export function correctTypos(docs: SourceDoc[], question: string): { text: strin
       const d = editDistance(w, cand, max);
       if (d < bestDist || (d === bestDist && count > bestCount)) { best = cand; bestDist = d; bestCount = count; }
     }
+    // Glossary words are valid targets too, though the sources may only hold their
+    // translation ("pengolahn" -> "pengolahan" when titles say "Fish Processing"). A
+    // source word at the same distance wins (CATATAN 2eo).
+    for (const cand of glossaryWords) {
+      if (Math.abs(cand.length - w.length) > max) continue;
+      const d = editDistance(w, cand, max);
+      if (d < bestDist) { best = cand; bestDist = d; bestCount = 0; }
+    }
     // A misspelt question word ("bagaimna") is closer to a stopword: drop it.
     let stopDist = max + 1;
     for (const s of STOPWORDS) {
@@ -231,11 +240,20 @@ const GLOSSARY: string[][] = [
   ["pelatihan", "training"], ["sertifikat", "certificate"], ["pendaftaran", "registration"], ["biaya", "fee", "cost"],
   ["tagihan", "invoice"], ["inggris", "english"], ["keamanan", "security", "safety"], ["iklim", "climate"],
   ["pencemaran", "pollution"], ["sampah", "waste", "debris"], ["ekonomi", "economy"], ["biru", "blue"],
+  // Kurikulum 4.2 (site search, CATATAN 2eo): content types and common terms.
+  ["jurnal", "journal"], ["artikel", "article"], ["praktik", "practice"], ["pedoman", "guideline"],
+  ["kesehatan", "health"], ["pengelolaan", "management"], ["kursus", "course"], ["modul", "module"],
 ];
+const glossaryWords = new Set(GLOSSARY.flat());
 const glossary = new Map<string, Set<string>>();
 for (const group of GLOSSARY) {
   const stems = group.map(stem);
   for (const s of stems) glossary.set(s, new Set([...(glossary.get(s) ?? []), ...stems.filter((x) => x !== s)]));
+}
+
+/** Translations of a stemmed word ("olah" -> "process"), for site search (kurikulum 4.2). */
+export function glossaryAlternatives(stemmed: string): ReadonlySet<string> | undefined {
+  return glossary.get(stemmed);
 }
 
 /**

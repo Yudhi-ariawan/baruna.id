@@ -2263,6 +2263,50 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2eo. Pencarian situs yang lebih pintar (16 Des; kurikulum 4.2 hari 2)
+
+Menindaklanjuti temuan audit 2en: S1–S5, S7, S8, dan S10. Tanpa migrasi; semua perubahan di sisi tampilan.
+
+**Pengolah kata bersama Asisten BARUNA** (`src/lib/search/search-index.ts` memakai `src/lib/assistant/retrieval.ts`):
+- Pemotongan imbuhan ("persyaratan" ~ "syarat", "pelatihan" ~ "latih") dan pembuangan kata sambung ("untuk", "yang", "cara").
+- **S1 salah ketik:** kata yang tidak dikenal dibetulkan ke kata terdekat. Halaman menulis "Menampilkan hasil untuk …" di atas filter.
+  - Kata glosarium juga menjadi acuan koreksi, walau datanya hanya berisi terjemahannya: "pengolahn" menjadi "pengolahan", meski judul situs berbunyi "Fish Processing".
+  - Kata yang memang ada di sumber tetap didahulukan. Asisten BARUNA ikut mendapat perbaikan ini.
+- **S2 padanan Indonesia–Inggris:** glosarium Asisten dipakai juga untuk pencarian dan ditambah jurnal/journal, artikel/article, praktik/practice, pedoman/guideline, kesehatan/health, pengelolaan/management, kursus/course, dan modul/module.
+- **S3 kalimat alami:**
+  - Kata yang sama sekali tidak ada di BARUNA diabaikan ("penyuluh"). Bila kata seperti itu justru menjadi sebagian besar kueri, hasilnya kosong.
+  - Kueri 1–2 kata wajib cocok semua; kueri 3 kata atau lebih cukup cocok 60%.
+  - Bila hasil yang cocok semua kata kurang dari 3, yang memuat kata paling jarang ikut ditampilkan di bawahnya. Contoh: "sertifkat pelatihan" menemukan panduan Kelulusan dan sertifikat walau panduan itu tidak memuat kata "pelatihan".
+- **S4 kata pendek:** kata dicocokkan sebagai kata utuh atau kata dasar yang sama, bukan potongan di tengah kata. Hanya kata terakhir yang sedang diketik (3 huruf atau lebih, belum diikuti spasi) dicocokkan sebagai awalan.
+- **Urutan:** bobot per bagian (judul 5, kata kunci 3, jenis/keterangan/topik/negara 2, ringkasan dan isi 1) dikali kelangkaan kata, ditambah bonus judul persis atau awalan judul. Yang cocok lebih banyak kata selalu di atas.
+- **S5:** data asli selalu di atas data contoh.
+
+**S7 angkatan digabung:** Course Offering dengan judul program yang sama menjadi satu hasil.
+- Tautannya menuju angkatan yang paling relevan: yang dibuka, lalu yang akan datang, lalu yang terbaru.
+- Keterangannya "n angkatan". Kode dan judul setiap angkatan tetap bisa dicari.
+
+**S8 Panduan Layanan diindeks:** semua topik `/help/panduan` (judul, isi, kata kunci, dan judul versi bahasa lain) masuk kategori Halaman. Pertanyaan seperti "cara daftar pelatihan", "persyaratan", atau "sertifikat" menemukan panduannya.
+
+**S10 tampilan (`src/routes/search.tsx`):** ikon bintang diganti ikon basis data. Judul samping, keterangan, daftar telusur, ajakan, "entri terindeks", "Memuat katalog…", dan "Terverifikasi" kini dwibahasa.
+
+**Uji:**
+- `test:search` **53/53**: 30 pemeriksaan baru dengan data tiruan yang sama bentuknya dengan data `intern-update`. Mencakup salah ketik, padanan, kalimat alami, kata pendek, singkatan, kata yang sedang diketik, angkatan digabung, panduan, urutan data contoh, dan kecocokan sebagian.
+- `test:ai-assistant` **76/76** setelah perubahan glosarium dan koreksi salah ketik.
+- **Audit ulang di halaman asli** (dev 8090, database `intern-update`, 50 kata kunci yang sama dengan 2en, dalam bahasa Inggris dan Indonesia):
+  - 90 entri terindeks (sebelumnya 77, ditambah 19 panduan dan dikurangi angkatan yang digabung).
+  - Kueri tanpa hasil turun dari 13 menjadi 3: "es" dan "di" (memang bukan kata pencarian) serta "maluku" (tidak ada datanya).
+  - Kueri dengan data contoh di posisi pertama turun dari 7 menjadi 0.
+  - "ai" turun dari 26 hasil menjadi 1 (panduan Asisten BARUNA). "rumput laut" turun dari 7 baris menjadi 1 program.
+- `tsc` dan `build` lulus.
+
+**Temuan baru di luar cakupan (S11):** saat bahasa tersimpan "id", konsol menampilkan galat *hydration* di setiap halaman.
+- Penyebabnya: `LanguageContext` membaca `localStorage` saat render pertama, sedangkan server selalu merender bahasa bawaan "en". React lalu menggambar ulang halaman di peramban.
+- Ini sudah ada sebelum pekerjaan ini. Perbaikan yang benar (bahasa dibawa lewat cookie supaya server merender bahasa yang sama) menyentuh semua halaman, jadi dicatat untuk dikerjakan terpisah.
+
+**Belum dikerjakan:** S6 dan S9 (data nyata Events/Fellowship/Community, penyeragaman topik, kolom penerbit, data uji yang tayang) tetap menunggu keputusan pemilik dan pengelola.
+
+---
+
 ## 2en. Audit pencarian situs (16 Des; kurikulum 4.2 hari 1)
 
 **Cara audit:**

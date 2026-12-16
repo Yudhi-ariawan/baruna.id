@@ -177,6 +177,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Nama, email, dan instansi penulis tidak dikirim ke AI, dan isi berkas tidak dibaca. Saran memakai jatah harian dan log Asisten BARUNA. Tanpa AI, panel tetap memberi saran dari aturan sederhana.
   - Tanpa migrasi. Bukti: `test:curation-assist` 39/39, uji Gemini dengan pengajuan nyata, `tsc` dan `build` lulus.
   - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
+- **Pencarian situs yang lebih pintar (16 Des, CATATAN_PERBAIKAN 2eo, kurikulum 4.2 hari 2):**
+  - `/search` tahan salah ketik ("budidya" menampilkan "Menampilkan hasil untuk budidaya") dan mengerti padanan Indonesia–Inggris ("pengolahan ikan" menemukan expert Fish Processing, "seaweed" menemukan program rumput laut).
+  - Kalimat alami dan kata sambung tidak lagi membuat hasil kosong. Kata pendek seperti "ai", "es", dan "di" hanya cocok sebagai kata utuh.
+  - Data asli selalu di atas data contoh. Angkatan dari program yang sama digabung menjadi satu hasil dengan keterangan jumlah angkatan.
+  - Panduan Layanan ikut dicari. Ikon bintang dibuang dan teks halaman dwibahasa.
+  - Tanpa migrasi. Bukti: `test:search` 53/53, `test:ai-assistant` 76/76, audit ulang 50 kata kunci di halaman asli (kueri tanpa hasil 13 menjadi 3, data contoh di posisi pertama 7 menjadi 0), `tsc` dan `build` lulus.
+  - Belum diuji manual.
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
