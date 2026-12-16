@@ -139,13 +139,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Isinya hanya alur yang sudah berjalan, tanpa nominal tarif atau angka SLA yang belum resmi.
   - Asisten BARUNA menjawab pertanyaan alur (misalnya "bagaimana alur Request a Training", "apakah tetap lulus kalau belum bayar") dari panduan ini dengan sitasi ke halaman panduannya.
   - Tanpa migrasi. Bukti: `test:ai-assistant` 52/52, uji pertanyaan nyata dengan Gemini, `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Asisten BARUNA tahan salah ketik dan tahu modul/publikasi milik setiap expert (15 Des, CATATAN_PERBAIKAN 2eh):**
   - Kata salah ketik (mis. "pendaftran", "certifcate") dibetulkan ke kata terdekat yang ada di konten BARUNA sebelum sumber dicari.
   - Sumber modul menyebut trainer penyusunnya, sumber publikasi menyebut penulisnya, dan profil expert memuat daftar modul dan publikasinya. Pertanyaan seperti "modul dari trainerok apa saja?" dijawab dengan daftar yang benar.
   - Nama expert tidak lagi tertukar dengan kata umum ("trainerok" bukan "trainer").
   - Tanpa migrasi. Bukti: `test:ai-assistant` 69/69, uji pertanyaan nyata dengan Gemini, `tsc` dan `build` lulus.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Asisten BARUNA menjawab pertanyaan daftar, keahlian, trainer, jadwal, dan Events dengan benar (15 Des, CATATAN_PERBAIKAN 2ei):**
   - "Siapa saja expert/trainer" menyebut semuanya.
   - Pertanyaan berbahasa Indonesia menemukan keahlian berbahasa Inggris ("pengolahan ikan" ke Fish Processing).
@@ -153,7 +153,7 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Pertanyaan event diarahkan ke halaman Events, karena daftar kegiatannya belum terhubung dengan data.
   - Tanpa migrasi. Bukti: `test:ai-assistant` 76/76, uji 20+ pertanyaan nyata dengan Gemini, `tsc` dan `build` lulus.
   - Batas: jadwal sebagian besar program belum diisi, kontak resmi di Bantuan masih alamat contoh (keputusan mentor), dan prosedur Partnership belum ada.
-  - **Belum diuji manual.**
+  - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
 - **Presentation Mode dan Demo dihapus; tombol Asisten jadi lingkaran; jawaban di luar BARUNA tanpa sumber acak (15 Des, CATATAN_PERBAIKAN 2ef):**
   - Tombol Presentation Mode, sakelar Demo Mode, dan halaman `/demo` dihapus atas keputusan pemilik proyek. Flag lama di browser dihapus otomatis, sehingga tidak ada pengajuan yang diam-diam tidak tersimpan.
   - Tombol Asisten BARUNA berupa lingkaran ikon di kanan bawah, seperti SiLaras.
