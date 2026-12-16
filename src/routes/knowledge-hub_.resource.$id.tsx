@@ -33,6 +33,9 @@ import {
   recordKnowledgeResourceMetric,
 } from "@/lib/knowledge-hub/knowledge-hub.functions";
 import { getVideoEmbedUrl, isDirectMediaUrl } from "@/lib/knowledge-hub/video-utils";
+import { buildLiveHits } from "@/lib/search/search-index";
+import { fallbackHit, findHitFor, relatedHits } from "@/lib/search/related";
+import { RelatedContent } from "@/components/baruna/search/RelatedContent";
 
 export const Route = createFileRoute("/knowledge-hub_/resource/$id")({
   staleTime: 0,
@@ -281,12 +284,20 @@ function ResourceDetailPage() {
   const event = r.relatedEventId ? DEMO_EVENTS.find((e) => e.id === r.relatedEventId) : undefined;
   const community = r.relatedCommunitySlug ? DEMO_COMMUNITIES.find((c) => c.slug === r.relatedCommunitySlug) : undefined;
   const partner = r.relatedPartnerSlug ? DEMO_PARTNERS.find((p) => p.slug === r.relatedPartnerSlug) : undefined;
+  // Kurikulum 4.2 hari 3 (CATATAN 2ep): most related by shared topics, keywords and title
+  // words first, then the same category or type; no unrelated filler.
   const related = useMemo(() => {
     const others = (dbResources ?? []).filter((item: any) => item.id !== r.id);
     if (others.length === 0) return relatedResources(r, 4);
-    const sameCatOrType = others.filter((item: any) => item.category === r.category || item.type === r.type);
-    const rest = others.filter((item: any) => item.category !== r.category && item.type !== r.type);
-    return [...sameCatOrType, ...rest].slice(0, 4);
+    const hits = buildLiveHits({ knowledge: dbResources, modules: [], offerings: [], experts: [] },
+      { selfPaced: "Self-Paced Course", course: "Training Programme", expert: "Expert", knowledgeHub: "Knowledge Hub" });
+    const ref = { kind: "knowledge" as const, key: r.id };
+    const self = findHitFor(hits, ref) ?? fallbackHit(ref, { label: r.title, summary: r.summary, keywords: r.keywords, topics: [r.category] });
+    const ranked = relatedHits(hits, self, { categories: ["knowledge-hub", "courses"], limit: 4, perCategory: 4 })
+      .map((x) => others.find((o: any) => `kh-${o.id}` === x.hit.id))
+      .filter(Boolean);
+    const sameCatOrType = others.filter((item: any) => !ranked.includes(item) && (item.category === r.category || item.type === r.type));
+    return [...ranked, ...sameCatOrType].slice(0, 4);
   }, [dbResources, r]);
 
   const isDemo = r.id.startsWith("pub-") || r.id.startsWith("lm-") || r.id.startsWith("bp-") || r.id.startsWith("vid-") || r.id.startsWith("pb-") || r.id.startsWith("info-") || r.id.startsWith("cs-") || r.id.startsWith("tk-") || r.id.startsWith("res-");
@@ -860,12 +871,23 @@ function ResourceDetailPage() {
               </Panel>
             )}
 
-            <Panel>
-              <h2 className="font-display text-base font-bold text-navy">Related Resources</h2>
-              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {related.map((rr, i) => <ResourceCard key={rr.id} r={rr} index={i} />)}
-              </div>
-            </Panel>
+            {related.length > 0 && (
+              <Panel>
+                <h2 className="font-display text-base font-bold text-navy">Related Resources</h2>
+                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {related.map((rr: any, i: number) => <ResourceCard key={rr.id} r={rr} index={i} />)}
+                </div>
+              </Panel>
+            )}
+
+            {/* Programmes, modules and experts on the same subject (CATATAN 2ep). */}
+            <RelatedContent
+              target={{ kind: "knowledge", key: r.id }}
+              fallback={{ label: r.title, summary: r.summary, keywords: r.keywords, topics: [r.category] }}
+              categories={["courses", "experts"]}
+              excludeRefs={expert ? [{ kind: "expert", key: expert.slug }] : undefined}
+              title={{ id: "Program, modul, dan expert terkait", en: "Related programmes, modules and experts" }}
+            />
           </div>
 
           <aside className="space-y-5">

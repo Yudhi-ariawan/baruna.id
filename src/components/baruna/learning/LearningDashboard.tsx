@@ -48,6 +48,7 @@ import { OfferingApplicationAction } from "@/components/baruna/learning/Offering
 import { MyAttendanceSection } from "@/components/baruna/learning/MyAttendanceSection";
 import { CertificateSheetActions } from "@/components/baruna/learning/CertificateSheetActions";
 import { OfferingCostInfo } from "@/components/baruna/learning/OfferingCostInfo";
+import { RelatedContent } from "@/components/baruna/search/RelatedContent";
 import { MyBillsInfo, PaymentAccessNotice } from "@/components/baruna/learning/MyBillsInfo";
 import { paymentHold, useMyOfferingBills } from "@/lib/academy/use-my-offering-bills";
 import { paymentProfile } from "@/lib/academy/payment-scheme";
@@ -387,6 +388,14 @@ export function LearningDashboard({ offering }: { offering: OfferingWithModules 
             )}
           </section>
         </div>
+
+        {/* Kurikulum 4.2 hari 3 (CATATAN 2ep): on the overview only, so it does not distract while learning. */}
+        {active === "overview" && (
+          <RelatedContent
+            target={{ kind: "offering", key: offering.offering_code }}
+            fallback={{ label: master.title, summary: master.description }}
+          />
+        )}
       </div>
     </AcademyShell>
   );

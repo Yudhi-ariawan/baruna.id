@@ -76,6 +76,7 @@
     "test:management-report": "node scripts/test-management-report.mjs",
     "test:report-sections": "node scripts/test-report-sections.mjs",
     "test:search": "node scripts/test-search-index.mjs",
+    "test:related": "node scripts/test-related-content.mjs",
     "test:password-reset": "node --env-file-if-exists=.env scripts/test-password-reset.mjs",
     "test:interactive-video": "node scripts/test-interactive-video.mjs",
     "test:interactive-video-live": "node --env-file-if-exists=.env scripts/test-interactive-video-live.mjs",

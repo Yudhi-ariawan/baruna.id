@@ -2263,6 +2263,66 @@ Tidak perlu diubah: biodata dan kehadiran (bukan keputusan yang ditunggu), halam
 - `tsc` dan `build` lulus.
 ---
 
+## 2ep. Konten terkait di halaman detail (16 Des; kurikulum 4.2 hari 3)
+
+**Tujuan:** Slide 8 (pencarian dan penelusuran terintegrasi) dan Slide 26–34 (Knowledge Hub terhubung dengan Academy dan Experts). Dari satu halaman, pengguna menemukan publikasi, program, modul, dan expert yang membahas hal yang sama. Tanpa migrasi.
+
+**Sebelumnya:** hanya halaman publikasi yang punya "Related Resources". Isinya publikasi dengan kategori atau jenis yang sama, lalu sisa tempat diisi publikasi apa saja. Halaman program, modul mandiri, dan profil expert tidak punya bagian serupa.
+
+**Cara memilih** (`src/lib/search/related.ts`, fungsi murni):
+- Setiap entri katalog pencarian punya daftar kata berbobot: topik 3, judul dan kata kunci 2, ringkasan 1.
+  - Ringkasan berbobot 2 bila entri tidak punya topik, seperti Course Offering yang subjeknya hanya ada di deskripsi.
+  - Kata diolah dengan pengolah kata Asisten BARUNA: imbuhan dipotong, dan padanan Indonesia–Inggris dihitung sebagai satu kata ("budidaya" = "aquaculture", "pemantauan" = "monitoring").
+- Nilai kemiripan dihitung dari kata yang dimiliki keduanya: bobot di kedua sisi dikali kelangkaan kata di katalog.
+- Aturan yang dibentuk dari pengujian dengan data asli:
+  - Minimal satu kata yang sama harus ada di judul, kata kunci, atau topik **kedua** entri; kesamaan di ringkasan saja tidak cukup.
+  - Kata yang ada di lebih dari seperempat katalog dilewati.
+  - Kata tentang bentuk atau suasana konten bukan topik: pedoman, teknis, berbasis, pelatihan, angkatan, video, pembelajaran, teknologi, pengembangan, praktik, kementerian, profesional, dan sejenisnya.
+  - Bahasa, negara, serta nama orang dan lembaga (penulis, penerbit, instansi expert) tidak dihitung sebagai kesamaan. Nama itu tetap bisa dicari di `/search` lewat kolom baru `affiliation`.
+  - Skor minimal 6, dan saran di bawah 30% dari saran terkuat dibuang.
+  - Hanya data dari database. Data contoh, halaman situs, dan panduan tidak pernah disarankan.
+  - Paling banyak 6 saran, 3 per jenis.
+  - Bila tidak ada yang cukup mirip, panel tidak ditampilkan (bukan diisi acak).
+- Setiap saran menyebut kata yang sama ("Kesamaan: pemantauan"), supaya alasannya terlihat.
+
+**Di mana tampil** (komponen `src/components/baruna/search/RelatedContent.tsx`, dwibahasa):
+
+| Halaman | Isi panel |
+|---|---|
+| Publikasi Knowledge Hub | "Related Resources" kini diurutkan dari yang paling mirip, lalu kategori atau jenis yang sama, tanpa isian acak, dan disembunyikan bila kosong. Panel baru "Program, modul, dan expert terkait" tidak mengulang expert penulis yang sudah tampil di samping. |
+| Program (Course Offering) | Panel "Konten terkait" di tab Ringkasan saja, supaya tidak mengganggu saat belajar. Semua angkatan menunjuk ke program yang sama. |
+| Modul mandiri dari database | Panel "Konten terkait", tanpa mengulang trainer penyusun. |
+| Modul induk (didefinisikan di kode) | Panel "Konten terkait" dari judul, ringkasan, dan subkategorinya. |
+| Profil expert | "Konten terkait bidang keahlian", tanpa mengulang kontribusi expert itu sendiri. |
+
+**Beban ke Supabase:** katalog dibaca lewat hook bersama `useLiveCatalog` (`src/lib/search/useLiveCatalog.ts`), dengan kunci cache yang sama dengan `/search` (`staleTime` 1 menit, `gcTime` 5 menit).
+- Membuka beberapa halaman detail berturut-turut tidak membaca ulang database.
+- Halaman profil expert yang sebelumnya membaca modul dan Knowledge Hub sendiri untuk setiap expert kini memakai cache yang sama.
+- `/search` memakai hook yang sama tanpa perubahan hasil.
+
+**Uji:**
+- `test:related` **30/30**. Data tiruannya sama bentuknya dengan data `intern-update`, dan mencakup:
+  - halaman ditemukan dari id, slug, atau kode angkatan mana pun;
+  - padanan Indonesia–Inggris, topik yang sama, dan deskripsi program;
+  - halaman itu sendiri, data contoh, dan panduan tidak muncul;
+  - kesamaan yang hanya berupa bahasa, negara, instansi, penulis, ringkasan, atau kata bentuk tidak cukup;
+  - kata yang terlalu umum, ambang relatif, batas jumlah dan per jenis, pengecualian, dan urutan yang tetap;
+  - halaman di luar katalog, serta daftar kosong bila tidak ada kesamaan.
+- `test:search` 53/53, `test:ai-assistant` 76/76, `test:curation-assist` 39/39.
+- **Uji di halaman asli** (dev 8090, database `intern-update`): 14 halaman detail (4 publikasi, 2 program, 4 modul, 4 expert) dibuka di Chrome dalam bahasa Indonesia dan Inggris.
+  - Contoh hasil:
+    - pedoman terumbu karang → expert MCS trainerok (pemantauan) dan expert Fish Health Ammar (kesehatan);
+    - program Afrika → Ammar (feed, health);
+    - modul EPT → Ministry Professional English Program (bahasa, komunikasi, inggris).
+  - Halaman tanpa kesamaan (data uji "Lorem Ipsum", "barry", "test") tidak menampilkan panel.
+  - Dalam bahasa bawaan tidak ada galat konsol. Dalam bahasa Indonesia hanya ada galat *hydration* lama (S11, 2eo).
+- `/search` diuji ulang: 90 entri dengan hasil yang sama seperti 2eo.
+- `tsc` dan `build` lulus.
+
+**Batas:** mutu saran mengikuti mutu data (S9). Data uji yang tayang ("Uji …", "asda", "test") saling terhubung lewat kata "uji" atau "test", dan topik publikasi yang belum seragam dengan Data Master mengurangi kecocokan topik.
+
+---
+
 ## 2eo. Pencarian situs yang lebih pintar (16 Des; kurikulum 4.2 hari 2)
 
 Menindaklanjuti temuan audit 2en: S1–S5, S7, S8, dan S10. Tanpa migrasi; semua perubahan di sisi tampilan.

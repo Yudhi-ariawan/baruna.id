@@ -177,6 +177,13 @@ Menurut pemilik proyek (1 Des), pengiriman email (SMTP dengan domain asli) sudah
   - Nama, email, dan instansi penulis tidak dikirim ke AI, dan isi berkas tidak dibaca. Saran memakai jatah harian dan log Asisten BARUNA. Tanpa AI, panel tetap memberi saran dari aturan sederhana.
   - Tanpa migrasi. Bukti: `test:curation-assist` 39/39, uji Gemini dengan pengajuan nyata, `tsc` dan `build` lulus.
   - Sudah diuji manual oleh pemilik proyek (16 Des 2026).
+- **Konten terkait di halaman detail (16 Des, CATATAN_PERBAIKAN 2ep, kurikulum 4.2 hari 3):**
+  - Halaman publikasi Knowledge Hub, program, modul mandiri, dan profil expert menampilkan publikasi, program, modul, dan expert yang membahas hal yang sama. Setiap saran menyebut kata yang sama.
+  - Dipilih dari topik, kata kunci, dan judul (termasuk padanan Indonesia–Inggris). Hanya data dari database; panel tidak tampil bila tidak ada yang cukup mirip.
+  - "Related Resources" di publikasi tidak lagi diisi publikasi acak.
+  - Katalog memakai cache bersama dengan `/search`, sehingga tidak menambah beban Supabase.
+  - Tanpa migrasi. Bukti: `test:related` 30/30, uji 14 halaman detail asli di Chrome, `/search` tetap 90 entri, `tsc` dan `build` lulus.
+  - Belum diuji manual.
 - **Pencarian situs yang lebih pintar (16 Des, CATATAN_PERBAIKAN 2eo, kurikulum 4.2 hari 2):**
   - `/search` tahan salah ketik ("budidya" menampilkan "Menampilkan hasil untuk budidaya") dan mengerti padanan Indonesia–Inggris ("pengolahan ikan" menemukan expert Fish Processing, "seaweed" menemukan program rumput laut).
   - Kalimat alami dan kata sambung tidak lagi membuat hasil kosong. Kata pendek seperti "ai", "es", dan "di" hanya cocok sebagai kata utuh.

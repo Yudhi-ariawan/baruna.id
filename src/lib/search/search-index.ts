@@ -32,6 +32,9 @@ export type SearchHit = {
   params?: Record<string, string>;
   hint?: string;
   keywords?: string[];
+  /** Names of people and institutions in `keywords` (author, publisher, institution):
+   *  searchable, but not a subject for related content (CATATAN 2ep). */
+  affiliation?: string[];
   /** Longer text that is searched but not shown (Panduan Layanan paragraphs). */
   body?: string;
   /** live = read from the database; sample = example data still kept in code (A12). */
@@ -60,12 +63,23 @@ const LANGUAGE_NAMES: Record<string, string> = {
   english: "English", indonesian: "Bahasa Indonesia", "bahasa indonesia": "Bahasa Indonesia", indonesia: "Bahasa Indonesia",
 };
 
+const LANGUAGE_VALUES = new Set(Object.values(LANGUAGE_NAMES).map((v) => v.toLowerCase()));
+/** "English", "en", "Bahasa Indonesia": a language, not a topic (related content skips it). */
+export function isLanguageName(value: string | null | undefined): boolean {
+  const v = (value ?? "").trim().toLowerCase();
+  return Boolean(v) && (Object.prototype.hasOwnProperty.call(LANGUAGE_NAMES, v) || LANGUAGE_VALUES.has(v));
+}
+
 /** One spelling per language, so "en", "EN" and "English" are the same filter value. */
 export function languageName(value: string | null | undefined): string | null {
   const v = (value ?? "").trim();
   if (!v) return null;
   return LANGUAGE_NAMES[v.toLowerCase()] ?? v.charAt(0).toUpperCase() + v.slice(1);
 }
+
+/** The page address of an entry: "/academy/course/$code" + { code: "A 1" } -> "/academy/course/A%201". */
+export const hitHref = (h: Pick<SearchHit, "to" | "params">): string =>
+  Object.entries(h.params ?? {}).reduce((out, [k, v]) => out.replace("$" + k, encodeURIComponent(v)), h.to);
 
 const clean = (xs: Array<string | null | undefined>) => [...new Set(xs.map((x) => (x ?? "").trim()).filter(Boolean))];
 const facet = (f: Partial<SearchFacets> & { type: string }): SearchFacets => ({
@@ -127,7 +141,7 @@ export function buildLiveHits(src: {
       id: `mod-${m.id}`, category: "courses", kind: labels.selfPaced, label: m.title, summary: m.summary,
       to: "/academy/self-paced/$code", params: { code: m.id },
       hint: clean([m.authorName, `${m.estimated_learning_hours || 2} Hours`, m.language]).join(" • "),
-      keywords: clean([m.topic, m.competency, m.authorName, m.language]), source: "live",
+      keywords: clean([m.topic, m.competency, m.authorName, m.language]), affiliation: clean([m.authorName]), source: "live",
       facets: facet({ type: labels.selfPaced, topics: clean([m.topic]), language: languageName(m.language),
         year: m.created_at ? Number(m.created_at.slice(0, 4)) || null : null }),
     });
@@ -143,7 +157,7 @@ export function buildLiveHits(src: {
       to: isModule && r.moduleCode ? "/academy/self-paced/$code" : "/knowledge-hub/resource/$id",
       params: isModule && r.moduleCode ? { code: r.moduleCode } : { id: r.id },
       hint: `${r.author ?? ""} • ${r.organization ?? ""}${r.year ? ` (${r.year})` : ""}`,
-      keywords: clean([...(r.keywords ?? []), r.category, r.author, r.organization, r.country]), source: "live",
+      keywords: clean([...(r.keywords ?? []), r.category, r.author, r.organization, r.country]), affiliation: clean([r.author, r.organization]), source: "live",
       facets: facet({ type, topics: clean([r.category]), language: languageName(r.language), year: r.year || null, country: r.country?.trim() || null }),
     });
   }
@@ -152,7 +166,7 @@ export function buildLiveHits(src: {
       id: `exp-${e.id}`, category: "experts", kind: labels.expert, label: e.displayName, summary: e.headline || undefined,
       to: "/experts/$slug", params: { slug: e.slug || e.id },
       hint: clean([e.institution, e.country]).join(" • "),
-      keywords: clean([...(e.expertiseAreas ?? []), e.institution, e.country, ...(e.languages ?? [])]), source: "live",
+      keywords: clean([...(e.expertiseAreas ?? []), e.institution, e.country, ...(e.languages ?? [])]), affiliation: clean([e.institution]), source: "live",
       facets: facet({ type: labels.expert, topics: clean(e.expertiseAreas ?? []), country: e.country?.trim() || null }),
     });
   }

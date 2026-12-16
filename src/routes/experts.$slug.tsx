@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { RelatedContent } from "@/components/baruna/search/RelatedContent";
+import { LIVE_CATALOG_CACHE, LIVE_CATALOG_KEYS } from "@/lib/search/useLiveCatalog";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
@@ -86,16 +88,18 @@ function ExpertProfile() {
   const getModulesCatalogFn = useServerFn(getPublishedModulesCatalog);
   const getKhOverviewFn = useServerFn(getKnowledgeHubOverview);
 
+  // Same lists and cache as site search and "Konten terkait" (CATATAN 2ep): one fetch for
+  // every profile, not one per expert.
   const { data: publishedModules } = useQuery({
-    queryKey: ["expert-profile", "modules", expert.id],
+    queryKey: LIVE_CATALOG_KEYS.modules,
     queryFn: () => getModulesCatalogFn(),
-    staleTime: 30_000,
+    ...LIVE_CATALOG_CACHE,
   });
 
   const { data: khOverview } = useQuery({
-    queryKey: ["expert-profile", "kh", expert.id],
+    queryKey: LIVE_CATALOG_KEYS.knowledge,
     queryFn: () => getKhOverviewFn(),
-    staleTime: 30_000,
+    ...LIVE_CATALOG_CACHE,
   });
 
   const expertContributions = useMemo(() => {
@@ -377,6 +381,14 @@ function ExpertProfile() {
                 </p>
               )}
             </section>
+
+            {/* Kurikulum 4.2 hari 3 (CATATAN 2ep): content on the same subjects as this expert. */}
+            <RelatedContent
+              target={{ kind: "expert", key: expert.id }}
+              fallback={{ label: expert.displayName, summary: expert.headline, topics: expert.expertiseAreas }}
+              exclude={expertContributions.map((item) => item.id)}
+              title={{ id: "Konten terkait bidang keahlian", en: "Related to this expertise" }}
+            />
           </div>
         </div>
       </main>

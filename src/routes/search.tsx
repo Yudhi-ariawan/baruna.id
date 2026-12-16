@@ -6,17 +6,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ListSkeleton } from "@/components/baruna/loading/Skeletons";
 import { PageShell } from "@/components/baruna/page/PageShell";
 import { SearchFilters } from "@/components/baruna/search/SearchFilters";
-import { getKnowledgeHubOverview } from "@/lib/knowledge-hub/knowledge-hub.functions";
-import { getPublishedModulesCatalog } from "@/lib/learning/learning.functions";
-import { listCatalogOfferings } from "@/lib/academy/catalog.functions";
-import { listPublicExperts } from "@/lib/experts/directory.functions";
 import { listPublicCmsPages } from "@/lib/cms/cms-public.functions";
 import { cmsSearchHits } from "@/lib/cms/cms-search";
 import { useLanguage } from "@/lib/i18n";
-import { buildGuideHits, buildLiveHits, filtersFromSearch, searchHits, type SearchCategory, type SearchFilters as Filters, type SearchHit } from "@/lib/search/search-index";
+import { buildGuideHits, filtersFromSearch, hitHref, searchHits, type SearchCategory, type SearchFilters as Filters, type SearchHit } from "@/lib/search/search-index";
 import { GUIDE_EN } from "@/data/helpGuide.en";
 import { GUIDE_ID } from "@/data/helpGuide.id";
 import { buildSampleHits } from "@/lib/search/sample-hits";
+import { useLiveCatalog } from "@/lib/search/useLiveCatalog";
 
 const CATEGORIES: SearchCategory[] = ["all", "knowledge-hub", "courses", "experts", "events", "community", "pages"];
 
@@ -45,9 +42,6 @@ export const Route = createFileRoute("/search")({
   component: SearchPage,
 });
 
-const buildHref = (pattern: string, params?: Record<string, string>) =>
-  Object.entries(params ?? {}).reduce((out, [k, v]) => out.replace("$" + k, encodeURIComponent(v)), pattern);
-
 function SearchPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/search" });
@@ -71,25 +65,14 @@ function SearchPage() {
     replace: true,
   });
 
-  const cache = { staleTime: 60_000, gcTime: 5 * 60_000 };
-  const khFn = useServerFn(getKnowledgeHubOverview);
-  const modFn = useServerFn(getPublishedModulesCatalog);
-  const offFn = useServerFn(listCatalogOfferings);
-  const expFn = useServerFn(listPublicExperts);
+  // Shared with "Konten terkait" on detail pages (CATATAN 2ep).
+  const catalog = useLiveCatalog();
   const cmsFn = useServerFn(listPublicCmsPages);
-  const kh = useQuery({ queryKey: ["global-search", "knowledge-hub"], queryFn: () => khFn(), ...cache });
-  const mods = useQuery({ queryKey: ["global-search", "published-modules"], queryFn: () => modFn(), ...cache });
-  const offs = useQuery({ queryKey: ["global-search", "course-offerings"], queryFn: () => offFn(), ...cache });
-  const exps = useQuery({ queryKey: ["global-search", "public-experts"], queryFn: () => expFn(), ...cache });
   const cms = useQuery({ queryKey: ["global-search", "cms-pages"], queryFn: () => cmsFn({ data: { domain: null, withText: true } }), staleTime: 5 * 60_000, gcTime: 30 * 60_000 });
-  const isLoadingLive = kh.isLoading || mods.isLoading || offs.isLoading || exps.isLoading;
+  const isLoadingLive = catalog.isLoading;
 
   const allHits: SearchHit[] = useMemo(() => {
-    const live = buildLiveHits(
-      { modules: mods.data ?? [], knowledge: kh.data?.resources ?? [], offerings: offs.data ?? [], experts: exps.data ?? [] },
-      { selfPaced: t("sidebar.selfPacedCourse"), course: isId ? "Program Pelatihan" : "Training Programme", expert: t("nav.experts"), knowledgeHub: "Knowledge Hub",
-        batches: (n: number) => (isId ? `${n} angkatan` : `${n} batches`) },
-    );
+    const live = catalog.hits;
     // Panduan Layanan (kurikulum 4.2, CATATAN 2eo): "cara daftar", "sertifikat", "biaya" find the guide.
     const guides = buildGuideHits(isId ? GUIDE_ID : GUIDE_EN, isId ? GUIDE_EN : GUIDE_ID, isId ? "Panduan Layanan" : "Service Guide");
     const pages: SearchHit[] = cmsSearchHits(cms.data ?? [], language).map((h) => ({
@@ -100,7 +83,7 @@ function SearchPage() {
       fellowship: t("nav.fellowship"), partnership: t("nav.partnership"), community: t("nav.community"), category: t("sidebar.byCategory"),
     });
     return [...live, ...pages, ...guides, ...samples];
-  }, [mods.data, kh.data, offs.data, exps.data, cms.data, language, isId, t]);
+  }, [catalog.hits, cms.data, language, isId, t]);
 
   const result = useMemo(() => searchHits(allHits, q, category, filters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -205,7 +188,7 @@ function SearchPage() {
             )}
             {shown.map((h) => (
               <li key={h.id}>
-                <Link to={buildHref(h.to, h.params)} className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-muted/60">
+                <Link to={hitHref(h)} className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-muted/60">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-semibold text-navy">{h.label}</p>

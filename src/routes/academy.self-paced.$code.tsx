@@ -43,6 +43,7 @@ import {
 } from "@/lib/learning/learning.functions";
 import { CourseEnrollmentAction } from "@/components/baruna/academy/CourseEnrollmentAction";
 import { useLanguage } from "@/lib/i18n";
+import { RelatedContent } from "@/components/baruna/search/RelatedContent";
 
 type LoaderData =
   | { kind: "master"; master: NonNullable<ReturnType<typeof lookupMaster>>; lms: LmsModule | undefined }
@@ -494,6 +495,13 @@ function DynamicModuleOverview({ module }: { module: PublishedModuleDetail }) {
             </div>
           </div>
         </div>
+
+        {/* Kurikulum 4.2 hari 3 (CATATAN 2ep). */}
+        <RelatedContent
+          target={{ kind: "module", key: module.id }}
+          fallback={{ label: module.title, summary: module.summary, keywords: [module.competency], topics: [module.topic] }}
+          excludeRefs={module.trainer.slug ? [{ kind: "expert", key: module.trainer.slug }] : undefined}
+        />
       </div>
     </AcademyShell>
   );
@@ -699,6 +707,12 @@ function MasterModuleOverview({
             ))}
           </ul>
         </div>
+
+        {/* Master modules are defined in code; their title, summary and sub-category find related records (CATATAN 2ep). */}
+        <RelatedContent
+          target={{ kind: "module", key: master.code }}
+          fallback={{ label: master.title, summary: master.summary, topics: [master.subCategory] }}
+        />
       </div>
     </AcademyShell>
   );
